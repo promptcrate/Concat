@@ -1,0 +1,14 @@
+id = "concat.highlight"
+name = "Highlight"
+language = "Latin"
+order = 43
+offsetY = 0.3
+
+[style]
+content = "Highlight"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.085
+color = "#111111"
+background = "#ffe14a"
+shadow = false
