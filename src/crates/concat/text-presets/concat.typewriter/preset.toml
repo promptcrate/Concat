@@ -1,0 +1,15 @@
+id = "concat.typewriter"
+name = "Typewriter"
+language = "Latin"
+order = 38
+offsetY = 0.3
+
+[style]
+content = "Typewriter_"
+fontFamily = "Google Sans Code"
+fontWeight = 400
+fontSize = 0.055
+color = "#e6edf3"
+background = "#0d1117e6"
+shadow = false
+align = "left"
