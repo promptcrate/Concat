@@ -1,0 +1,14 @@
+id = "concat.bold-pop"
+name = "Bold Pop"
+language = "Latin"
+order = 44
+offsetY = 0.3
+
+[style]
+content = "BOLD POP"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
