@@ -1,0 +1,16 @@
+id = "concat.hormozi-pill"
+name = "Hormozi Pill"
+language = "Latin"
+order = 46
+offsetY = 0.3
+
+[style]
+content = "Hormozi Pill"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.08
+color = "#ffffff"
+background = "#e63b12"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
