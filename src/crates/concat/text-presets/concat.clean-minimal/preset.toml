@@ -1,0 +1,15 @@
+id = "concat.clean-minimal"
+name = "Clean Minimal"
+language = "Latin"
+order = 53
+offsetY = 0.35
+
+[style]
+content = "Clean Minimal"
+fontFamily = "Inter"
+fontWeight = 600
+fontSize = 0.06
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
