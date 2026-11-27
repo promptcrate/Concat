@@ -1,0 +1,14 @@
+id = "concat.mrbeast-bold"
+name = "MrBeast Bold"
+language = "Latin"
+order = 47
+offsetY = 0.3
+
+[style]
+content = "MRBEAST"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.16
+color = "#ffe14a"
+strokeWidth = 0.012
+strokeColor = "#000000"
