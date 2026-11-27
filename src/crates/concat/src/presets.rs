@@ -452,6 +452,33 @@ mod tests {
         }
     }
 
+    /// The caption styles ship: fourteen looks a caption lane can take —
+    /// eight in the consumer-editor set and six in the word-highlight set
+    /// — each one a static style; the engine has no animation field for a
+    /// caption look to carry (see CAPCUT-REDESIGN-NOTES.md).
+    #[test]
+    fn the_caption_styles_ship() {
+        let ids: Vec<&str> = builtin().iter().map(|preset| preset.id.as_str()).collect();
+        for id in [
+            "concat.karaoke-pop",
+            "concat.word-pop",
+            "concat.bounce",
+            "concat.typewriter",
+            "concat.neon-glow",
+            "concat.highlight",
+            "concat.bold-pop",
+            "concat.wave",
+            "concat.hormozi-pill",
+            "concat.mrbeast-bold",
+            "concat.karaoke-highlight",
+            "concat.keyword-colour",
+            "concat.clean-minimal",
+            "concat.emphasis-supersize",
+        ] {
+            assert!(ids.contains(&id), "{id} is missing");
+        }
+    }
+
     /// A file under text-presets/ that does not parse would be skipped
     /// without a word, and its card would simply be missing.
     #[test]

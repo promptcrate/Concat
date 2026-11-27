@@ -270,15 +270,15 @@ pub struct Preferences {
     /// The parent folder of the last project created successfully.
     pub last_project_location: Option<String>,
     /// The accent, by the lower-cased name the theme lists it under —
-    /// "lime", "sky", ... — or as "#rrggbb" for a colour picked by hand.
+    /// "sky", "lime", ... — or as "#rrggbb" for a colour picked by hand.
     /// `None`, or a name no longer on the list, is the first one, which is
-    /// Lime.
+    /// Sky.
     pub accent: Option<String>,
     /// The playhead's colour the accent's way: the lower-cased name of one
     /// of the accents - "sky", ... - worn as each palette has it, or
     /// "#rrggbb" for a colour picked by hand in Settings > Appearance.
     /// `None`, or a name no longer on the list, is the palette's own, which
-    /// is Lime.
+    /// is Sky.
     pub playhead: Option<String>,
     /// The interface scale, as a percent from [`UI_SCALES`]: the window and
     /// everything in it are drawn this much larger than the display's own
@@ -1117,11 +1117,13 @@ mod tests {
         assert_eq!(prefs.last_project_location, None);
         assert_eq!(prefs.project_location(), None);
     }
-    const NAMES: [&str; 3] = ["Lime", "Sky", "Violet"];
+    const NAMES: [&str; 3] = ["Sky", "Lime", "Violet"];
 
-    /// Nothing remembered is the first accent, which is the default.
+    /// Nothing remembered is the first accent, which is the default:
+    /// sky blue, the consumer editor's blue.
     #[test]
     fn no_accent_is_the_first() {
+        assert_eq!(NAMES[0], "Sky");
         assert_eq!(Preferences::default().accent_index(NAMES), 0);
     }
 
@@ -1166,7 +1168,7 @@ mod tests {
         let text = serde_json::to_string(&prefs).unwrap();
         assert!(text.contains("\"accent\":\"sky\""), "{text}");
         let back: Preferences = serde_json::from_str(&text).unwrap();
-        assert_eq!(back.accent_index(NAMES), 1);
+        assert_eq!(back.accent_index(NAMES), 0);
     }
 
     /// A hex is a picked colour and a word is not, whatever else is around

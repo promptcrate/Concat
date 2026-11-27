@@ -288,24 +288,28 @@ pub fn lay_out(node: &Dock, (x, y, w, h): (f32, f32, f32, f32), out: &mut DockLa
     }
 }
 
-/// The arrangement the editor opens with: the inspector a column down the
-/// whole right side, and in the rest the library and the monitor across the
-/// top and the timeline under both of them. The inspector is the tallest
-/// thing in the window - a stack of sections that would otherwise scroll -
-/// and the timeline gives up its right end to it, which is the end with
-/// nothing on it yet. About 0.22 of the width to the inspector and 0.25 to
-/// the library, which is 0.32 of what is left once the inspector has had
-/// its share; the timeline takes the lower 0.4 of the height.
+/// The arrangement the editor opens with, laid out the way a consumer
+/// editor lays one out: the library a column down the left, the monitor
+/// in the centre, the inspector a column down the whole right side, and
+/// the timeline under the library and the monitor, full width of both.
+/// The inspector is the tallest thing in the window - a stack of sections
+/// that would otherwise scroll - and the timeline gives up its right end
+/// to it, which is the end with nothing on it yet. About 0.22 of the
+/// width to the inspector and 0.22 to the library, which is 0.28 of what
+/// is left once the inspector has had its share; the timeline takes the
+/// lower 0.35 of the height. Re-docking still works the same way: this is
+/// only the opening arrangement, and every seat can still be dragged,
+/// split and closed (see `PaneSwitcher`).
 pub fn default_dock() -> Dock {
     Dock::Split {
         columns: true,
         ratio: 0.78,
         first: Box::new(Dock::Split {
             columns: false,
-            ratio: 0.6,
+            ratio: 0.65,
             first: Box::new(Dock::Split {
                 columns: true,
-                ratio: 0.32,
+                ratio: 0.28,
                 first: Dock::leaf(PaneKind::Media),
                 second: Dock::leaf(PaneKind::Preview),
             }),
@@ -531,5 +535,32 @@ mod saved_tests {
             panic!("a split reads as a split");
         };
         assert!(ratio >= 0.05);
+    }
+
+    /// The opening arrangement is a consumer editor's: library left,
+    /// monitor centre, inspector right, timeline under the library and
+    /// the monitor.
+    #[test]
+    fn the_default_dock_is_a_capcut_like_editor() {
+        let mut layout = DockLayout::default();
+        lay_out(&default_dock(), (0.0, 0.0, 1600.0, 900.0), &mut layout);
+        assert_eq!(layout.seats.len(), 4);
+        assert_eq!(layout.seats[0].kind, PaneKind::Media);
+        assert_eq!(layout.seats[1].kind, PaneKind::Preview);
+        assert_eq!(layout.seats[2].kind, PaneKind::Timeline);
+        assert_eq!(layout.seats[3].kind, PaneKind::Inspector);
+        let (media, preview, timeline, inspector) = (
+            &layout.seats[0],
+            &layout.seats[1],
+            &layout.seats[2],
+            &layout.seats[3],
+        );
+        assert_eq!((media.x, media.y), (0.0, 0.0));
+        assert!(preview.x > media.x + media.width);
+        assert!(inspector.x > preview.x + preview.width);
+        assert!(timeline.y > preview.y + preview.height);
+        assert!((timeline.width - (media.width + SEAT_GAP + preview.width)).abs() < 1.0);
+        assert!((inspector.width / 1600.0 - 0.22).abs() < 0.01);
+        assert!((media.width / 1600.0 - 0.22).abs() < 0.01);
     }
 }
