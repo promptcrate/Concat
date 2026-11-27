@@ -1,0 +1,14 @@
+id = "concat.neon-glow"
+name = "Neon Glow"
+language = "Latin"
+order = 39
+offsetY = 0.3
+
+[style]
+content = "NEON GLOW"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#00f0ff"
+strokeWidth = 0.006
+strokeColor = "#00333d"
