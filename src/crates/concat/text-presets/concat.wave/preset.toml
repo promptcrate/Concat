@@ -1,0 +1,14 @@
+id = "concat.wave"
+name = "Wave"
+language = "Latin"
+order = 45
+offsetY = 0.3
+
+[style]
+content = "Wave"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.11
+color = "#ff6fb5"
+strokeWidth = 0.004
+strokeColor = "#3a0b2a"
