@@ -458,7 +458,8 @@ mod tests {
     /// caption look to carry (see CAPCUT-REDESIGN-NOTES.md).
     #[test]
     fn the_caption_styles_ship() {
-        let ids: Vec<&str> = builtin().iter().map(|preset| preset.id.as_str()).collect();
+        let presets = builtin();
+        let ids: Vec<&str> = presets.iter().map(|preset| preset.id.as_str()).collect();
         for id in [
             "concat.karaoke-pop",
             "concat.word-pop",
