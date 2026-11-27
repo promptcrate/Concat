@@ -1,0 +1,20 @@
+id = "concat.karaoke-pop"
+name = "Karaoke Pop"
+language = "Latin"
+order = 35
+offsetY = 0.3
+
+[style]
+content = "Karaoke Pop"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffe14a"
+fontWeight = 900
