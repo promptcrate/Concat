@@ -1,0 +1,20 @@
+id = "concat.emphasis-supersize"
+name = "Emphasis Supersize"
+language = "Latin"
+order = 54
+offsetY = 0.3
+
+[style]
+content = "Big Emphasis"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffe14a"
+fontScale = 1.6
