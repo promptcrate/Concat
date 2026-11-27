@@ -1,0 +1,14 @@
+id = "concat.karaoke-highlight"
+name = "Karaoke Highlight"
+language = "Latin"
+order = 48
+offsetY = 0.35
+
+[style]
+content = "Karaoke Highlight"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.075
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
