@@ -4,6 +4,10 @@ language = "Latin"
 order = 39
 offsetY = 0.3
 
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
+
 [style]
 content = "NEON GLOW"
 fontFamily = "Montserrat"
