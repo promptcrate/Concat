@@ -1,0 +1,17 @@
+id = "concat.bold-impact-outline"
+name = "Bold Impact Outline"
+language = "Latin"
+order = 197
+offsetY = 0.0
+
+[style]
+content = "IMPACT OUTLINE"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.016
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
