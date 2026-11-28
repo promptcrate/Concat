@@ -1,0 +1,27 @@
+id = "concat.gradient-duotone"
+name = "Gradient Duotone"
+language = "Latin"
+order = 352
+offsetY = 0.3
+
+[animation]
+enter = { move = "rise", seconds = 0.3 }
+
+[style]
+content = "DUO TONE"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#14b8a6"
+strokeWidth = 0.006
+strokeColor = "#042f2e"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#14b8a6"
+
+[[style.runs]]
+start = 4
+end = 8
+color = "#f97316"
