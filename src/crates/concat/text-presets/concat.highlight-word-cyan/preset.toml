@@ -1,0 +1,24 @@
+id = "concat.highlight-word-cyan"
+name = "Highlight Word Cyan"
+language = "Latin"
+order = 237
+reveal = true
+offsetY = 0.35
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
+
+[style]
+content = "Watch This Cyan"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 11
+end = 15
+color = "#00e5ff"
+fontWeight = 800
