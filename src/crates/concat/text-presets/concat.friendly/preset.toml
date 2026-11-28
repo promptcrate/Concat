@@ -8,3 +8,6 @@ content = "Friendly"
 fontFamily = "Hammersmith One"
 fontWeight = 400
 fontSize = 0.08
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
