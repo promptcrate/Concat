@@ -1,0 +1,18 @@
+id = "concat.word-by-word-inter"
+name = "Word by Word Inter"
+language = "Latin"
+order = 83
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Listen closely"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
