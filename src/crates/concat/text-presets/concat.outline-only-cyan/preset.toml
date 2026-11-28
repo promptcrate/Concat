@@ -1,0 +1,17 @@
+id = "concat.outline-only-cyan"
+name = "Outline Only Cyan"
+language = "Latin"
+order = 249
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+
+[style]
+content = "Outline Cyan"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#ffffff00"
+strokeWidth = 0.01
+strokeColor = "#00e5ff"
