@@ -198,6 +198,24 @@ pub struct Cue {
     pub len: TickLen,
     /// What it says.
     pub words: String,
+    /// One timed word per word of `words`, where they were heard; empty
+    /// where the cue was typed, imported, or heard without usable
+    /// per-word times. The reveal keys its progress on these where it
+    /// can, and falls back to an even split where it cannot.
+    pub word_timings: Vec<WordTiming>,
+}
+
+/// One word heard, timed: when it was said, in seconds from its cue's
+/// start, in timeline time — the clip's speed already divided out, so
+/// the reveal can key on it without knowing the clip.
+#[derive(Clone, PartialEq, Debug)]
+pub struct WordTiming {
+    /// What was said.
+    pub text: String,
+    /// Seconds from the cue's start.
+    pub start: f64,
+    /// Seconds from the cue's start.
+    pub end: f64,
 }
 
 /// Where one clip of a drag is going: `ClipMove`.
@@ -409,6 +427,8 @@ pub enum Command {
         offset_y: Option<f64>,
         /// The words and their look; the default title when none.
         title: Option<Title>,
+        /// How it moves; none is still.
+        motion: Option<Motion>,
     },
     /// `addShapeClip`: a figure over the picture.
     AddShapeClip {
@@ -1224,8 +1244,13 @@ impl Ed<'_> {
                 above,
                 offset_y,
                 title,
+                motion,
             } => {
                 let id = self.add_title(*start, *len, *lane, *above, *offset_y, title.as_ref())?;
+                if let Some(motion) = motion {
+                    let motion = motion.clone();
+                    self.update(id, |item| item.picture.motion = motion)?;
+                }
                 self.created_item(id);
                 Ok(())
             }
