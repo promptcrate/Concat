@@ -1,0 +1,19 @@
+id = "concat.hormozi-yellow"
+name = "Hormozi Yellow"
+language = "Latin"
+order = 134
+offsetY = 0.3
+
+[style]
+content = "Hormozi Yellow"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.08
+color = "#111111"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#ffd400"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
