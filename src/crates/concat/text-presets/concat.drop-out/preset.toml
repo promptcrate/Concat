@@ -1,0 +1,18 @@
+id = "concat.drop-out"
+name = "Drop Out"
+language = "Latin"
+order = 313
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "drop", seconds = 0.3 }
+
+[style]
+content = "Drop Out"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
