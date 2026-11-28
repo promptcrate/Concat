@@ -1,0 +1,20 @@
+id = "concat.cartoon-bubbly"
+name = "Cartoon Bubbly"
+language = "Latin"
+order = 375
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "pulse", seconds = 1.0, amount = 0.8 }
+
+[style]
+content = "BUBBLY"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.13
+color = "#ff8ac2"
+strokeWidth = 0.01
+strokeColor = "#4a1030"
+background = "#fff0f7"
+backgroundRadius = 0.05
