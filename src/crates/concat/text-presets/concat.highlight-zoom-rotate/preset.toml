@@ -1,0 +1,21 @@
+id = "concat.highlight-zoom-rotate"
+name = "Highlight Zoom Rotate"
+language = "Latin"
+order = 491
+reveal = true
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+cycle = { loop = "spin", seconds = 2.0, amount = 1.0 }
+
+[style]
+content = "Highlight Zoom Rotate"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.085
+color = "#111111"
+background = "#ffe14a"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
