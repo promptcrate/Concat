@@ -1,0 +1,19 @@
+id = "concat.bounce-pop-title"
+name = "Bounce Pop Title"
+language = "Latin"
+order = 424
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "pulse", seconds = 0.9, amount = 0.9 }
+
+[style]
+content = "BOOM!"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.14
+color = "#ff5c8a"
+strokeWidth = 0.012
+strokeColor = "#000000"
+background = "#ffe14a"
