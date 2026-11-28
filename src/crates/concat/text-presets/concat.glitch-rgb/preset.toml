@@ -1,0 +1,27 @@
+id = "concat.glitch-rgb"
+name = "Glitch RGB"
+language = "Latin"
+order = 208
+offsetY = 0.3
+
+[style]
+content = "GLITCH RGB"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.14
+color = "#ff2d55"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#ff2d55"
+
+[[style.runs]]
+start = 7
+end = 10
+color = "#00e5ff"
+
+[animation]
+enter = { move = "fade", seconds = 0.15 }
