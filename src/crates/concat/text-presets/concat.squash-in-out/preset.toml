@@ -1,0 +1,19 @@
+id = "concat.squash-in-out"
+name = "Squash In Out"
+language = "Latin"
+order = 463
+offsetY = 0.3
+
+[animation]
+enter = { move = "squash", seconds = 0.3 }
+exit = { move = "squash", seconds = 0.3 }
+
+[style]
+content = "Squash In Out"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
