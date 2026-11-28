@@ -1,0 +1,18 @@
+id = "concat.flicker-cycle"
+name = "Flash"
+language = "Latin"
+order = 451
+offsetY = 0.3
+
+[animation]
+cycle = { loop = "flicker", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Flash"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#00f0ff"
+strokeWidth = 0.006
+strokeColor = "#00333d"
+shadow = false
