@@ -1,0 +1,18 @@
+id = "concat.tilt-loop"
+name = "Tilt (swing-based)"
+language = "Latin"
+order = 328
+offsetY = 0.0
+
+[animation]
+enter = { move = "swing", seconds = 0.4 }
+cycle = { loop = "sway", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Tilt (swing-based)"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
