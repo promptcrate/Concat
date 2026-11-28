@@ -1,0 +1,18 @@
+id = "concat.slide-out-down"
+name = "Slide Out Down"
+language = "Latin"
+order = 305
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "slide-down", seconds = 0.3 }
+
+[style]
+content = "Slide Out Down"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
