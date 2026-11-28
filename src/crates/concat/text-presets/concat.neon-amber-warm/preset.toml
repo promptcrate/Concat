@@ -1,0 +1,20 @@
+id = "concat.neon-amber-warm"
+name = "Neon Amber Warm"
+language = "Latin"
+order = 181
+offsetY = 0.3
+
+[style]
+content = "Neon Amber Warm"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffb020"
+strokeWidth = 0.006
+strokeColor = "#5c2e00"
+background = "#0a0a0a"
+shadow = true
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
