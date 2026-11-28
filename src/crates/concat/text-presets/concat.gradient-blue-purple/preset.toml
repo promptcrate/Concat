@@ -1,0 +1,37 @@
+id = "concat.gradient-blue-purple"
+name = "Gradient Blue Purple"
+language = "Latin"
+order = 347
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "DREAM"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.14
+color = "#7b6cff"
+strokeWidth = 0.006
+strokeColor = "#1e1b4b"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#4aa8ff"
+
+[[style.runs]]
+start = 2
+end = 3
+color = "#7b6cff"
+
+[[style.runs]]
+start = 3
+end = 4
+color = "#a855f7"
+
+[[style.runs]]
+start = 4
+end = 5
+color = "#c084fc"
