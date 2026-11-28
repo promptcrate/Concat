@@ -1,0 +1,16 @@
+id = "concat.clean-sans-light"
+name = "Clean Sans Light"
+language = "Latin"
+order = 271
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Clean Sans Light"
+fontFamily = "Inter"
+fontWeight = 400
+fontSize = 0.06
+color = "#e8e8e8"
+shadow = false
