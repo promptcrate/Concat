@@ -1,0 +1,17 @@
+id = "concat.swing-in"
+name = "Swing In"
+language = "Latin"
+order = 297
+offsetY = 0.0
+
+[animation]
+enter = { move = "swing", seconds = 0.4 }
+
+[style]
+content = "Swing In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
