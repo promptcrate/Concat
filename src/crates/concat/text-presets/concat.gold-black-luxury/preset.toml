@@ -1,0 +1,18 @@
+id = "concat.gold-black-luxury"
+name = "Black and Gold"
+language = "Latin"
+order = 398
+offsetY = 0.3
+
+[animation]
+enter = { move = "rise", seconds = 0.35 }
+
+[style]
+content = "BLACK & GOLD"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffd700"
+strokeWidth = 0.008
+strokeColor = "#000000"
+background = "#000000"
