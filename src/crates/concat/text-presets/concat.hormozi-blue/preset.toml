@@ -1,0 +1,19 @@
+id = "concat.hormozi-blue"
+name = "Hormozi Blue"
+language = "Latin"
+order = 132
+offsetY = 0.3
+
+[style]
+content = "Hormozi Blue"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.08
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#1f66d1"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
