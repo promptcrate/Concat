@@ -1,0 +1,18 @@
+id = "concat.social-media-slide"
+name = "Social Media Slide"
+language = "Latin"
+order = 412
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "follow for more"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.075
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#7c3aed"
