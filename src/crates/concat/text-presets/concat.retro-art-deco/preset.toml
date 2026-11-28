@@ -1,0 +1,18 @@
+id = "concat.retro-art-deco"
+name = "Art Deco"
+language = "Latin"
+order = 374
+offsetY = 0.3
+
+[animation]
+enter = { move = "rise", seconds = 0.35 }
+
+[style]
+content = "ART DECO"
+fontFamily = "Abril Fatface"
+fontWeight = 400
+fontSize = 0.12
+color = "#d4af37"
+strokeWidth = 0.004
+strokeColor = "#1a1405"
+background = "#0f0d08"
