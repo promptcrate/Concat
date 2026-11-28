@@ -1,0 +1,17 @@
+id = "concat.bounce-coral"
+name = "Bounce Coral"
+language = "Latin"
+order = 193
+offsetY = 0.3
+
+[style]
+content = "Bounce Coral"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff7a45"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
