@@ -1,0 +1,29 @@
+id = "concat.speaker-blue-yellow"
+name = "Speaker Blue Yellow"
+language = "Latin"
+order = 172
+offsetY = 0.35
+
+[style]
+content = "You go first. I'll follow."
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.07
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 13
+color = "#35e0ff"
+fontWeight = 900
+
+[[style.runs]]
+start = 13
+end = 26
+color = "#ffe14a"
+fontWeight = 900
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
