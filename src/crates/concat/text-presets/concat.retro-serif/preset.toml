@@ -1,0 +1,18 @@
+id = "concat.retro-serif"
+name = "Retro Serif"
+language = "Latin"
+order = 152
+offsetY = 0.3
+
+[style]
+content = "Retro Serif"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.1
+color = "#ff8a3d"
+strokeWidth = 0.006
+strokeColor = "#111111"
+italic = true
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
