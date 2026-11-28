@@ -1,0 +1,17 @@
+id = "concat.wave-blue"
+name = "Wave Blue"
+language = "Latin"
+order = 126
+offsetY = 0.3
+
+[style]
+content = "Wave Blue"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.11
+color = "#3d7bff"
+strokeWidth = 0.004
+strokeColor = "#0b1e3a"
+
+[animation]
+cycle = { loop = "float", seconds = 2.0, amount = 1.0 }
