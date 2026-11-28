@@ -1,0 +1,18 @@
+id = "concat.neon-flicker-loop"
+name = "Neon Flicker Loop"
+language = "Latin"
+order = 324
+offsetY = 0.0
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "flicker", seconds = 1.2, amount = 1.0 }
+
+[style]
+content = "Neon Flicker Loop"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#00e5ff"
+strokeWidth = 0.01
+strokeColor = "#001233"
