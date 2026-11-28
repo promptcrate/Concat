@@ -1,0 +1,18 @@
+id = "concat.flash-loop"
+name = "Flash Loop"
+language = "Latin"
+order = 323
+offsetY = 0.0
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "flicker", seconds = 0.8, amount = 1.0 }
+
+[style]
+content = "Flash Loop"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
