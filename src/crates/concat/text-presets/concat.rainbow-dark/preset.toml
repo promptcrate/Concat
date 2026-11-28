@@ -1,0 +1,32 @@
+id = "concat.rainbow-dark"
+name = "Rainbow Dark"
+language = "Latin"
+order = 102
+offsetY = 0.3
+
+[style]
+content = "Dark Rainbow Pop"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.085
+color = "#ffffff"
+background = "#111111"
+shadow = false
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#ff5c8a"
+
+[[style.runs]]
+start = 5
+end = 12
+color = "#ffe14a"
+
+[[style.runs]]
+start = 13
+end = 16
+color = "#35e0ff"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
