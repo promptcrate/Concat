@@ -9,3 +9,6 @@ fontFamily = "Staatliches"
 fontWeight = 400
 fontSize = 0.12
 tracking = 0.04
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
