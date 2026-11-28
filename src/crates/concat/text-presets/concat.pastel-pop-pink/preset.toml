@@ -1,0 +1,18 @@
+id = "concat.pastel-pop-pink"
+name = "Pastel Pop Pink"
+language = "Latin"
+order = 215
+offsetY = 0.3
+
+[style]
+content = "Pastel Pop Pink"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.09
+color = "#111111"
+shadow = false
+background = "#ffd6e8"
+backgroundRadius = 0.02
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
