@@ -9,3 +9,6 @@ fontFamily = "Black Ops One"
 fontWeight = 400
 fontSize = 0.1
 color = "#c8d6a0"
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
