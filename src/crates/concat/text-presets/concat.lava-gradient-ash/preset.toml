@@ -1,0 +1,34 @@
+id = "concat.lava-gradient-ash"
+name = "Lava Gradient Ash"
+language = "Latin"
+order = 184
+offsetY = 0.3
+
+[style]
+content = "ASH FIRE"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ff4d00"
+strokeWidth = 0.008
+strokeColor = "#000000"
+shadow = false
+background = "#1a0500"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff4d00"
+
+[[style.runs]]
+start = 4
+end = 6
+color = "#ff9500"
+
+[[style.runs]]
+start = 6
+end = 8
+color = "#ffe14a"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
