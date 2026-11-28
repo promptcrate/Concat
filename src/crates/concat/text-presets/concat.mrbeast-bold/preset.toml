@@ -4,6 +4,9 @@ language = "Latin"
 order = 47
 offsetY = 0.3
 
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
 [style]
 content = "MRBEAST"
 fontFamily = "Archivo Black"
