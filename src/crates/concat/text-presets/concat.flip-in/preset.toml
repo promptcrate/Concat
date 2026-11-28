@@ -1,0 +1,17 @@
+id = "concat.flip-in"
+name = "Flip In"
+language = "Latin"
+order = 293
+offsetY = 0.0
+
+[animation]
+enter = { move = "flip", seconds = 0.35 }
+
+[style]
+content = "Flip In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
