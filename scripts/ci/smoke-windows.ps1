@@ -200,7 +200,7 @@ Expect-Ok "cupcat.exe --smoke" $exe @("--smoke") $bare 180
 # the Export sheet's own messages; exit 0 once the file is written. A
 # launch alone never reaches an export (#747).
 Say "cupcat.exe --smoke-export, with only Windows on the path"
-$clip = (Resolve-Path (Join-Path $PSScriptRoot "..\..\src\crates\cupcat-media\fixtures\picture-starts-late.mov")).Path
+$clip = (Resolve-Path (Join-Path $PSScriptRoot "..\..\src\crates\concat-media\fixtures\picture-starts-late.mov")).Path
 $exportStarted = Get-Date
 $exportFailed = $null
 try {
