@@ -1,0 +1,17 @@
+id = "concat.sentence-pop-bangers"
+name = "Sentence Pop Bangers"
+language = "Latin"
+order = 166
+offsetY = 0.3
+
+[style]
+content = "No way, that just happened!"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.13
+color = "#ff5c8a"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
