@@ -1,0 +1,18 @@
+id = "concat.jitter-cycle"
+name = "Shake"
+language = "Latin"
+order = 448
+offsetY = 0.3
+
+[animation]
+cycle = { loop = "jitter", seconds = 0.4, amount = 1.0 }
+
+[style]
+content = "Shake"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffe14a"
+strokeWidth = 0.008
+strokeColor = "#111111"
+shadow = false
