@@ -1,0 +1,37 @@
+id = "concat.gradient-pink-purple"
+name = "Gradient Pink Purple"
+language = "Latin"
+order = 350
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "CANDY FADE"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.11
+color = "#f472b6"
+strokeWidth = 0.006
+strokeColor = "#3b0764"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff6fb5"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#f472b6"
+
+[[style.runs]]
+start = 6
+end = 8
+color = "#c084fc"
+
+[[style.runs]]
+start = 8
+end = 10
+color = "#a855f7"
