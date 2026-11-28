@@ -1,0 +1,18 @@
+id = "concat.highlight-cyan"
+name = "Highlight Cyan"
+language = "Latin"
+order = 70
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Highlight Cyan"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#111111"
+background = "#35e0ff"
+shadow = false
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
