@@ -1,0 +1,17 @@
+id = "concat.bounce-outline-yellow"
+name = "Bounce Outline Yellow"
+language = "Latin"
+order = 171
+offsetY = 0.3
+
+[style]
+content = "BOUNCE OUTLINE"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.016
+strokeColor = "#eab308"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
