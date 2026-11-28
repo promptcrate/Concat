@@ -1,0 +1,24 @@
+id = "concat.emphasis-pink"
+name = "Emphasis Pink"
+language = "Latin"
+order = 178
+offsetY = 0.3
+
+[style]
+content = "Big Emphasis"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff5c8a"
+fontWeight = 400
+fontScale = 1.5
+
+[animation]
+enter = { move = "pop", seconds = 0.2 }
