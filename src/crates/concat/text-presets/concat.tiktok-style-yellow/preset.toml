@@ -1,0 +1,23 @@
+id = "concat.tiktok-style-yellow"
+name = "TikTok Style Yellow"
+language = "Latin"
+order = 244
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "TikTok Yellow"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 7
+end = 13
+color = "#ffe14a"
+fontWeight = 400
