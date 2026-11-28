@@ -13,3 +13,6 @@ color = "#10160a"
 background = "#c6f432"
 align = "left"
 shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
