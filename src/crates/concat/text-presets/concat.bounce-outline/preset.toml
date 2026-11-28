@@ -1,0 +1,17 @@
+id = "concat.bounce-outline"
+name = "Bounce Outline"
+language = "Latin"
+order = 122
+offsetY = 0.3
+
+[style]
+content = "Bounce Outline"
+fontFamily = "Londrina Solid"
+fontWeight = 900
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
