@@ -1,0 +1,17 @@
+id = "concat.normal-centre"
+name = "Normal Centre"
+language = "Latin"
+order = 186
+offsetY = 0.0
+
+[style]
+content = "Normal Centre"
+fontFamily = "Hammersmith One"
+fontWeight = 400
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
