@@ -1,0 +1,34 @@
+id = "concat.dark-blood-horror"
+name = "Blood Horror"
+language = "Latin"
+order = 380
+offsetY = 0.3
+
+[animation]
+enter = { move = "drop", seconds = 0.3 }
+cycle = { loop = "flicker", seconds = 1.0, amount = 0.8 }
+
+[style]
+content = "BLOOD"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#b91c1c"
+strokeWidth = 0.008
+strokeColor = "#000000"
+background = "#0a0a0a"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#ff2d55"
+
+[[style.runs]]
+start = 2
+end = 4
+color = "#b91c1c"
+
+[[style.runs]]
+start = 4
+end = 5
+color = "#7f1d1d"
