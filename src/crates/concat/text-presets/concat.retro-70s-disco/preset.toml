@@ -1,0 +1,33 @@
+id = "concat.retro-70s-disco"
+name = "Retro 70s Disco"
+language = "Latin"
+order = 370
+offsetY = 0.3
+
+[animation]
+enter = { move = "spin", seconds = 0.4 }
+
+[style]
+content = "DISCO 70s"
+fontFamily = "Lobster"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffd700"
+strokeWidth = 0.006
+strokeColor = "#1a0f00"
+background = "#1a0f00"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffd700"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#ff8c1a"
+
+[[style.runs]]
+start = 6
+end = 9
+color = "#ff5c8a"
