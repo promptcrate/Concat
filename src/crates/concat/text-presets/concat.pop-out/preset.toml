@@ -1,0 +1,18 @@
+id = "concat.pop-out"
+name = "Pop Out"
+language = "Latin"
+order = 310
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Pop Out"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
