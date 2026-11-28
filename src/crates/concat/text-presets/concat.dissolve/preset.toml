@@ -1,0 +1,18 @@
+id = "concat.dissolve"
+name = "Dissolve"
+language = "Latin"
+order = 304
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "fade", seconds = 0.5 }
+
+[style]
+content = "Dissolve"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
