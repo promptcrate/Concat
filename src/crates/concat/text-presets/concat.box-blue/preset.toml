@@ -1,0 +1,17 @@
+id = "concat.box-blue"
+name = "Box Blue"
+language = "Latin"
+order = 74
+offsetY = 0.3
+
+[style]
+content = "Box Blue"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+background = "#1f66d1"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
