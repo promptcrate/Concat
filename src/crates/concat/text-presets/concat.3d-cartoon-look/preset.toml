@@ -1,0 +1,20 @@
+id = "concat.3d-cartoon-look"
+name = "3D Cartoon Look"
+language = "Latin"
+order = 356
+offsetY = 0.3
+
+# 3D faked with thick stroke + bright plate; no true extrusion
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "TOON 3D"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.13
+color = "#ff5c8a"
+strokeWidth = 0.012
+strokeColor = "#000000"
+background = "#ffe14a"
