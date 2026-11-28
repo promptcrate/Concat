@@ -1,0 +1,18 @@
+id = "concat.lower-third-gold"
+name = "Lower Third Gold"
+language = "Latin"
+order = 264
+offsetY = 0.32
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Name — Title"
+fontFamily = "Hanken Grotesk"
+fontWeight = 600
+fontSize = 0.05
+color = "#10160a"
+background = "#f2c46d"
+align = "left"
+shadow = false
