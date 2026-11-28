@@ -1,0 +1,17 @@
+id = "concat.flip-clock"
+name = "Flip Clock"
+language = "Latin"
+order = 210
+offsetY = 0.0
+
+[style]
+content = "00:12:45"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.08
+color = "#e6edf3"
+shadow = false
+background = "#0d1117e6"
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
