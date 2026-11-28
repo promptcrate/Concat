@@ -1,0 +1,17 @@
+id = "concat.box-frame-red"
+name = "Box Frame Red"
+language = "Latin"
+order = 225
+offsetY = 0.3
+
+[style]
+content = "Box Frame Red"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.016
+strokeColor = "#ff2d2d"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
