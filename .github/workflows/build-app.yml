@@ -720,7 +720,9 @@ jobs:
       - name: Smoke test (macOS)
         if: matrix.platform == 'macos'
         timeout-minutes: 10
-        run: scripts/ci/smoke-macos.sh Cupcat.app
+        run: |
+          chmod +x scripts/ci/*.sh
+          scripts/ci/smoke-macos.sh Cupcat.app
 
       # ── Package: Linux ─────────────────────────────────────────────────
       # The binary, the FFmpeg runtime libraries it loads from lib/ beside
@@ -799,6 +801,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          chmod +x scripts/ci/*.sh
           sudo apt-get install -y xvfb xauth strace libgl1-mesa-dri mesa-vulkan-drivers
           args=()
           if [ "${{ matrix.arch }}" = x86_64 ]; then
@@ -819,6 +822,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          chmod +x scripts/ci/*.sh
           sudo apt-get install -y llvm
           scripts/ci/isa-scan.sh "stage/Cupcat-${VERSION}-linux-${{ matrix.arch }}"
 
@@ -954,6 +958,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          chmod +x scripts/ci/*.sh
           for image in ubuntu:22.04 debian:12; do
             scripts/ci/smoke-linux.sh --container "$image" \
               "stage/Cupcat-${VERSION}-linux-${{ matrix.arch }}.deb" \
