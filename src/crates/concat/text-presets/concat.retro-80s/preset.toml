@@ -1,0 +1,29 @@
+id = "concat.retro-80s"
+name = "Retro 80s"
+language = "Latin"
+order = 369
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.35 }
+cycle = { loop = "pulse", seconds = 1.5, amount = 0.6 }
+
+[style]
+content = "RETRO 80s"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.11
+color = "#ff6fb5"
+strokeWidth = 0.006
+strokeColor = "#1a0b2e"
+background = "#12041f"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#ff6fb5"
+
+[[style.runs]]
+start = 5
+end = 9
+color = "#00f0ff"
