@@ -1,0 +1,24 @@
+id = "concat.karaoke-fill-scale"
+name = "Karaoke Fill Scale"
+language = "Latin"
+order = 220
+reveal = true
+offsetY = 0.35
+
+[style]
+content = "Fill The Screen"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 9
+end = 15
+color = "#ffe14a"
+fontScale = 1.2
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
