@@ -1,0 +1,18 @@
+id = "concat.wave-in"
+name = "Wave In"
+language = "Latin"
+order = 294
+offsetY = 0.0
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "float", seconds = 1.5, amount = 1.0 }
+
+[style]
+content = "Wave In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
