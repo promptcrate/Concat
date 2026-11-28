@@ -1,0 +1,18 @@
+id = "concat.tiktok-style-centre"
+name = "TikTok Style Centre"
+language = "Latin"
+order = 245
+offsetY = 0.0
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "TikTok Centre"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+shadow = false
