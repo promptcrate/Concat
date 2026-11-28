@@ -1,0 +1,18 @@
+id = "concat.spin-out"
+name = "Spin Out"
+language = "Latin"
+order = 311
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "spin", seconds = 0.4 }
+
+[style]
+content = "Spin Out"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
