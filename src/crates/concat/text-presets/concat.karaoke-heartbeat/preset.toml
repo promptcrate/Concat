@@ -1,0 +1,26 @@
+id = "concat.karaoke-heartbeat"
+name = "Karaoke Heartbeat"
+language = "Latin"
+order = 486
+reveal = true
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "heartbeat", seconds = 1.2, amount = 1.0 }
+
+[style]
+content = "Karaoke Heartbeat"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#000000"
+shadow = true
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffe14a"
+fontWeight = 900
