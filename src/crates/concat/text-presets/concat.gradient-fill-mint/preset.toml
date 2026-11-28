@@ -1,0 +1,29 @@
+id = "concat.gradient-fill-mint"
+name = "Gradient Fill Mint"
+language = "Latin"
+order = 277
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "MINT FRESH"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#2dd4bf"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#5eead4"
+fontWeight = 900
+
+[[style.runs]]
+start = 5
+end = 10
+color = "#3d7bff"
+fontWeight = 900
