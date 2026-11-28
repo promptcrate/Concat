@@ -1,0 +1,18 @@
+id = "concat.exit-flip"
+name = "Flip Out"
+language = "Latin"
+order = 443
+offsetY = 0.3
+
+[animation]
+exit = { move = "flip", seconds = 0.3 }
+
+[style]
+content = "Flip Out"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
