@@ -1,0 +1,19 @@
+id = "concat.motion-mix"
+name = "Motion Mix"
+language = "Latin"
+order = 469
+offsetY = 0.3
+
+[animation]
+enter = { move = "spin", seconds = 0.4 }
+cycle = { loop = "float", seconds = 2.0, amount = 1.0 }
+
+[style]
+content = "Motion Mix"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
