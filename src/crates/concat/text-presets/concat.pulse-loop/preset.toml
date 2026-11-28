@@ -1,0 +1,18 @@
+id = "concat.pulse-loop"
+name = "Pulse Loop"
+language = "Latin"
+order = 316
+offsetY = 0.0
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Pulse Loop"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
