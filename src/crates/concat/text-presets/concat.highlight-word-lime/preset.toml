@@ -1,0 +1,23 @@
+id = "concat.highlight-word-lime"
+name = "Highlight Word Lime"
+language = "Latin"
+order = 198
+reveal = true
+offsetY = 0.35
+
+[style]
+content = "Watch This Now"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 6
+end = 10
+color = "#a6ff00"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
