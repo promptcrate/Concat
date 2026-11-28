@@ -1,0 +1,18 @@
+id = "concat.highlight-lime"
+name = "Highlight Lime"
+language = "Latin"
+order = 71
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Highlight Lime"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.085
+color = "#111111"
+background = "#a6ff00"
+shadow = false
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
