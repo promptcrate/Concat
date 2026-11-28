@@ -1,0 +1,18 @@
+id = "concat.highlight-plate-blue"
+name = "Highlight Plate Blue"
+language = "Latin"
+order = 129
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Highlight Plate Blue"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.085
+color = "#ffffff"
+background = "#1f66d1"
+shadow = false
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
