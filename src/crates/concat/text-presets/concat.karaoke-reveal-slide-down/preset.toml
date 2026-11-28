@@ -1,0 +1,25 @@
+id = "concat.karaoke-reveal-slide-down"
+name = "Karaoke Slide Down"
+language = "Latin"
+order = 474
+reveal = true
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-down", seconds = 0.3 }
+
+[style]
+content = "Karaoke Slide Down"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#000000"
+shadow = true
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffe14a"
+fontWeight = 900
