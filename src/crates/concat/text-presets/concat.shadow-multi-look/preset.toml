@@ -1,0 +1,30 @@
+id = "concat.shadow-multi-look"
+name = "Multi Shadow Look"
+language = "Latin"
+order = 368
+offsetY = 0.3
+
+# multi-shadow faked with two-tone ramp + dark plate; no layered-shadow parameter exists
+
+[animation]
+enter = { move = "slide-right", seconds = 0.3 }
+
+[style]
+content = "MULTI SHADOW"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.13
+color = "#4aa8ff"
+strokeWidth = 0.008
+strokeColor = "#001233"
+background = "#0b1e3a"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#4aa8ff"
+
+[[style.runs]]
+start = 6
+end = 12
+color = "#7dd3fc"
