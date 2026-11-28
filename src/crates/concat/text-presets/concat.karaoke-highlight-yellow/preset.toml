@@ -1,0 +1,24 @@
+id = "concat.karaoke-highlight-yellow"
+name = "Karaoke Highlight Yellow"
+language = "Latin"
+order = 160
+reveal = true
+offsetY = 0.35
+
+[style]
+content = "Karaoke Highlight"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.075
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffe14a"
+fontWeight = 900
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
