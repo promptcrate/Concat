@@ -1,0 +1,18 @@
+id = "concat.bold-impact-yellow"
+name = "Bold Impact Yellow"
+language = "Latin"
+order = 234
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "BOLD IMPACT"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffe14a"
+strokeWidth = 0.012
+strokeColor = "#000000"
+textCase = "upper"
