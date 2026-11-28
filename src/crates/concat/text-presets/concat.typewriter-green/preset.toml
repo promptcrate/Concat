@@ -1,0 +1,17 @@
+id = "concat.typewriter-green"
+name = "Typewriter Green"
+language = "Latin"
+order = 123
+offsetY = 0.3
+
+[style]
+content = "Typewriter Green"
+fontFamily = "Google Sans Code"
+fontWeight = 400
+fontSize = 0.055
+color = "#7dff6a"
+background = "#0d1117e6"
+shadow = false
+align = "left"
+
+# Static by design: typewriter needs per-character reveal, which no motion expresses.
