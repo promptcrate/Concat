@@ -1,0 +1,18 @@
+id = "concat.clean-bold"
+name = "Clean Bold"
+language = "Latin"
+order = 87
+offsetY = 0.35
+
+[style]
+content = "Clean Bold"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.08
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
