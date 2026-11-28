@@ -1,0 +1,40 @@
+id = "concat.galaxy-purple-gradient"
+name = "Galaxy Purple Gradient"
+language = "Latin"
+order = 361
+offsetY = 0.3
+
+# colour look only: renderer has no galaxy texture fill
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.4 }
+
+[style]
+content = "GALAXY"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#a855f7"
+strokeWidth = 0.006
+strokeColor = "#0b0620"
+background = "#0b0620"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#2b1055"
+
+[[style.runs]]
+start = 2
+end = 4
+color = "#7597de"
+
+[[style.runs]]
+start = 4
+end = 5
+color = "#a855f7"
+
+[[style.runs]]
+start = 5
+end = 6
+color = "#ff6fb5"
