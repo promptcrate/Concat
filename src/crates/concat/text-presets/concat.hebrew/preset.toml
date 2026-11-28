@@ -8,3 +8,6 @@ content = "שלום"
 fontFamily = "Secular One"
 fontWeight = 400
 fontSize = 0.1
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
