@@ -1,0 +1,20 @@
+id = "concat.cartoon-crayon-chalk-look"
+name = "Crayon Chalk Look"
+language = "Latin"
+order = 378
+offsetY = 0.3
+
+# chalk is a colour look only; no chalk texture exists
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
+
+[style]
+content = "CHALK"
+fontFamily = "Londrina Solid"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.003
+strokeColor = "#e8e8e8"
+background = "#1f2937"
