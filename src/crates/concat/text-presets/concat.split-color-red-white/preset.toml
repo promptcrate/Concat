@@ -1,0 +1,29 @@
+id = "concat.split-color-red-white"
+name = "Split Color Red White"
+language = "Latin"
+order = 280
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "RED WHITE"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff2d2d"
+fontWeight = 400
+
+[[style.runs]]
+start = 4
+end = 9
+color = "#ffffff"
+fontWeight = 400
