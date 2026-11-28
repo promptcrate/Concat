@@ -90,12 +90,12 @@ export struct SettingsData {
     gpu-switchable: bool,
     /// the magnetic timeline: deleting and trimming close the gap
     magnetic: bool,
-    /// where model downloads look first: automatic, Concat's mirror,
+    /// where model downloads look first: automatic, Cupcat's mirror,
     /// hf-mirror.com, the original source, a custom URL
     download-source: int,
     /// the base URL of a custom source
     download-base: string,
-    /// the Concat API served on a socket while the window is open
+    /// the Cupcat API served on a socket while the window is open
     server-enabled: bool,
     /// the two halves of "127.0.0.1:7420", as typed: what is applied
     /// until a field is edited, and the edit after
@@ -232,7 +232,6 @@ component ModelRow inherits Rectangle {
     callback download();
     callback cancel();
     callback remove();
-    callback open-link();
     callback choose-file();
 
     border-radius: Theme.r;
@@ -376,9 +375,8 @@ component ModelRow inherits Rectangle {
         }
 
         // A download that failed says why under the name, and - when the
-        // model is one file - offers the way round a network that lets the
-        // browser through and not Concat: fetch it there, then hand the
-        // file over. Download stays the retry.
+        // model is one file - offers the file over, once it is picked.
+        // Download stays the retry.
         if root.model.problem != "" && !root.model.downloading && !root.model.installed: VerticalLayout {
             padding-left: 26px;
             spacing: 8px;
@@ -393,13 +391,6 @@ component ModelRow inherits Rectangle {
             if root.model.manual: HorizontalLayout {
                 spacing: 6px;
                 alignment: start;
-
-                Button {
-                    label: I18n.t("settings.downloadInBrowser");
-                    glyph: Glyph.arrow-up-right;
-                    ghost: true;
-                    clicked => { root.open-link(); }
-                }
 
                 Button {
                     label: I18n.t("settings.chooseFile");
@@ -715,7 +706,6 @@ export component SettingsDialog inherits Sheet {
     callback model-download(id: string);
     callback model-cancel(id: string);
     callback model-remove(id: string);
-    callback model-open-link(id: string);
     callback model-choose-file(id: string);
     /// The Shortcuts page: a row asked for the next keys it should be
     /// bound to, one row put back as it ships, and all of them put back.
@@ -1079,7 +1069,7 @@ export component SettingsDialog inherits Sheet {
                 // Off, the window and the compositor draw in software:
                 // slower, but out of the way of a graphics driver that
                 // closes the app. A launch that dies while starting turns
-                // it off by itself. Read when Concat starts. Only where
+                // it off by itself. Read when Cupcat starts. Only where
                 // there is a software rasteriser: WARP, lavapipe.
                 if root.data.gpu-switchable: DialogSection {
                     ruled: false;
@@ -1103,7 +1093,7 @@ export component SettingsDialog inherits Sheet {
                 padding-top: 10px;
 
                 // The interface scale: how much larger than the display's own
-                // scale the window is drawn. Most of Concat was built on a
+                // scale the window is drawn. Most of Cupcat was built on a
                 // small laptop and reads small on a large screen, which is
                 // what this row is for. First on the page: it changes the
                 // size of everything else on it.
@@ -1316,7 +1306,6 @@ export component SettingsDialog inherits Sheet {
                         download => { root.model-download(model.id); }
                         cancel => { root.model-cancel(model.id); }
                         remove => { root.model-remove(model.id); }
-                        open-link => { root.model-open-link(model.id); }
                         choose-file => { root.model-choose-file(model.id); }
                     }
 
@@ -1363,7 +1352,6 @@ export component SettingsDialog inherits Sheet {
                         download => { root.model-download(model.id); }
                         cancel => { root.model-cancel(model.id); }
                         remove => { root.model-remove(model.id); }
-                        open-link => { root.model-open-link(model.id); }
                         choose-file => { root.model-choose-file(model.id); }
                     }
                 }
