@@ -1,0 +1,33 @@
+id = "concat.red-fire"
+name = "Fire Red"
+language = "Latin"
+order = 390
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "flicker", seconds = 0.9, amount = 0.8 }
+
+[style]
+content = "FIRE RED"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#ff3b30"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff6b5c"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#ff3b30"
+
+[[style.runs]]
+start = 6
+end = 8
+color = "#b91c1c"
