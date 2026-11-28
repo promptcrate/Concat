@@ -1,0 +1,17 @@
+id = "concat.3d-block-deep"
+name = "3D Block Deep"
+language = "Latin"
+order = 275
+offsetY = 0.0
+
+[animation]
+enter = { move = "drop", seconds = 0.3 }
+
+[style]
+content = "3D Block Deep"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.016
+strokeColor = "#000000"
