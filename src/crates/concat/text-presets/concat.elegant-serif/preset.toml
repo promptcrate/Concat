@@ -1,0 +1,15 @@
+id = "concat.elegant-serif"
+name = "Elegant Serif"
+language = "Latin"
+order = 156
+offsetY = 0.3
+
+[style]
+content = "Elegant Serif"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.085
+color = "#f5f0e6"
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
