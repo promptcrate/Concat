@@ -1,0 +1,29 @@
+id = "concat.speaker-orange-purple"
+name = "Speaker Orange Purple"
+language = "Latin"
+order = 175
+offsetY = 0.35
+
+[style]
+content = "He laughs. She cries."
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.08
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 0
+end = 10
+color = "#ff8a00"
+fontWeight = 400
+
+[[style.runs]]
+start = 10
+end = 21
+color = "#b26bff"
+fontWeight = 400
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
