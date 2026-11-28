@@ -1145,6 +1145,7 @@ mod tests {
             above: true,
             offset_y,
             title: None,
+            motion: None,
         })
     }
 
@@ -1240,6 +1241,7 @@ mod tests {
                 content: "straße rot".into(),
                 ..Title::default()
             }),
+            motion: None,
         });
         let titles = Titles::new(&dirs);
         let plain = titles.clips(doc.model(), 640, 360)[0].clip.path.clone();

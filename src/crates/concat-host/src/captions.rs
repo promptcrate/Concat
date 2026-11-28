@@ -11,7 +11,7 @@
 //! all is one `SetCaptionLook` rather than an edit to every caption.
 
 use concat_doc::commands::{Command, Cue};
-use concat_doc::model::{CaptionLook, Title};
+use concat_doc::model::{CaptionLook, Motion, Title};
 use concat_doc::{Tick, TickLen};
 
 /// Where a caption sits, by the sheet's row: a frame-height fraction from
@@ -36,6 +36,23 @@ pub struct Heard {
     pub end: f64,
     /// What was said.
     pub text: String,
+    /// One timed word per word of `text`, in seconds from `start`;
+    /// empty where the stretch was not heard with usable per-word
+    /// times. Timings that are not one per word of `text` are left out
+    /// when the cues are made, never keyed against other words.
+    pub words: Vec<WordTiming>,
+}
+
+/// One word heard, timed: when it was said, in seconds from its
+/// stretch's start.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WordTiming {
+    /// What was said.
+    pub text: String,
+    /// Seconds from the stretch's start.
+    pub start: f64,
+    /// Seconds from the stretch's start.
+    pub end: f64,
 }
 
 /// The cues for what was heard in a clip that starts at `clip_start` on
@@ -51,10 +68,28 @@ pub fn heard_cues(heard: &[Heard], clip_start: f64, speed: f64) -> Vec<Cue> {
             let start = Tick::from_display_seconds((clip_start + stretch.start / speed).max(0.0))?;
             let seconds = ((stretch.end - stretch.start) / speed).max(SHORTEST);
             let len = TickLen::try_from(Tick::from_display_seconds(seconds)?.get()).ok()?;
+            // The words' starts, in seconds from the cue's start, at
+            // the clip's speed; left out where they are not one per
+            // word of what was said.
+            let words = stretch.text.trim().to_owned();
+            let word_timings = if stretch.words.len() == words.split_whitespace().count() {
+                stretch
+                    .words
+                    .iter()
+                    .map(|word| concat_doc::commands::WordTiming {
+                        text: word.text.clone(),
+                        start: word.start / speed,
+                        end: word.end / speed,
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
             Some(Cue {
                 start,
                 len,
-                words: stretch.text.trim().to_owned(),
+                words,
+                word_timings,
             })
         })
         .collect()
@@ -63,8 +98,14 @@ pub fn heard_cues(heard: &[Heard], clip_start: f64, speed: f64) -> Vec<Cue> {
 /// A caption lane's look: the kept look where there is one (family,
 /// weight, colours, stroke, shadow, background) at the sheet's size and
 /// place, the bundled face otherwise. `look` is (offset from the middle,
-/// size).
-pub fn caption_look(look: (f64, f64), base: Option<&Title>) -> CaptionLook {
+/// size). `motion` is how the captions on the lane move; empty is still.
+/// `reveal` is whether they reveal word by word.
+pub fn caption_look(
+    look: (f64, f64),
+    base: Option<&Title>,
+    motion: Motion,
+    reveal: bool,
+) -> CaptionLook {
     let (offset_y, font_size) = look;
     let title = match base {
         Some(base) => Title {
@@ -84,19 +125,32 @@ pub fn caption_look(look: (f64, f64), base: Option<&Title>) -> CaptionLook {
             ..Title::default()
         },
     };
-    CaptionLook { title, offset_y }
+    CaptionLook {
+        title,
+        offset_y,
+        motion,
+        reveal,
+    }
 }
 
 /// `cues` laid on a new caption lane in `look` over `base`, as one edit.
-/// None when no cue has words.
-pub fn place_captions(cues: Vec<Cue>, look: (f64, f64), base: Option<&Title>) -> Option<Command> {
+/// `motion` is how the captions on the lane move; empty is still.
+/// `reveal` is whether they reveal word by word. None when no cue has
+/// words.
+pub fn place_captions(
+    cues: Vec<Cue>,
+    look: (f64, f64),
+    base: Option<&Title>,
+    motion: Motion,
+    reveal: bool,
+) -> Option<Command> {
     let cues: Vec<Cue> = cues
         .into_iter()
         .filter(|cue| !cue.words.trim().is_empty())
         .collect();
     (!cues.is_empty()).then(|| Command::PlaceCaptions {
         lane: None,
-        look: caption_look(look, base),
+        look: caption_look(look, base, motion, reveal),
         cues,
     })
 }
@@ -112,6 +166,27 @@ mod tests {
             start,
             end,
             text: text.to_owned(),
+            words: Vec::new(),
+        }
+    }
+
+    fn timed(start: f64, end: f64, text: &str) -> Heard {
+        Heard {
+            start,
+            end,
+            text: text.to_owned(),
+            words: vec![
+                WordTiming {
+                    text: "one".to_owned(),
+                    start: 0.0,
+                    end: 0.4,
+                },
+                WordTiming {
+                    text: "two".to_owned(),
+                    start: 0.9,
+                    end: 1.4,
+                },
+            ],
         }
     }
 
@@ -136,7 +211,30 @@ mod tests {
     #[test]
     fn a_stretch_with_no_words_is_left_out() {
         assert!(heard_cues(&[heard(0.0, 1.0, "   ")], 0.0, 1.0).is_empty());
-        assert!(place_captions(Vec::new(), (0.0, 0.05), None).is_none());
+        assert!(place_captions(Vec::new(), (0.0, 0.05), None, Motion::default(), false).is_none());
+    }
+
+    /// Timed words ride with their cue, at the clip's speed; timings
+    /// that are not one per word of what was said are left out.
+    #[test]
+    fn timed_words_ride_with_their_cue_at_the_clips_speed() {
+        let cues = heard_cues(&[timed(2.0, 4.0, " one two ")], 10.0, 2.0);
+        assert_eq!(cues.len(), 1);
+        assert_eq!(cues[0].words, "one two");
+        let starts: Vec<f64> = cues[0].word_timings.iter().map(|word| word.start).collect();
+        assert_eq!(starts, vec![0.0, 0.45]);
+        assert_eq!(cues[0].word_timings[1].text, "two");
+
+        let mistimed = Heard {
+            text: "one two three".to_owned(),
+            ..timed(2.0, 4.0, " one two ")
+        };
+        assert!(
+            heard_cues(&[mistimed], 10.0, 2.0)[0]
+                .word_timings
+                .is_empty(),
+            "two timings, three words"
+        );
     }
 
     /// Placed captions are one edit on one new caption lane, each a title
@@ -155,8 +253,14 @@ mod tests {
             0.0,
             1.0,
         );
-        let command = place_captions(cues, (CAPTION_OFFSETS[0], CAPTION_SIZES[1]), None)
-            .expect("words to place");
+        let command = place_captions(
+            cues,
+            (CAPTION_OFFSETS[0], CAPTION_SIZES[1]),
+            None,
+            Motion::default(),
+            false,
+        )
+        .expect("words to place");
         let lane: LaneId = doc
             .apply(command)
             .created
