@@ -1,0 +1,25 @@
+id = "concat.youtube-style-light"
+name = "YouTube Style Light"
+language = "Latin"
+order = 243
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "YOUTUBE"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#111111"
+background = "#ffffff"
+backgroundRadius = 0.02
+shadow = false
+textCase = "upper"
+
+[[style.runs]]
+start = 3
+end = 7
+color = "#ff0000"
+fontWeight = 400
