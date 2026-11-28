@@ -1,0 +1,32 @@
+id = "concat.rainbow-pastel"
+name = "Rainbow Pastel"
+language = "Latin"
+order = 101
+offsetY = 0.3
+
+[style]
+content = "Pink Sky Grass"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.004
+strokeColor = "#3a0b2a"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#ff9ad5"
+
+[[style.runs]]
+start = 5
+end = 8
+color = "#7fd4ff"
+
+[[style.runs]]
+start = 9
+end = 14
+color = "#b8ff9a"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
