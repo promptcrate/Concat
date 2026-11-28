@@ -1,0 +1,18 @@
+id = "concat.highlight-plate-pink"
+name = "Highlight Plate Pink"
+language = "Latin"
+order = 130
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Highlight Plate Pink"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.085
+color = "#111111"
+background = "#ff9ad5"
+shadow = false
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
