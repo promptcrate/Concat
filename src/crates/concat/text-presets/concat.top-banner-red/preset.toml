@@ -1,0 +1,17 @@
+id = "concat.top-banner-red"
+name = "Top Banner Red"
+language = "Latin"
+order = 144
+offsetY = -0.35
+
+[style]
+content = "Top Banner Red"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.07
+color = "#ffffff"
+background = "#d21f1f"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
