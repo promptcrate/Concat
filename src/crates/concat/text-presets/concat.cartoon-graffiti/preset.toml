@@ -1,0 +1,33 @@
+id = "concat.cartoon-graffiti"
+name = "Cartoon Graffiti"
+language = "Latin"
+order = 376
+offsetY = 0.3
+
+[animation]
+enter = { move = "squash", seconds = 0.3 }
+cycle = { loop = "wiggle", seconds = 1.0, amount = 0.8 }
+
+[style]
+content = "GRAFFITI"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.13
+color = "#39ff6a"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#39ff6a"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#ffe14a"
+
+[[style.runs]]
+start = 6
+end = 8
+color = "#ff5c8a"
