@@ -1,0 +1,18 @@
+id = "concat.exit-zoom-in"
+name = "Grow Out"
+language = "Latin"
+order = 437
+offsetY = 0.3
+
+[animation]
+exit = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Grow Out"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
