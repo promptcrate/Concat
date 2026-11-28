@@ -1,0 +1,18 @@
+id = "concat.highlight-top"
+name = "Highlight Top"
+language = "Latin"
+order = 72
+reveal = true
+offsetY = -0.35
+
+[style]
+content = "Highlight Top"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.075
+color = "#111111"
+background = "#ffe14a"
+shadow = false
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
