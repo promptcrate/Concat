@@ -1,0 +1,18 @@
+id = "concat.pulse-cycle"
+name = "Pulse"
+language = "Latin"
+order = 446
+offsetY = 0.3
+
+[animation]
+cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Pulse"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
