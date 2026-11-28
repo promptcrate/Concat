@@ -1,0 +1,35 @@
+id = "concat.dark-cracked-look"
+name = "Cracked Look"
+language = "Latin"
+order = 382
+offsetY = 0.3
+
+# cracked is a colour/stroke look; no crack texture exists
+
+[animation]
+enter = { move = "squash", seconds = 0.3 }
+
+[style]
+content = "CRACKED"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#e5e5e5"
+strokeWidth = 0.01
+strokeColor = "#000000"
+background = "#111111"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffffff"
+
+[[style.runs]]
+start = 3
+end = 5
+color = "#9a9a9a"
+
+[[style.runs]]
+start = 5
+end = 7
+color = "#e5e5e5"
