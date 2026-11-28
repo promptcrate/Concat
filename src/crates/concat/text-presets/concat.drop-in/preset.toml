@@ -1,0 +1,17 @@
+id = "concat.drop-in"
+name = "Drop In"
+language = "Latin"
+order = 296
+offsetY = 0.0
+
+[animation]
+enter = { move = "drop", seconds = 0.45 }
+
+[style]
+content = "Drop In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
