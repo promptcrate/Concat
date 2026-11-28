@@ -1,0 +1,30 @@
+id = "concat.glitch-loop"
+name = "Glitch Loop"
+language = "Latin"
+order = 330
+offsetY = 0.0
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "jitter", seconds = 0.3, amount = 1.0 }
+
+[style]
+content = "GLITCH LOOP"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#ff2d7a"
+fontWeight = 400
+
+[[style.runs]]
+start = 7
+end = 11
+color = "#00e5ff"
+fontWeight = 400
