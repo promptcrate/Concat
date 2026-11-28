@@ -1,0 +1,17 @@
+id = "concat.sentence-pop-anton"
+name = "Sentence Pop Anton"
+language = "Latin"
+order = 164
+offsetY = 0.3
+
+[style]
+content = "THIS CHANGES EVERYTHING"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
