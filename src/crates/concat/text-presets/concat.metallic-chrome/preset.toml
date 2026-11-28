@@ -1,0 +1,34 @@
+id = "concat.metallic-chrome"
+name = "Metallic Chrome"
+language = "Latin"
+order = 230
+offsetY = 0.3
+
+[style]
+content = "CHROME"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#c0c0c0"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
+background = "#111111"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#ffffff"
+
+[[style.runs]]
+start = 2
+end = 4
+color = "#8a8a8a"
+
+[[style.runs]]
+start = 4
+end = 6
+color = "#e8e8e8"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
