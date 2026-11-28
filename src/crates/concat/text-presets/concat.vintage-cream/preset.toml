@@ -1,0 +1,17 @@
+id = "concat.vintage-cream"
+name = "Vintage Cream"
+language = "Latin"
+order = 274
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
+
+[style]
+content = "Vintage Cream"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.09
+color = "#f5e6c8"
+background = "#3d2b00"
+shadow = false
