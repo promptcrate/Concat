@@ -1,0 +1,32 @@
+id = "concat.lava-gradient-inferno"
+name = "Lava Gradient Inferno"
+language = "Latin"
+order = 183
+offsetY = 0.3
+
+[style]
+content = "INFERNO"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.14
+color = "#ff0000"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff0000"
+
+[[style.runs]]
+start = 3
+end = 5
+color = "#ff6a00"
+
+[[style.runs]]
+start = 5
+end = 7
+color = "#ffc800"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
