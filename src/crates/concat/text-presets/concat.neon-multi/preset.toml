@@ -1,0 +1,45 @@
+id = "concat.neon-multi"
+name = "Neon Multi-Color"
+language = "Latin"
+order = 341
+offsetY = 0.3
+
+# neon-outline look: rainbow ramp; renderer has no blur glow
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "flicker", seconds = 1.5, amount = 0.7 }
+
+[style]
+content = "NEON PARTY"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff2fd6"
+strokeWidth = 0.008
+strokeColor = "#1a0033"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#ff2d55"
+
+[[style.runs]]
+start = 2
+end = 4
+color = "#ffb84d"
+
+[[style.runs]]
+start = 4
+end = 6
+color = "#4ade80"
+
+[[style.runs]]
+start = 6
+end = 8
+color = "#4aa8ff"
+
+[[style.runs]]
+start = 8
+end = 10
+color = "#ff2fd6"
