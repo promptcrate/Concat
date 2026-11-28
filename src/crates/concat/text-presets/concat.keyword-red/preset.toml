@@ -1,0 +1,23 @@
+id = "concat.keyword-red"
+name = "Keyword Red"
+language = "Latin"
+order = 139
+offsetY = 0.3
+
+[style]
+content = "Keyword Colour"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.08
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 8
+end = 14
+color = "#ff4d4d"
+fontWeight = 900
+
+[animation]
+enter = { move = "pop", seconds = 0.2 }
