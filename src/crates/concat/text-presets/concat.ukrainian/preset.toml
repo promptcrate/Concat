@@ -11,3 +11,6 @@ fontSize = 0.1
 color = "#FFD500"
 strokeWidth = 0.008
 strokeColor = "#0057B7"
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
