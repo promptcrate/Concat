@@ -1,0 +1,35 @@
+id = "concat.rainbow-bold"
+name = "Rainbow Bold"
+language = "Latin"
+order = 100
+offsetY = 0.3
+
+[style]
+content = "RED GREEN BLUE"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff4d4d"
+fontWeight = 900
+
+[[style.runs]]
+start = 4
+end = 9
+color = "#a6ff00"
+fontWeight = 900
+
+[[style.runs]]
+start = 10
+end = 14
+color = "#3d7bff"
+fontWeight = 900
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
