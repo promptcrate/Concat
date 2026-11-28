@@ -1,0 +1,17 @@
+id = "concat.typewriter-paper"
+name = "Typewriter Paper"
+language = "Latin"
+order = 125
+offsetY = 0.3
+
+[style]
+content = "Typewriter Paper"
+fontFamily = "Google Sans Code"
+fontWeight = 400
+fontSize = 0.055
+color = "#1a1a1a"
+background = "#f5f0e6"
+shadow = false
+align = "left"
+
+# Static by design: typewriter needs per-character reveal, which no motion expresses.
