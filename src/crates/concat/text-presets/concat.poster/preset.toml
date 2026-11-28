@@ -9,3 +9,6 @@ fontFamily = "Bebas Neue"
 fontWeight = 400
 fontSize = 0.18
 tracking = 0.03
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
