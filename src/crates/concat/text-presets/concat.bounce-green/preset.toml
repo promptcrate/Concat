@@ -1,0 +1,17 @@
+id = "concat.bounce-green"
+name = "Bounce Green"
+language = "Latin"
+order = 170
+offsetY = 0.3
+
+[style]
+content = "Bounce Green"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#7dff6a"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
