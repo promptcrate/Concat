@@ -10,3 +10,6 @@ fontWeight = 400
 fontSize = 0.15
 strokeWidth = 0.01
 strokeColor = "#000000"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
