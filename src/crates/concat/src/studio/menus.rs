@@ -132,6 +132,7 @@ pub(super) fn lay_copy(doc: &Doc, source: &Item, lane: LaneId) -> Option<Command
             above: false,
             offset_y: Some(source.picture.offset_y.value),
             title: Some(title.clone()),
+            motion: Some(source.picture.motion.clone()),
         },
         Content::Shape(style) => Command::AddShapeClip {
             start,

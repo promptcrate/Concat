@@ -70,7 +70,7 @@ impl Studio {
             }
             let Some(installed) = presets::install_font_file(&self.host.dirs, &path) else {
                 log::warn!(
-                    "fonts: {file_name} could not be copied into Concat's fonts; it is not imported"
+                    "fonts: {file_name} could not be copied into Cupcat's fonts; it is not imported"
                 );
                 self.notify(&tf("studio.notAFont", &[&path.display()]), true);
                 continue;
@@ -405,6 +405,8 @@ impl Studio {
                     ..style.clone()
                 },
                 offset_y: look.offset_y,
+                motion: look.motion.clone(),
+                reveal: look.reveal,
             };
             if next.title != look.title {
                 commands.push(Command::SetCaptionLook {

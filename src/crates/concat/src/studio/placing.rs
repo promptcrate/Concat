@@ -275,7 +275,10 @@ impl Studio {
     /// Places a title in the look a preset names - "default" for the plain
     /// title - and, when the preset brings a font, registers the font on
     /// the project in the same step, so the painter finds it the first
-    /// time it draws the words.
+    /// time it draws the words. A preset that reveals word by word gets
+    /// the caption-reveal effect patched on after it lands, its progress
+    /// keyed evenly across the title — an even split, not timed to the
+    /// spoken words.
     fn add_title(
         &mut self,
         lane: Option<LaneId>,
@@ -283,15 +286,17 @@ impl Studio {
         len: TickLen,
         preset: &str,
     ) -> Option<String> {
-        let (title, offset_y, font) = match self.text_presets.iter().find(|held| held.id == preset)
-        {
-            Some(found) => (
-                found.style.clone(),
-                found.offset_y,
-                presets::install_font(&self.host.dirs, found),
-            ),
-            None => (new_title_style(&self.prefs), None, None),
-        };
+        let (title, offset_y, font, animation, reveal) =
+            match self.text_presets.iter().find(|held| held.id == preset) {
+                Some(found) => (
+                    found.style.clone(),
+                    found.offset_y,
+                    presets::install_font(&self.host.dirs, found),
+                    found.animation.clone(),
+                    found.reveal,
+                ),
+                None => (new_title_style(&self.prefs), None, None, None, false),
+            };
         // Over the picture, not under it: the first free lane above every
         // occupied one, minted at the top when there is none. A drop onto a
         // lane names its lane and is placed there regardless.
@@ -302,13 +307,40 @@ impl Studio {
             above: true,
             offset_y,
             title: Some(title),
+            motion: animation,
         };
-        match font {
+        let created = match font {
             Some((family, path)) => self.apply_making(Command::Batch {
                 commands: vec![Command::AddFont { family, path }, add],
             }),
             None => self.apply_making(add),
+        };
+        if reveal
+            && let Some(id) = &created
+            && let Some(clip) = self.clip(id)
+        {
+            let mut effects = doc_view::chain_owned(&clip.effects);
+            if !effects
+                .iter()
+                .any(|effect| effect.package == "concat.caption-reveal")
+            {
+                let mut effect = doc_view::new_effect("concat.caption-reveal");
+                let ease = concat_doc::model::Ease::default();
+                doc_view::set_param_key(&mut effect, "progress", Tick::ZERO, 0.0, ease.clone());
+                doc_view::set_param_key(&mut effect, "progress", Tick::new(len.get()), 1.0, ease);
+                effects.push(effect);
+                if let Some(item) = doc_view::parse::<ItemId>(id) {
+                    self.apply(Command::UpdateClip {
+                        item,
+                        patch: ItemPatch {
+                            effects: Some(effects),
+                            ..ItemPatch::default()
+                        },
+                    });
+                }
+            }
         }
+        created
     }
 
     /// A shape from the Stickers page, placed the way a title is: over
@@ -390,6 +422,27 @@ impl Studio {
         lane_titles.retain(|id| id != only);
         lane_titles.insert(0, only.clone());
         lane_titles
+    }
+
+    /// Whether `id` is a caption: a title on a lane that keeps a caption look.
+    pub fn is_caption(&self, id: &str) -> bool {
+        crate::panes::captions::is_caption(self.doc(), id)
+    }
+
+    /// A caption newly selected opens the inspector on its Animate page,
+    /// through the library's jump: the same road a card's Apply takes.
+    /// Only a selection that changed asks: the same caption held while
+    /// its Text tab is worked on stays where it was put.
+    pub fn note_caption_selection(&mut self) {
+        let sole = self.sole_selection();
+        if let Some((tab, section)) = crate::panes::captions::caption_jump(
+            self.doc(),
+            sole.as_deref(),
+            self.animate_jump_selection.as_deref(),
+        ) {
+            self.inspector_jump = (self.inspector_jump.0 + 1, tab, section);
+        }
+        self.animate_jump_selection = sole;
     }
 
     pub(super) fn volume_targets(&self) -> Vec<String> {
