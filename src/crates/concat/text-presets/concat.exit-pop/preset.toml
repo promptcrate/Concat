@@ -1,0 +1,18 @@
+id = "concat.exit-pop"
+name = "Pop Out"
+language = "Latin"
+order = 439
+offsetY = 0.3
+
+[animation]
+exit = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "Pop Out"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffe14a"
+strokeWidth = 0.008
+strokeColor = "#111111"
+shadow = false
