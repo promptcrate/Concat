@@ -492,10 +492,22 @@ export component ConfigPane inherits Rectangle {
             root.tab = root.is-audio || root.is-sound-layer || !root.selected.has-sound ? 0 : 1;
         }
         else if (root.jump-tab == "Effects") { root.tab = root.tabs.length - 1; }
+        // Text is the title's first tab, as Video is a clip's: a caption
+        // newly placed or selected opens on its Animate page.
+        else if (root.jump-tab == "Text") { root.tab = 0; }
         // Enhance sits second in the Video tab for a video and a still
-        // alike, and Audio effects second in the Audio tab.
-        root.pick-section(root.jump-section == "Enhance" || root.jump-section == "AudioEffects"
-            ? 1 : 0);
+        // alike, and Audio effects second in the Audio tab. Animate sits
+        // second in the Text tab, third on a shape's Video tab, fourth on
+        // any other clip's.
+        if (root.jump-section == "Enhance" || root.jump-section == "AudioEffects") {
+            root.pick-section(1);
+        } else if (root.jump-section == "Animate") {
+            if (root.jump-tab == "Text") { root.pick-section(1); }
+            else if (root.is-shape) { root.pick-section(2); }
+            else { root.pick-section(3); }
+        } else {
+            root.pick-section(0);
+        }
     }
     changed jump-token => { root.jump(); }
     init => {
