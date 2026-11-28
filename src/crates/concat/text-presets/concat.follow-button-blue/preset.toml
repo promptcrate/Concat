@@ -1,0 +1,18 @@
+id = "concat.follow-button-blue"
+name = "Follow Button Blue"
+language = "Latin"
+order = 270
+offsetY = 0.35
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "FOLLOW"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+background = "#1d9bf0"
+backgroundRadius = 0.05
+shadow = false
