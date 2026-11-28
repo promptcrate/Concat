@@ -1,0 +1,18 @@
+id = "concat.pastel-pop-mint"
+name = "Pastel Pop Mint"
+language = "Latin"
+order = 216
+offsetY = 0.3
+
+[style]
+content = "Pastel Pop Mint"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.09
+color = "#111111"
+shadow = false
+background = "#c8f7d4"
+backgroundRadius = 0.02
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
