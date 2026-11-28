@@ -1,0 +1,33 @@
+id = "concat.cool-ice-blue"
+name = "Ice Blue"
+language = "Latin"
+order = 402
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "ICE BLUE"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.1
+color = "#bae6fd"
+strokeWidth = 0.004
+strokeColor = "#0c4a6e"
+background = "#0c1a2e"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#e0f2fe"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#7dd3fc"
+
+[[style.runs]]
+start = 6
+end = 8
+color = "#38bdf8"
