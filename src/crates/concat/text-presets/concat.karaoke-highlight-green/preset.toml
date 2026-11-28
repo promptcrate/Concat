@@ -1,0 +1,24 @@
+id = "concat.karaoke-highlight-green"
+name = "Karaoke Highlight Green"
+language = "Latin"
+order = 161
+reveal = true
+offsetY = 0.35
+
+[style]
+content = "Karaoke Highlight"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.075
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#7dff6a"
+fontWeight = 900
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
