@@ -1,0 +1,21 @@
+id = "concat.cartoon-sticker-peel-look"
+name = "Sticker Peel Look"
+language = "Latin"
+order = 377
+offsetY = 0.3
+
+# peel faked with white stroke + yellow plate; no peel geometry exists
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "STICKER"
+fontFamily = "Londrina Solid"
+fontWeight = 400
+fontSize = 0.12
+color = "#111111"
+strokeWidth = 0.004
+strokeColor = "#ffffff"
+background = "#ffe14a"
+backgroundRadius = 0.05
