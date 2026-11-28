@@ -1,0 +1,18 @@
+id = "concat.bold-block-white"
+name = "Bold Block White"
+language = "Latin"
+order = 261
+offsetY = 0.0
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "BOLD BLOCK"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.14
+color = "#ffffff"
+strokeWidth = 0.02
+strokeColor = "#000000"
+textCase = "upper"
