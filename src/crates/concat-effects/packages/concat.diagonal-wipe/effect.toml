@@ -1,0 +1,33 @@
+format = 2
+
+[effect]
+id = "concat.diagonal-wipe"
+name = "Diagonal Wipe"
+kind = "transition"
+category = "Wipe"
+order = 22
+description = "A diagonal line sweeps from one corner to the opposite and leaves the next shot behind it. Linear Wipe only travels straight across or down; this one travels corner to corner."
+
+[[param]]
+key = "direction"
+label = "Direction"
+type = "enum"
+values = [0, 1, 2, 3]
+labels = ["Top Left to Bottom Right", "Top Right to Bottom Left", "Bottom Left to Top Right", "Bottom Right to Top Left"]
+default = 0
+min = 0
+max = 3
+
+[[param]]
+key = "softness"
+label = "Softness"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 20
+
+[transition]
+fallback = "cross-fade"
+xfade = "wipetl"
+entry = "effect.wgsl"

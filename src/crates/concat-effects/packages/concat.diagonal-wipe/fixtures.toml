@@ -1,0 +1,53 @@
+# Colours in the working space: linear light, 1.0 the white of an SDR
+# picture. A cut from one colour to another, and its middle pixel.
+#
+# The probe renders 8x8, so its middle pixel sits at uv (0.5625, 0.5625)
+# - past the diagonal's own midpoint. At progress 0.37 the line is still
+# well short of it for every corner and softness, so the pixel is wholly
+# the outgoing colour; at 0.63 the line is well past it, so the pixel is
+# wholly the incoming one. The middle of the wipe is not pinned, because
+# where it falls depends on the render's size.
+
+[[probe]]
+name = "default"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 0.37
+expect = [0.8, 0.5, 0.3, 1]
+
+[[probe]]
+name = "minimum"
+at = "min"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 0.37
+expect = [0.8, 0.5, 0.3, 1]
+
+[[probe]]
+name = "maximum"
+at = "max"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 0.37
+expect = [0.8, 0.5, 0.3, 1]
+
+[[probe]]
+name = "start"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 0.0
+expect = [0.8, 0.5, 0.3, 1]
+
+[[probe]]
+name = "late"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 0.63
+expect = [0.05, 0.15, 0.4, 1]
+
+[[probe]]
+name = "end"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 1.0
+expect = [0.05, 0.15, 0.4, 1]
