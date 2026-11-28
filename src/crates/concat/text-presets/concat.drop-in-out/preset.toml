@@ -1,0 +1,19 @@
+id = "concat.drop-in-out"
+name = "Drop In Out"
+language = "Latin"
+order = 459
+offsetY = 0.3
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
+exit = { move = "drop", seconds = 0.4 }
+
+[style]
+content = "Drop In Out"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffe14a"
+strokeWidth = 0.008
+strokeColor = "#111111"
+shadow = false
