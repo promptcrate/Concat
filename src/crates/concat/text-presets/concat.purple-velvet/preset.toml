@@ -1,0 +1,33 @@
+id = "concat.purple-velvet"
+name = "Purple Velvet"
+language = "Latin"
+order = 387
+offsetY = 0.3
+
+[animation]
+enter = { move = "rise", seconds = 0.35 }
+
+[style]
+content = "VELVET"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.12
+color = "#c084fc"
+strokeWidth = 0.006
+strokeColor = "#2e1065"
+background = "#150826"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#e9d5ff"
+
+[[style.runs]]
+start = 2
+end = 4
+color = "#a855f7"
+
+[[style.runs]]
+start = 4
+end = 6
+color = "#6b21a8"
