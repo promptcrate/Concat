@@ -1,0 +1,20 @@
+id = "concat.shadow-hard-look"
+name = "Hard Shadow Look"
+language = "Latin"
+order = 367
+offsetY = 0.3
+
+# hard shadow faked with thick black stroke + black plate
+
+[animation]
+enter = { move = "drop", seconds = 0.25 }
+
+[style]
+content = "HARD SHADOW"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffe14a"
+strokeWidth = 0.014
+strokeColor = "#000000"
+background = "#000000"
