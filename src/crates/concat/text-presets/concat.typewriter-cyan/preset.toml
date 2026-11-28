@@ -1,0 +1,17 @@
+id = "concat.typewriter-cyan"
+name = "Typewriter Cyan"
+language = "Latin"
+order = 192
+offsetY = 0.3
+
+[style]
+content = "Typewriter Cyan_"
+fontFamily = "Google Sans Code"
+fontWeight = 400
+fontSize = 0.055
+color = "#00f0ff"
+shadow = false
+align = "left"
+background = "#0d1117e6"
+
+# Static by design: typewriter needs per-character reveal, which no motion expresses.
