@@ -1,0 +1,18 @@
+id = "concat.neon-outline-orange"
+name = "Neon Outline Orange"
+language = "Latin"
+order = 106
+offsetY = 0.3
+
+[style]
+content = "Neon Outline Orange"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ff8a00"
+strokeWidth = 0.006
+strokeColor = "#331a00"
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
