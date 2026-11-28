@@ -1,0 +1,19 @@
+id = "concat.stamp-plate"
+name = "Stamp Plate"
+language = "Latin"
+order = 207
+offsetY = 0.3
+
+[style]
+content = "STAMPED"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffe14a"
+strokeWidth = 0.008
+strokeColor = "#000000"
+shadow = false
+background = "#111111"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.2 }
