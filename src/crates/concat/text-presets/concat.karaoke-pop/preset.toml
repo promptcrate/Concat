@@ -2,7 +2,11 @@ id = "concat.karaoke-pop"
 name = "Karaoke Pop"
 language = "Latin"
 order = 35
+reveal = true
 offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
 
 [style]
 content = "Karaoke Pop"
