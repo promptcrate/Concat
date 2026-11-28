@@ -9,6 +9,7 @@
 //! another.
 
 use super::ids::Raw;
+use super::item::Motion;
 use super::sequence::Color;
 
 /// A title: its words and their look.
@@ -114,6 +115,13 @@ pub struct CaptionLook {
     /// Down from centred, as a share of the frame's height: where a
     /// caption's `picture.offset_y` is put.
     pub offset_y: f64,
+    /// How the captions on the lane move: the entrance, exit and loop
+    /// every caption on it takes; empty is still.
+    pub motion: Motion,
+    /// Whether the captions on the lane reveal word by word, through the
+    /// `concat.caption-reveal` effect keyed evenly across each caption:
+    /// an even split, not timed to the spoken words.
+    pub reveal: bool,
 }
 
 impl CaptionLook {
@@ -137,6 +145,8 @@ impl Default for CaptionLook {
                 ..Title::default()
             },
             offset_y: 0.0,
+            motion: Motion::default(),
+            reveal: false,
         }
     }
 }
