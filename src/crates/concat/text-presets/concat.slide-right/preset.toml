@@ -1,0 +1,17 @@
+id = "concat.slide-right"
+name = "Slide Right"
+language = "Latin"
+order = 288
+offsetY = 0.0
+
+[animation]
+enter = { move = "slide-right", seconds = 0.25 }
+
+[style]
+content = "Slide Right"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
