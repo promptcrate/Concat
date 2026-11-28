@@ -1,0 +1,17 @@
+id = "concat.box-black"
+name = "Box Black"
+language = "Latin"
+order = 76
+offsetY = 0.3
+
+[style]
+content = "Box Black"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+background = "#111111"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
