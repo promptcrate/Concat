@@ -2,7 +2,11 @@ id = "concat.highlight"
 name = "Highlight"
 language = "Latin"
 order = 43
+reveal = true
 offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
 
 [style]
 content = "Highlight"
