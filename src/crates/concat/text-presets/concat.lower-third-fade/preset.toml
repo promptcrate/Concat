@@ -1,0 +1,31 @@
+id = "concat.lower-third-fade"
+name = "Lower Third Fade"
+language = "Latin"
+order = 414
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "SARAH LEE — HOST"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.07
+color = "#ffffff"
+strokeWidth = 0.005
+strokeColor = "#000000"
+background = "#1e3a5f"
+align = "left"
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#ffffff"
+fontWeight = 700
+
+[[style.runs]]
+start = 12
+end = 16
+color = "#7dd3fc"
+fontWeight = 700
