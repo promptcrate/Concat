@@ -1,0 +1,20 @@
+id = "concat.banner-ribbon-blue"
+name = "Banner Ribbon Blue"
+language = "Latin"
+order = 253
+offsetY = 0.35
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "RIBBON BANNER"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+background = "#1d4ed8"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.04
+shadow = false
+textCase = "upper"
