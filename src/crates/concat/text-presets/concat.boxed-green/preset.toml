@@ -1,0 +1,17 @@
+id = "concat.boxed-green"
+name = "Boxed Green"
+language = "Latin"
+order = 240
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Boxed Green"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+background = "#00a651"
+shadow = false
