@@ -1,0 +1,17 @@
+id = "concat.bold-pop-red"
+name = "Bold Pop Red"
+language = "Latin"
+order = 127
+offsetY = 0.3
+
+[style]
+content = "BOLD RED"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ff4d4d"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
