@@ -1,0 +1,24 @@
+id = "concat.emphasis-yellow"
+name = "Emphasis Yellow"
+language = "Latin"
+order = 176
+offsetY = 0.3
+
+[style]
+content = "Big Emphasis"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.08
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffd60a"
+fontWeight = 900
+fontScale = 1.8
+
+[animation]
+enter = { move = "pop", seconds = 0.2 }
