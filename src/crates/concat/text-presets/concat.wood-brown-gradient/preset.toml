@@ -1,0 +1,39 @@
+id = "concat.wood-brown-gradient"
+name = "Wood Brown Gradient"
+language = "Latin"
+order = 358
+offsetY = 0.3
+
+# colour look only: renderer has no wood texture fill
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
+
+[style]
+content = "WOOD"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.12
+color = "#8b5a2b"
+strokeWidth = 0.006
+strokeColor = "#3a2410"
+
+[[style.runs]]
+start = 0
+end = 1
+color = "#d2a679"
+
+[[style.runs]]
+start = 1
+end = 2
+color = "#a0714f"
+
+[[style.runs]]
+start = 2
+end = 3
+color = "#6b4423"
+
+[[style.runs]]
+start = 3
+end = 4
+color = "#8b5a2b"
