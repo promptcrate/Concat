@@ -1,0 +1,31 @@
+id = "concat.lower-third-slide"
+name = "Lower Third Slide"
+language = "Latin"
+order = 413
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-left", seconds = 0.35 }
+
+[style]
+content = "JOHN CARTER — DIRECTOR"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#ffffff"
+strokeWidth = 0.005
+strokeColor = "#000000"
+background = "#000000cc"
+align = "left"
+
+[[style.runs]]
+start = 0
+end = 11
+color = "#ffffff"
+fontWeight = 800
+
+[[style.runs]]
+start = 14
+end = 22
+color = "#ffe14a"
+fontWeight = 800
