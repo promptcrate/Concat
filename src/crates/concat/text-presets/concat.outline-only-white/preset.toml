@@ -1,0 +1,17 @@
+id = "concat.outline-only-white"
+name = "Outline Only White"
+language = "Latin"
+order = 204
+offsetY = 0.3
+
+[style]
+content = "OUTLINE ONLY"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff00"
+strokeWidth = 0.012
+strokeColor = "#ffffff"
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
