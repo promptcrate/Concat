@@ -1,0 +1,24 @@
+id = "concat.karaoke-amber"
+name = "Karaoke Amber"
+language = "Latin"
+order = 190
+reveal = true
+offsetY = 0.35
+
+[style]
+content = "Karaoke Amber"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffb020"
+fontWeight = 400
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
