@@ -5,16 +5,16 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish = false
-description = "Concat, the editor window: the Slint front end that drives the engine."
+description = "Cupcat, the editor window: the Slint front end that drives the engine."
 
-# The product's name is the binary's name, unsuffixed: `concat` is what a
+# The product's name is the binary's name, unsuffixed: `cupcat` is what a
 # user launches, and the concat-* crates are what it is made of. The window
 # itself is the library, and the entry point is a few lines over it.
 [lib]
 path = "src/lib.rs"
 
 [[bin]]
-name = "concat"
+name = "cupcat"
 path = "src/main.rs"
 
 # Slint is taken under its GPL-3.0-only option to sit beside the AGPL engine.
@@ -101,11 +101,11 @@ concat-render = { workspace = true, features = ["gpu"] }
 concat-host = { workspace = true, features = ["gpu"] }
 concat-worker.workspace = true
 concat-speech = { workspace = true, features = ["beats", "chatterbox", "isolate"] }
-# The Settings sheet's Automation page: the Concat API on a socket while the
+# The Settings sheet's Automation page: the Cupcat API on a socket while the
 # window is open, as JSON-RPC lines.
 concat-server.workspace = true
 concat-api.workspace = true
-# `concat --mcp`: the same API to an AI agent, as an MCP server on standard
+# `cupcat --mcp`: the same API to an AI agent, as an MCP server on standard
 # input and output, with no window (docs/MCP.md).
 concat-mcp.workspace = true
 # The effect catalogue: the inspector's shelves and each link's knobs.
