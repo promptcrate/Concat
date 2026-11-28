@@ -1,0 +1,18 @@
+id = "concat.lower-third-right"
+name = "Lower Third Right"
+language = "Latin"
+order = 143
+offsetY = 0.32
+
+[style]
+content = "Lower Third Right"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.06
+color = "#ffffff"
+background = "#1f66d1"
+shadow = false
+align = "right"
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
