@@ -1,0 +1,20 @@
+id = "concat.word-by-word-mono"
+name = "Word by Word Mono"
+language = "Latin"
+order = 85
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Step by step"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.09
+color = "#7dff6a"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#0d1117e6"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
