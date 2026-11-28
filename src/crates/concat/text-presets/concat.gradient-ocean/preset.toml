@@ -1,0 +1,32 @@
+id = "concat.gradient-ocean"
+name = "Gradient Ocean"
+language = "Latin"
+order = 203
+offsetY = 0.3
+
+[style]
+content = "OCEAN WAVE"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.12
+color = "#00e5ff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#00e5ff"
+
+[[style.runs]]
+start = 3
+end = 5
+color = "#3d7bff"
+
+[[style.runs]]
+start = 6
+end = 10
+color = "#b26bff"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
