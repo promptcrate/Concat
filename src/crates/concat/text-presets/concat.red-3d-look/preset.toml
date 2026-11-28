@@ -1,0 +1,20 @@
+id = "concat.red-3d-look"
+name = "Red 3D Look"
+language = "Latin"
+order = 393
+offsetY = 0.3
+
+# 3D faked with thick dark stroke + dark plate; no true extrusion
+
+[animation]
+enter = { move = "drop", seconds = 0.3 }
+
+[style]
+content = "RED 3D"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff5c5c"
+strokeWidth = 0.014
+strokeColor = "#7f1d1d"
+background = "#1f0505"
