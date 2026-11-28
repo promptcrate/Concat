@@ -9,3 +9,6 @@ fontFamily = "Shadows Into Light Two"
 fontWeight = 400
 fontSize = 0.09
 shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
