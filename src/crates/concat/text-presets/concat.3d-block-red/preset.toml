@@ -1,0 +1,17 @@
+id = "concat.3d-block-red"
+name = "3D Block Red"
+language = "Latin"
+order = 276
+offsetY = 0.0
+
+[animation]
+enter = { move = "drop", seconds = 0.3 }
+
+[style]
+content = "3D BLOCK"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.13
+color = "#ff2d2d"
+strokeWidth = 0.016
+strokeColor = "#000000"
