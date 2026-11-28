@@ -1,0 +1,17 @@
+id = "concat.centre-punch-huge"
+name = "Centre Punch Huge"
+language = "Latin"
+order = 147
+offsetY = 0.0
+
+[style]
+content = "CENTRE PUNCH"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.2
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
