@@ -1,0 +1,18 @@
+id = "concat.intro-zoom"
+name = "Intro Zoom"
+language = "Latin"
+order = 419
+offsetY = 0
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.5 }
+exit = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "WELCOME"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.14
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
