@@ -9,3 +9,6 @@ fontFamily = "Mystery Quest"
 fontWeight = 400
 fontSize = 0.1
 color = "#c9b6ff"
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
