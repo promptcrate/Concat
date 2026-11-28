@@ -1,0 +1,18 @@
+id = "concat.pill-green"
+name = "Pill Green"
+language = "Latin"
+order = 94
+offsetY = 0.3
+
+[style]
+content = "Pill Green"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.08
+color = "#111111"
+background = "#a6ff00"
+backgroundRadius = 0.05
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
