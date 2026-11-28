@@ -1,0 +1,26 @@
+id = "concat.karaoke-float"
+name = "Karaoke Float"
+language = "Latin"
+order = 487
+reveal = true
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "float", seconds = 2.0, amount = 1.0 }
+
+[style]
+content = "Karaoke Float"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#000000"
+shadow = true
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffe14a"
+fontWeight = 900
