@@ -1,0 +1,19 @@
+id = "concat.pop-in-out"
+name = "Pop In Out"
+language = "Latin"
+order = 458
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+exit = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Pop In Out"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
