@@ -1,0 +1,16 @@
+id = "concat.minimal-white"
+name = "Minimal White"
+language = "Latin"
+order = 241
+offsetY = 0.35
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Minimal White"
+fontFamily = "Inter"
+fontWeight = 500
+fontSize = 0.06
+color = "#ffffff"
+shadow = false
