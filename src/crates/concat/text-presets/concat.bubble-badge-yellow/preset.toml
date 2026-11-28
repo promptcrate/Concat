@@ -1,0 +1,18 @@
+id = "concat.bubble-badge-yellow"
+name = "Bubble Badge Yellow"
+language = "Latin"
+order = 250
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "Bubble Badge"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.11
+color = "#111111"
+background = "#ffe14a"
+backgroundRadius = 0.05
+shadow = false
