@@ -2,7 +2,11 @@ id = "concat.karaoke-highlight"
 name = "Karaoke Highlight"
 language = "Latin"
 order = 48
+reveal = true
 offsetY = 0.35
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
 
 [style]
 content = "Karaoke Highlight"
