@@ -88,3 +88,7 @@ whisper.dll                    48    0     0      0          0
 # Haswell fails the build.
 concat.exe                     -     -     ~1000  -          -
 concat                         -     -     ~1000  -          -
+# Cupcat is the same binary under its new name (rename, 2026-11-28):
+# the same allowances as concat, so the renamed binary passes the scan.
+cupcat.exe                     -     -     ~1000  -          -
+cupcat                         -     -     ~1000  -          -
