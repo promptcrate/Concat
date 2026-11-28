@@ -1,0 +1,16 @@
+id = "concat.minimal-centre"
+name = "Minimal Centre"
+language = "Latin"
+order = 242
+offsetY = 0.0
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Minimal Centre"
+fontFamily = "Hanken Grotesk"
+fontWeight = 500
+fontSize = 0.06
+color = "#d9d9d9"
+shadow = false
