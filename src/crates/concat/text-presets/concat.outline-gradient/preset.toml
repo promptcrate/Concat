@@ -1,0 +1,41 @@
+id = "concat.outline-gradient"
+name = "Outline Gradient"
+language = "Latin"
+order = 346
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "OUTLINE"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#4aa8ff"
+strokeWidth = 0.008
+strokeColor = "#1e3a8a"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#4aa8ff"
+strokeColor = "#1e3a8a"
+
+[[style.runs]]
+start = 2
+end = 4
+color = "#7b6cff"
+strokeColor = "#312e81"
+
+[[style.runs]]
+start = 4
+end = 5
+color = "#c084fc"
+strokeColor = "#581c87"
+
+[[style.runs]]
+start = 5
+end = 7
+color = "#ff6fb5"
+strokeColor = "#831843"
