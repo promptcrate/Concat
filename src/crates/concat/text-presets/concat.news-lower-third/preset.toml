@@ -1,0 +1,30 @@
+id = "concat.news-lower-third"
+name = "News Lower Third"
+language = "Latin"
+order = 148
+offsetY = 0.32
+
+[style]
+content = "BREAKING NEWS"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.07
+color = "#ffffff"
+background = "#0d1117e6"
+shadow = false
+align = "left"
+
+[[style.runs]]
+start = 0
+end = 8
+color = "#ff4d4d"
+fontWeight = 900
+
+[[style.runs]]
+start = 9
+end = 13
+color = "#ffffff"
+fontWeight = 900
+
+[animation]
+enter = { move = "slide-up", seconds = 0.25 }
