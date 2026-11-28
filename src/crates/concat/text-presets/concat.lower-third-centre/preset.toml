@@ -1,0 +1,18 @@
+id = "concat.lower-third-centre"
+name = "Lower Third Centre"
+language = "Latin"
+order = 142
+offsetY = 0.32
+
+[style]
+content = "Lower Third Centre"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.06
+color = "#ffffff"
+background = "#111111cc"
+shadow = false
+align = "center"
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
