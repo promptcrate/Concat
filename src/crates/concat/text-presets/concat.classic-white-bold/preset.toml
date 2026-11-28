@@ -1,0 +1,17 @@
+id = "concat.classic-white-bold"
+name = "Classic White Bold"
+language = "Latin"
+order = 232
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Classic White Bold"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
