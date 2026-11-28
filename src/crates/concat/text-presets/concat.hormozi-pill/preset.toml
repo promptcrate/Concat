@@ -4,6 +4,9 @@ language = "Latin"
 order = 46
 offsetY = 0.3
 
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
 [style]
 content = "Hormozi Pill"
 fontFamily = "Montserrat"
