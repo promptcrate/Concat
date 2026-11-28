@@ -1,0 +1,17 @@
+id = "concat.handwritten-lobster"
+name = "Handwritten Lobster"
+language = "Latin"
+order = 226
+offsetY = 0.3
+
+[style]
+content = "Handwritten Note"
+fontFamily = "Lobster"
+fontWeight = 400
+fontSize = 0.11
+color = "#1a1a1a"
+shadow = false
+background = "#fff8e1"
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
