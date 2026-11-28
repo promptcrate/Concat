@@ -1,0 +1,17 @@
+id = "concat.outline-only-green"
+name = "Outline Only Green"
+language = "Latin"
+order = 279
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+
+[style]
+content = "OUTLINE GREEN"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff00"
+strokeWidth = 0.012
+strokeColor = "#39ff6a"
