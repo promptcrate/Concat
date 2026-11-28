@@ -1,0 +1,19 @@
+id = "concat.rise-in-out"
+name = "Rise In Out"
+language = "Latin"
+order = 464
+offsetY = 0.3
+
+[animation]
+enter = { move = "rise", seconds = 0.3 }
+exit = { move = "rise", seconds = 0.3 }
+
+[style]
+content = "Rise In Out"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
