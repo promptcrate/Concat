@@ -1,0 +1,28 @@
+id = "concat.glitch-text-jitter"
+name = "Glitch Text Jitter"
+language = "Latin"
+order = 423
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.12 }
+cycle = { loop = "jitter", seconds = 0.5, amount = 1.5 }
+
+[style]
+content = "STATIC"
+fontFamily = "Google Sans Code"
+fontWeight = 400
+fontSize = 0.1
+color = "#00ff9d"
+strokeWidth = 0.006
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#00ff9d"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#ff2d55"
