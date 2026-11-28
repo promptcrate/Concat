@@ -1,0 +1,17 @@
+id = "concat.elastic-pop"
+name = "Elastic Pop (pop-based)"
+language = "Latin"
+order = 302
+offsetY = 0.0
+
+[animation]
+enter = { move = "pop", seconds = 0.4 }
+
+[style]
+content = "Elastic Pop (pop-based)"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
