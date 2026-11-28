@@ -1,0 +1,17 @@
+id = "concat.classic-white-centre"
+name = "Classic White Centre"
+language = "Latin"
+order = 233
+offsetY = 0.0
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+
+[style]
+content = "Classic White"
+fontFamily = "Hanken Grotesk"
+fontWeight = 600
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
