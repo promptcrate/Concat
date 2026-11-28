@@ -163,6 +163,8 @@ fn track(id: LaneId, lane: &Lane) -> Value {
         out["captions"] = serde_json::to_value(wire::CaptionLook {
             style: wire::TextStyle::of(&look.title),
             offset_y: look.offset_y,
+            motion: None,
+            reveal: look.reveal,
         })
         .unwrap_or_default();
     }
