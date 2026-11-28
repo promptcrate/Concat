@@ -1,0 +1,26 @@
+id = "concat.karaoke-highlight-white"
+name = "Karaoke Highlight White"
+language = "Latin"
+order = 163
+reveal = true
+offsetY = 0.35
+
+[style]
+content = "Karaoke Highlight"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.075
+color = "#b0b0b0"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#000000"
+shadow = false
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffffff"
+fontWeight = 900
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
