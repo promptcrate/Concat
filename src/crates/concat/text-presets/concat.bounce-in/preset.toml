@@ -1,0 +1,17 @@
+id = "concat.bounce-in"
+name = "Bounce In"
+language = "Latin"
+order = 292
+offsetY = 0.0
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
+
+[style]
+content = "Bounce In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
