@@ -1,0 +1,34 @@
+id = "concat.ice-blue-gradient"
+name = "Ice Blue Gradient"
+language = "Latin"
+order = 362
+offsetY = 0.3
+
+# colour look only: renderer has no ice texture fill
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "ICE"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.11
+color = "#a5e3ff"
+strokeWidth = 0.004
+strokeColor = "#0b3a5c"
+
+[[style.runs]]
+start = 0
+end = 1
+color = "#e0f7ff"
+
+[[style.runs]]
+start = 1
+end = 2
+color = "#a5e3ff"
+
+[[style.runs]]
+start = 2
+end = 3
+color = "#2b7fff"
