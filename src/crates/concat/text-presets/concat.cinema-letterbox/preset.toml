@@ -1,0 +1,18 @@
+id = "concat.cinema-letterbox"
+name = "Cinema Letterbox"
+language = "Latin"
+order = 151
+offsetY = 0.0
+
+[style]
+content = "CINEMA LETTERBOX"
+fontFamily = "Abril Fatface"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+textCase = "upper"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
