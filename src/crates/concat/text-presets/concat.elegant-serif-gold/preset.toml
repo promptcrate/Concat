@@ -1,0 +1,15 @@
+id = "concat.elegant-serif-gold"
+name = "Elegant Serif Gold"
+language = "Latin"
+order = 157
+offsetY = 0.0
+
+[style]
+content = "Elegant Serif Gold"
+fontFamily = "Abril Fatface"
+fontWeight = 400
+fontSize = 0.1
+color = "#d4af37"
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
