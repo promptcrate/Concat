@@ -1,0 +1,23 @@
+id = "concat.keyword-green"
+name = "Keyword Green"
+language = "Latin"
+order = 138
+offsetY = 0.3
+
+[style]
+content = "Keyword Colour"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.08
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 8
+end = 14
+color = "#a6ff00"
+fontWeight = 900
+
+[animation]
+enter = { move = "pop", seconds = 0.2 }
