@@ -1,0 +1,17 @@
+id = "concat.spin-in"
+name = "Spin In"
+language = "Latin"
+order = 65
+offsetY = 0.3
+
+[animation]
+enter = { move = "spin", seconds = 0.4 }
+
+[style]
+content = "Spin In!"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffe14a"
+strokeWidth = 0.008
+strokeColor = "#111111"
