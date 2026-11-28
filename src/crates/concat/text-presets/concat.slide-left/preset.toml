@@ -1,0 +1,17 @@
+id = "concat.slide-left"
+name = "Slide Left"
+language = "Latin"
+order = 287
+offsetY = 0.0
+
+[animation]
+enter = { move = "slide-left", seconds = 0.25 }
+
+[style]
+content = "Slide Left"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
