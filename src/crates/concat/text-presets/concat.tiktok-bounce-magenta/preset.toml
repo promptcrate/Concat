@@ -1,0 +1,17 @@
+id = "concat.tiktok-bounce-magenta"
+name = "TikTok Bounce Magenta"
+language = "Latin"
+order = 212
+offsetY = 0.3
+
+[style]
+content = "TikTok Bounce"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#fe2c55"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
