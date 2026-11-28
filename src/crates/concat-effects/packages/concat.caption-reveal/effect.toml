@@ -1,0 +1,21 @@
+format = 2
+
+[effect]
+id = "concat.caption-reveal"
+name = "Caption Reveal"
+kind = "effect"
+category = "Text"
+order = 10
+description = "Reveals a title word by word as progress rises from 0 to 1: a word whose reveal order is past progress is hidden, the rest are shown as painted. On anything but a title it is a no-op. Progress keyed evenly across a caption is only an even split, not timed to the spoken words."
+
+[[param]]
+key = "progress"
+label = "Progress"
+min = 0
+max = 1
+default = 0
+step = 0.01
+animate = true
+
+[wgsl]
+entry = "effect.wgsl"
