@@ -1,0 +1,17 @@
+id = "concat.bounce-white"
+name = "Bounce White"
+language = "Latin"
+order = 121
+offsetY = 0.3
+
+[style]
+content = "Bounce White"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
