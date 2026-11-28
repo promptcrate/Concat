@@ -1,0 +1,20 @@
+id = "concat.sport-bold"
+name = "Sport Bold"
+language = "Latin"
+order = 159
+offsetY = 0.3
+
+[style]
+content = "SPORT BOLD"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#d21f1f"
+shadow = false
+textCase = "upper"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.25 }
