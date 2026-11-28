@@ -1,0 +1,17 @@
+id = "concat.top-banner-dark"
+name = "Top Banner Dark"
+language = "Latin"
+order = 145
+offsetY = -0.35
+
+[style]
+content = "Top Banner Dark"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.07
+color = "#ffffff"
+background = "#111111cc"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
