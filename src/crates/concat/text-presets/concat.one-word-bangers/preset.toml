@@ -1,0 +1,18 @@
+id = "concat.one-word-bangers"
+name = "One Word Bangers"
+language = "Latin"
+order = 81
+reveal = true
+offsetY = 0.0
+
+[style]
+content = "YES!"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.22
+color = "#ff5c8a"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
