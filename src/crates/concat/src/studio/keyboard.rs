@@ -78,6 +78,9 @@ impl Studio {
             }
             _ => {}
         }
+        // A chord that moved the selection onto a caption opens the
+        // inspector on its Animate page; see `note_caption_selection`.
+        self.note_caption_selection();
     }
 
     /// The sounds detached from an item, as the panels hold their ids.
