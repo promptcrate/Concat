@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.flip"
+name = "Flip"
+kind = "transition"
+category = "Spin"
+order = 18
+description = "The shot turns over like a card, the next shot on its back, darkening as it passes edge-on. Not the box of Cube: one flat card, turned about its middle."
+
+[[param]]
+key = "direction"
+label = "Direction"
+type = "enum"
+values = [0, 1]
+labels = ["Horizontal", "Vertical"]
+default = 0
+min = 0
+max = 1
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
