@@ -1,0 +1,34 @@
+id = "concat.dark-electric-lightning"
+name = "Electric Lightning"
+language = "Latin"
+order = 384
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.15 }
+cycle = { loop = "flicker", seconds = 0.7, amount = 1.2 }
+
+[style]
+content = "LIGHTNING"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#fef08a"
+strokeWidth = 0.008
+strokeColor = "#422006"
+background = "#0f0a1e"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#fef08a"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#fde047"
+
+[[style.runs]]
+start = 6
+end = 9
+color = "#facc15"
