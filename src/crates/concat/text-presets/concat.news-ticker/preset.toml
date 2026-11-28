@@ -1,0 +1,18 @@
+id = "concat.news-ticker"
+name = "News Ticker"
+language = "Latin"
+order = 149
+offsetY = 0.35
+
+[style]
+content = "Live report"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.06
+color = "#ffffff"
+background = "#d21f1f"
+shadow = false
+textCase = "upper"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.25 }
