@@ -1,0 +1,18 @@
+id = "concat.rotate-loop"
+name = "Rotate Loop"
+language = "Latin"
+order = 322
+offsetY = 0.0
+
+[animation]
+enter = { move = "spin", seconds = 0.4 }
+cycle = { loop = "spin", seconds = 1.5, amount = 1.0 }
+
+[style]
+content = "Rotate Loop"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
