@@ -1,0 +1,20 @@
+id = "concat.neon-red"
+name = "Neon Red"
+language = "Latin"
+order = 337
+offsetY = 0.3
+
+# neon-outline look: bright fill + dark stroke; renderer has no blur glow
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "flicker", seconds = 1.2, amount = 0.8 }
+
+[style]
+content = "NEON RED"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ff2d55"
+strokeWidth = 0.008
+strokeColor = "#33000a"
