@@ -1,0 +1,18 @@
+id = "concat.clean-mono"
+name = "Clean Mono"
+language = "Latin"
+order = 90
+offsetY = 0.35
+
+[style]
+content = "Clean Mono"
+fontFamily = "Google Sans Code"
+fontWeight = 400
+fontSize = 0.06
+color = "#e6edf3"
+strokeWidth = 0.004
+strokeColor = "#000000"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
