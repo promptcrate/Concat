@@ -145,6 +145,7 @@ fn command(m: &Model, op: &Op) -> Option<Command> {
             above: *above,
             offset_y: None,
             title: None,
+            motion: None,
         },
         Op::Move(item, at, lane) => Command::MoveClips {
             moves: vec![ClipMove {
@@ -244,6 +245,7 @@ fn command(m: &Model, op: &Op) -> Option<Command> {
                     start: q(at.saturating_add(k * 3)),
                     len: qlen(4),
                     words: format!("cue {k}"),
+                    word_timings: Vec::new(),
                 })
                 .collect(),
             look: CaptionLook::default(),

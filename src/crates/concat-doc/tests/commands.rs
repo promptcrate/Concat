@@ -7,7 +7,7 @@
 
 use concat_doc::commands::{
     Applied, ClipMove, Command, CommandError, Cue, Edge, Framing, ItemPatch, KeyProperty, LaneFlag,
-    MaskNumber, RunStyle, placeholder, run, speed_from_decimal, speed_graph,
+    MaskNumber, RunStyle, WordTiming, placeholder, run, speed_from_decimal, speed_graph,
 };
 use concat_doc::model::{
     Background, BeatMarks, CaptionLook, Color, ColorRange, Content, Cover, Crop, Cutout,
@@ -583,6 +583,7 @@ fn a_title_lands_above_the_picture() {
             above: true,
             offset_y: Some(9.0),
             title: Some(title),
+            motion: None,
         },
     ));
     let t = item(&h, t);
@@ -675,16 +676,19 @@ fn captions_go_on_a_caption_lane_in_its_look() {
             start: secs(2.0),
             len: len(1.0),
             words: "second".into(),
+            word_timings: Vec::new(),
         },
         Cue {
             start: secs(0.0),
             len: len(5.0),
             words: "first".into(),
+            word_timings: Vec::new(),
         },
         Cue {
             start: secs(4.0),
             len: len(1.0),
             words: "  ".into(),
+            word_timings: Vec::new(),
         },
     ];
     let lane: LaneId = created(&exec(
@@ -731,6 +735,211 @@ fn captions_go_on_a_caption_lane_in_its_look() {
     assert_eq!(first.picture.offset_y.value, -0.2);
     exec(&mut h, Command::SetCaptionLook { lane, look: None });
     assert!(m(&h).lanes.get(lane).unwrap().captions.is_none());
+}
+
+/// A caption lane whose look reveals word by word puts the
+/// caption-reveal effect on every caption it places, its progress
+/// keyed 0 at the caption's first tick and 1 at its last — an even
+/// split, not timed to the spoken words. Restyling the lane to a look
+/// without reveal takes the effect off every caption; restyling back
+/// to a revealing look puts one back on each, and never a second one.
+#[test]
+fn captions_with_reveal_carry_a_word_by_word_effect() {
+    let mut h = project();
+    let mut look = CaptionLook::default();
+    look.reveal = true;
+    let lane: LaneId = created(&exec(
+        &mut h,
+        Command::PlaceCaptions {
+            cues: vec![
+                Cue {
+                    start: secs(0.0),
+                    len: len(4.0),
+                    words: "one two three".into(),
+                    word_timings: Vec::new(),
+                },
+                Cue {
+                    start: secs(5.0),
+                    len: len(2.0),
+                    words: "four five".into(),
+                    word_timings: Vec::new(),
+                },
+            ],
+            look: look.clone(),
+            lane: None,
+        },
+    ));
+    let on: Vec<_> = m(&h).items.index().on_lane(lane).collect();
+    assert_eq!(on.len(), 2);
+    let reveal_of = |h: &Hist, id: ItemId| {
+        item(h, id)
+            .effects
+            .iter()
+            .filter_map(|entry| entry.known())
+            .find(|effect| effect.package == "concat.caption-reveal")
+            .cloned()
+    };
+    for (id, _, _) in &on {
+        let caption = item(&h, *id);
+        let effect = reveal_of(&h, *id).expect("a reveal effect");
+        assert!(effect.enabled);
+        let progress = effect.params.get("progress").expect("a progress knob");
+        assert_eq!(progress.value, None, "the knob rides its keys alone");
+        let keys: Vec<(i64, f64)> = progress
+            .keys
+            .iter()
+            .map(|key| (key.at.get(), key.value))
+            .collect();
+        assert_eq!(
+            keys,
+            vec![(0, 0.0), (caption.len.get(), 1.0)],
+            "0 at the first tick, 1 at the last"
+        );
+    }
+
+    let plain = CaptionLook::default();
+    exec(
+        &mut h,
+        Command::SetCaptionLook {
+            lane,
+            look: Some(plain),
+        },
+    );
+    for (id, _, _) in &on {
+        assert!(reveal_of(&h, *id).is_none(), "restyled plain: no reveal");
+    }
+
+    let mut revealed = CaptionLook::default();
+    revealed.reveal = true;
+    exec(
+        &mut h,
+        Command::SetCaptionLook {
+            lane,
+            look: Some(revealed.clone()),
+        },
+    );
+    for (id, _, _) in &on {
+        assert!(reveal_of(&h, *id).is_some(), "restyled revealing: one back");
+        assert_eq!(
+            item(&h, *id)
+                .effects
+                .iter()
+                .filter_map(|entry| entry.known())
+                .filter(|effect| effect.package == "concat.caption-reveal")
+                .count(),
+            1,
+            "never a second one"
+        );
+    }
+    // Restyling again with reveal keeps the one there, re-keyed evenly.
+    exec(
+        &mut h,
+        Command::SetCaptionLook {
+            lane,
+            look: Some(revealed.clone()),
+        },
+    );
+    for (id, _, _) in &on {
+        let caption = item(&h, *id);
+        let progress = reveal_of(&h, *id)
+            .expect("still there")
+            .params
+            .get("progress")
+            .expect("a progress knob")
+            .clone();
+        let keys: Vec<(i64, f64)> = progress
+            .keys
+            .iter()
+            .map(|key| (key.at.get(), key.value))
+            .collect();
+        assert_eq!(keys, vec![(0, 0.0), (caption.len.get(), 1.0)]);
+    }
+}
+
+/// A timed cue keys its reveal on the words' own starts, uneven where
+/// the speech is uneven — and a cue without timings keeps the even
+/// split. The words here start at 0.0, 0.3 and 2.5 seconds into a
+/// four-second caption: the second word is said almost at once, the
+/// third after a pause, and the keys must say so.
+#[test]
+fn captions_with_word_timings_key_progress_per_word() {
+    let mut h = project();
+    let mut look = CaptionLook::default();
+    look.reveal = true;
+    let timed = |text: &str, start: f64, end: f64| WordTiming {
+        text: text.to_owned(),
+        start,
+        end,
+    };
+    let lane: LaneId = created(&exec(
+        &mut h,
+        Command::PlaceCaptions {
+            cues: vec![
+                Cue {
+                    start: secs(0.0),
+                    len: len(4.0),
+                    words: "one two three".into(),
+                    word_timings: vec![
+                        timed("one", 0.0, 0.25),
+                        timed("two", 0.3, 0.6),
+                        timed("three", 2.5, 3.0),
+                    ],
+                },
+                Cue {
+                    start: secs(5.0),
+                    len: len(2.0),
+                    words: "four five".into(),
+                    word_timings: Vec::new(),
+                },
+            ],
+            look: look.clone(),
+            lane: None,
+        },
+    ));
+    let on: Vec<_> = m(&h).items.index().on_lane(lane).collect();
+    assert_eq!(on.len(), 2);
+    let id_of = |words: &str| {
+        on.iter()
+            .map(|(id, _, _)| *id)
+            .find(|id| match &item(&h, *id).content {
+                Content::Title(title) => title.content == words,
+                _ => false,
+            })
+            .unwrap_or_else(|| panic!("a caption saying {words:?}"))
+    };
+    let keys_of = |h: &Hist, id: ItemId| {
+        item(h, id)
+            .effects
+            .iter()
+            .filter_map(|entry| entry.known())
+            .find(|effect| effect.package == "concat.caption-reveal")
+            .expect("a reveal effect")
+            .params
+            .get("progress")
+            .expect("a progress knob")
+            .keys
+            .iter()
+            .map(|key| (key.at.get(), key.value))
+            .collect::<Vec<(i64, f64)>>()
+    };
+    // Timed: a third of the words at 0.3 s, two thirds at 2.5 s — not
+    // the even split's thirds at 1.33 and 2.67 s.
+    assert_eq!(
+        keys_of(&h, id_of("one two three")),
+        vec![
+            (0, 0.0),
+            (dur(0.3).get(), 1.0 / 3.0),
+            (dur(2.5).get(), 2.0 / 3.0),
+            (len(4.0).get(), 1.0),
+        ],
+        "progress steps with the words said"
+    );
+    // Untimed: the even split, 0 at the first tick and 1 at the last.
+    assert_eq!(
+        keys_of(&h, id_of("four five")),
+        vec![(0, 0.0), (len(2.0).get(), 1.0)],
+        "no timings, no timed keys"
+    );
 }
 
 // ----- Moving and cutting -----
@@ -2147,6 +2356,7 @@ fn words_styled_apart_and_given_back() {
                 content: "héllo world".into(),
                 ..Title::default()
             }),
+            motion: None,
         },
     ));
     let bold = RunStyle {
@@ -2270,6 +2480,7 @@ fn the_main_lane_ripples_the_others_when_linked() {
             above: true,
             offset_y: None,
             title: None,
+            motion: None,
         },
     ));
     exec(

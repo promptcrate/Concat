@@ -2426,6 +2426,7 @@ fn a_caption_look_with_words_is_refused() {
                 lane.captions = Some(CaptionLook {
                     title: Title::default(),
                     offset_y: 0.3,
+                    ..CaptionLook::default()
                 })
             })
             .unwrap();
