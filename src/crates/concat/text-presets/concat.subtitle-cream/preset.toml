@@ -1,0 +1,18 @@
+id = "concat.subtitle-cream"
+name = "Subtitle Cream"
+language = "Latin"
+order = 187
+offsetY = 0.35
+
+[style]
+content = "Subtitle Cream"
+fontFamily = "Inter"
+fontWeight = 600
+fontSize = 0.055
+color = "#f5f0e6"
+strokeWidth = 0.004
+strokeColor = "#000000"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
