@@ -1,0 +1,16 @@
+id = "concat.minimal-grey"
+name = "Minimal Grey"
+language = "Latin"
+order = 205
+offsetY = 0.35
+
+[style]
+content = "Minimal Grey"
+fontFamily = "Inter"
+fontWeight = 600
+fontSize = 0.06
+color = "#d9d9d9"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
