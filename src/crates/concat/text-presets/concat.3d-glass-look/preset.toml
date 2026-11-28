@@ -1,0 +1,20 @@
+id = "concat.3d-glass-look"
+name = "3D Glass Look"
+language = "Latin"
+order = 357
+offsetY = 0.3
+
+# glass faked with pale fill + translucent blue plate; no true refraction
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "GLASS"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.11
+color = "#eaf6ff"
+strokeWidth = 0.004
+strokeColor = "#7fb3d5"
+background = "#3b82f680"
