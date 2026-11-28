@@ -1,0 +1,19 @@
+id = "concat.flip-in-out"
+name = "Flip In Out"
+language = "Latin"
+order = 461
+offsetY = 0.3
+
+[animation]
+enter = { move = "flip", seconds = 0.3 }
+exit = { move = "flip", seconds = 0.3 }
+
+[style]
+content = "Flip In Out"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
