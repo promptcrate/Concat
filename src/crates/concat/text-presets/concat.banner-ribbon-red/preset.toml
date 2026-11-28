@@ -1,0 +1,20 @@
+id = "concat.banner-ribbon-red"
+name = "Banner Ribbon Red"
+language = "Latin"
+order = 224
+offsetY = 0.35
+
+[style]
+content = "RIBBON BANNER"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+shadow = false
+textCase = "upper"
+background = "#c1121f"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.04
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
