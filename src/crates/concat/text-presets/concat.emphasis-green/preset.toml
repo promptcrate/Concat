@@ -1,0 +1,24 @@
+id = "concat.emphasis-green"
+name = "Emphasis Green"
+language = "Latin"
+order = 177
+offsetY = 0.3
+
+[style]
+content = "Big Emphasis"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#7dff6a"
+fontWeight = 400
+fontScale = 1.6
+
+[animation]
+enter = { move = "pop", seconds = 0.2 }
