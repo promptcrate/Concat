@@ -1,0 +1,20 @@
+id = "concat.gold-3d-look"
+name = "Gold 3D Look"
+language = "Latin"
+order = 397
+offsetY = 0.3
+
+# 3D faked with thick dark stroke + dark plate; no true extrusion
+
+[animation]
+enter = { move = "drop", seconds = 0.3 }
+
+[style]
+content = "GOLD 3D"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffd700"
+strokeWidth = 0.014
+strokeColor = "#7a5c00"
+background = "#141005"
