@@ -1,0 +1,21 @@
+id = "concat.shadow-soft-glow-look"
+name = "Soft Glow Look"
+language = "Latin"
+order = 366
+offsetY = 0.3
+
+# soft glow faked with pale fill + pink stroke; no blur glow exists
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
+
+[style]
+content = "SOFT GLOW"
+fontFamily = "Montserrat"
+fontWeight = 700
+fontSize = 0.1
+color = "#ffe9f5"
+strokeWidth = 0.002
+strokeColor = "#ff6fb5"
+background = "#2a0a1e"
