@@ -1,0 +1,18 @@
+id = "concat.neon-outline-xl"
+name = "Neon Outline XL"
+language = "Latin"
+order = 115
+offsetY = 0.0
+
+[style]
+content = "NEON XL"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.16
+color = "#00f0ff"
+strokeWidth = 0.008
+strokeColor = "#00333d"
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
