@@ -1,0 +1,18 @@
+id = "concat.bold-block-red"
+name = "Bold Block Red"
+language = "Latin"
+order = 262
+offsetY = 0.0
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "BOLD BLOCK"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.14
+color = "#ff2d2d"
+strokeWidth = 0.016
+strokeColor = "#000000"
+textCase = "upper"
