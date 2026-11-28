@@ -1,0 +1,26 @@
+id = "concat.karaoke-stomp"
+name = "Karaoke Stomp"
+language = "Latin"
+order = 489
+reveal = true
+offsetY = 0.3
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
+cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Karaoke Stomp"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#000000"
+shadow = true
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffe14a"
+fontWeight = 900
