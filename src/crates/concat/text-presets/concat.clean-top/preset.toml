@@ -1,0 +1,18 @@
+id = "concat.clean-top"
+name = "Clean Top"
+language = "Latin"
+order = 89
+offsetY = -0.35
+
+[style]
+content = "Clean Top"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.055
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
