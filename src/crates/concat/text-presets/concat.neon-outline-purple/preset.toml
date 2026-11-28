@@ -1,0 +1,18 @@
+id = "concat.neon-outline-purple"
+name = "Neon Outline Purple"
+language = "Latin"
+order = 107
+offsetY = 0.3
+
+[style]
+content = "Neon Outline Purple"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#b26bff"
+strokeWidth = 0.006
+strokeColor = "#1a0033"
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
