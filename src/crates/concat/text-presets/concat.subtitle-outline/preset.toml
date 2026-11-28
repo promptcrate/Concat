@@ -1,0 +1,18 @@
+id = "concat.subtitle-outline"
+name = "Subtitle Outline"
+language = "Latin"
+order = 188
+offsetY = 0.35
+
+[style]
+content = "Subtitle Outline"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.06
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
