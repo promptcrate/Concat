@@ -1,0 +1,20 @@
+id = "concat.neon-green"
+name = "Neon Green"
+language = "Latin"
+order = 338
+offsetY = 0.3
+
+# neon-outline look: bright fill + dark stroke; renderer has no blur glow
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 1.8, amount = 0.7 }
+
+[style]
+content = "NEON GREEN"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#39ff6a"
+strokeWidth = 0.008
+strokeColor = "#003311"
