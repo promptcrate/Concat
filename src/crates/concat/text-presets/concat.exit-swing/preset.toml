@@ -1,0 +1,18 @@
+id = "concat.exit-swing"
+name = "Swing Out"
+language = "Latin"
+order = 444
+offsetY = 0.3
+
+[animation]
+exit = { move = "swing", seconds = 0.4 }
+
+[style]
+content = "Swing Out"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.11
+color = "#ff6fb5"
+strokeWidth = 0.004
+strokeColor = "#3a0b2a"
+shadow = false
