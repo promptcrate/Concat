@@ -1,0 +1,17 @@
+id = "concat.pop-in"
+name = "Pop In"
+language = "Latin"
+order = 291
+offsetY = 0.0
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Pop In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
