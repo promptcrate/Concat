@@ -1,0 +1,20 @@
+id = "concat.3d-isometric-look"
+name = "3D Isometric Look"
+language = "Latin"
+order = 354
+offsetY = 0.3
+
+# isometric faked with stroke + dark plate; no true isometric projection
+
+[animation]
+enter = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "ISOMETRIC"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#4aa8ff"
+strokeWidth = 0.01
+strokeColor = "#0b2a4a"
+background = "#0f172a"
