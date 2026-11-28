@@ -1,0 +1,19 @@
+id = "concat.slide-left-in-out"
+name = "Slide Left In Out"
+language = "Latin"
+order = 456
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-left", seconds = 0.3 }
+exit = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "Slide Left In Out"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
