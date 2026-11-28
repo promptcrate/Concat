@@ -1,0 +1,17 @@
+id = "concat.pop-red"
+name = "Pop Red"
+language = "Latin"
+order = 118
+offsetY = 0.3
+
+[style]
+content = "Pop Red"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+background = "#d21f1f"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
