@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 Jareer Abdullah -->
 
-# Concat for Android (Kotlin + Jetpack Compose)
+# Cupcat for Android (Kotlin + Jetpack Compose)
 
 The native phone app: Compose screens over the Rust engine
 (`src/crates/concat-mobile`). The app edits only through the editor's
