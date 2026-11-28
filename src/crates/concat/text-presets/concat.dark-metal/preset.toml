@@ -1,0 +1,33 @@
+id = "concat.dark-metal"
+name = "Dark Metal"
+language = "Latin"
+order = 383
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "DARK METAL"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#9a9a9a"
+strokeWidth = 0.008
+strokeColor = "#000000"
+background = "#0a0a0a"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#d4d4d4"
+
+[[style.runs]]
+start = 4
+end = 7
+color = "#6b7280"
+
+[[style.runs]]
+start = 7
+end = 10
+color = "#3f3f46"
