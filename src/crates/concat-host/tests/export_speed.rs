@@ -352,6 +352,7 @@ fn an_ordinary_project_exports_at_speed() {
                     }),
                     len: Some(long(3.5)),
                     offset_y: Some(if index % 2 == 0 { 0.3 } else { -0.3 }),
+                    motion: None,
                 })
                 .and_then(|id| id.typed())
                 .expect("a title has an id");

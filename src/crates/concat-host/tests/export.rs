@@ -1908,6 +1908,7 @@ fn every_edit_still_exports() {
         }),
         len: Some(long(2.0)),
         offset_y: None,
+        motion: None,
     });
     let exported = studio.export("title");
     exported.expect_length(end);

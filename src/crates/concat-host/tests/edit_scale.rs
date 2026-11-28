@@ -103,6 +103,7 @@ fn project(captions: usize) -> (Document<Model>, Vec<ItemId>) {
                 title: Some(title),
                 len: TickLen::try_from(tick(1.4).get()).ok(),
                 offset_y: Some(0.35),
+                motion: None,
             },
         )
         .created
