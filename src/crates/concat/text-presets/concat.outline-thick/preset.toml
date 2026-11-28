@@ -1,0 +1,17 @@
+id = "concat.outline-thick"
+name = "Outline Thick"
+language = "Latin"
+order = 343
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "THICK OUTLINE"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.02
+strokeColor = "#000000"
