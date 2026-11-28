@@ -1,0 +1,15 @@
+id = "concat.handwritten-brush"
+name = "Handwritten Brush"
+language = "Latin"
+order = 227
+offsetY = 0.3
+
+[style]
+content = "Brush Notes"
+fontFamily = "Caveat Brush"
+fontWeight = 400
+fontSize = 0.12
+color = "#2b6cb0"
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
