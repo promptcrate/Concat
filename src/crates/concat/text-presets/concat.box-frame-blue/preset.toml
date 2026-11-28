@@ -1,0 +1,19 @@
+id = "concat.box-frame-blue"
+name = "Box Frame Blue"
+language = "Latin"
+order = 255
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Box Frame Blue"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#3d7bff"
+background = "#0a2463"
+shadow = false
