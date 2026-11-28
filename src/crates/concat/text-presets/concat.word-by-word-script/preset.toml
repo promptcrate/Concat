@@ -1,0 +1,18 @@
+id = "concat.word-by-word-script"
+name = "Word by Word Script"
+language = "Latin"
+order = 86
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Dream big"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff6fb5"
+strokeWidth = 0.004
+strokeColor = "#3a0b2a"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
