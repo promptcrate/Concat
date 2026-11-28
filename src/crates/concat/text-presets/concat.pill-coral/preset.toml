@@ -1,0 +1,18 @@
+id = "concat.pill-coral"
+name = "Pill Coral"
+language = "Latin"
+order = 191
+offsetY = 0.3
+
+[style]
+content = "Pill Coral"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.08
+color = "#ffffff"
+shadow = false
+background = "#ff6b4a"
+backgroundRadius = 0.05
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
