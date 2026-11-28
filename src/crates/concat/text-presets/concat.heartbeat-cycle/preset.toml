@@ -1,0 +1,18 @@
+id = "concat.heartbeat-cycle"
+name = "Heartbeat"
+language = "Latin"
+order = 452
+offsetY = 0.3
+
+[animation]
+cycle = { loop = "heartbeat", seconds = 1.2, amount = 1.0 }
+
+[style]
+content = "Heartbeat"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ff4d6d"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
