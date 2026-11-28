@@ -1,0 +1,18 @@
+id = "concat.lower-third-dark"
+name = "Lower Third Dark"
+language = "Latin"
+order = 265
+offsetY = 0.32
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Name — Title"
+fontFamily = "Hanken Grotesk"
+fontWeight = 600
+fontSize = 0.05
+color = "#ffffff"
+background = "#111111"
+align = "left"
+shadow = false
