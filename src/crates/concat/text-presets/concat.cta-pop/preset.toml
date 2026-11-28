@@ -1,0 +1,20 @@
+id = "concat.cta-pop"
+name = "Call to Action Pop"
+language = "Latin"
+order = 415
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "pulse", seconds = 0.9, amount = 0.8 }
+
+[style]
+content = "SUBSCRIBE NOW"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#b91c1c"
+background = "#ff0000"
+backgroundRadius = 0.03
