@@ -4,6 +4,8 @@ language = "Latin"
 order = 38
 offsetY = 0.3
 
+# static by design: typewriter needs per-character reveal, which no motion expresses
+
 [style]
 content = "Typewriter_"
 fontFamily = "Google Sans Code"
@@ -13,3 +15,5 @@ color = "#e6edf3"
 background = "#0d1117e6"
 shadow = false
 align = "left"
+
+# Static by design: typewriter needs per-character reveal, which no motion expresses.
