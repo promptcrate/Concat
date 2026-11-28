@@ -4,6 +4,9 @@ language = "Latin"
 order = 37
 offsetY = 0.3
 
+[animation]
+enter = { move = "drop", seconds = 0.4 }
+
 [style]
 content = "Bounce!"
 fontFamily = "Bangers"
