@@ -1,0 +1,29 @@
+id = "concat.gradient-fire"
+name = "Gradient Fire"
+language = "Latin"
+order = 247
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "FIRE GLOW"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff7a00"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#ff2d2d"
+fontWeight = 400
+
+[[style.runs]]
+start = 5
+end = 9
+color = "#ffd400"
+fontWeight = 400
