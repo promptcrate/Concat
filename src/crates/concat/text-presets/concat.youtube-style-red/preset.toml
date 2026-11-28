@@ -1,0 +1,19 @@
+id = "concat.youtube-style-red"
+name = "YouTube Style Red"
+language = "Latin"
+order = 199
+offsetY = 0.3
+
+[style]
+content = "YOUTUBE RED"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+shadow = false
+textCase = "upper"
+background = "#ff0000"
+backgroundRadius = 0.02
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
