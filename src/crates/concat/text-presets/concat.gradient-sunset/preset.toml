@@ -1,0 +1,32 @@
+id = "concat.gradient-sunset"
+name = "Gradient Sunset"
+language = "Latin"
+order = 202
+offsetY = 0.3
+
+[style]
+content = "SUNSET GLOW"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff5c8a"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff5c8a"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#ff7a00"
+
+[[style.runs]]
+start = 7
+end = 11
+color = "#ffd400"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
