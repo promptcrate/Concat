@@ -1,0 +1,17 @@
+id = "concat.cinematic-muted"
+name = "Cinematic Muted"
+language = "Latin"
+order = 214
+offsetY = 0.0
+
+[style]
+content = "Cinematic Muted"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.085
+color = "#c9c2b4"
+italic = true
+tracking = 0.02
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
