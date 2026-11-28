@@ -1,0 +1,18 @@
+id = "concat.zoom-scale-title"
+name = "Zoom Scale Title"
+language = "Latin"
+order = 427
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+cycle = { loop = "pulse", seconds = 1.1, amount = 0.8 }
+
+[style]
+content = "ZOOM IN"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.15
+color = "#4aa8ff"
+strokeWidth = 0.008
+strokeColor = "#001233"
