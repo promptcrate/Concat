@@ -1,0 +1,18 @@
+id = "concat.classic-white-small"
+name = "Classic White Small"
+language = "Latin"
+order = 195
+offsetY = 0.35
+
+[style]
+content = "Classic Small"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.065
+color = "#ffffff"
+strokeWidth = 0.005
+strokeColor = "#000000"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
