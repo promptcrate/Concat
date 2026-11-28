@@ -1,0 +1,17 @@
+id = "concat.red-outline"
+name = "Red Outline"
+language = "Latin"
+order = 392
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "RED OUTLINE"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#dc2626"
