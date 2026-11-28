@@ -9,3 +9,6 @@ fontFamily = "Abril Fatface"
 fontWeight = 400
 fontSize = 0.11
 shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
