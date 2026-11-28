@@ -1,0 +1,19 @@
+id = "concat.scale-down-in-out"
+name = "Scale Down In Out"
+language = "Latin"
+order = 466
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-out", seconds = 0.3 }
+exit = { move = "zoom-out", seconds = 0.3 }
+
+[style]
+content = "Scale Down In Out"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
