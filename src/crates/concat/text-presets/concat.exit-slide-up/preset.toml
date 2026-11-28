@@ -1,0 +1,18 @@
+id = "concat.exit-slide-up"
+name = "Slide Out Up"
+language = "Latin"
+order = 433
+offsetY = 0.3
+
+[animation]
+exit = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "Slide Out Up"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
