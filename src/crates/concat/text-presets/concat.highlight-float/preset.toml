@@ -1,0 +1,21 @@
+id = "concat.highlight-float"
+name = "Highlight Float"
+language = "Latin"
+order = 490
+reveal = true
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+cycle = { loop = "float", seconds = 2.0, amount = 1.0 }
+
+[style]
+content = "Highlight Float"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.085
+color = "#111111"
+background = "#ffe14a"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
