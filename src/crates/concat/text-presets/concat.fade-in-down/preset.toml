@@ -1,0 +1,17 @@
+id = "concat.fade-in-down"
+name = "Fade In Down"
+language = "Latin"
+order = 283
+offsetY = 0.0
+
+[animation]
+enter = { move = "slide-down", seconds = 0.5 }
+
+[style]
+content = "Fade In Down"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
