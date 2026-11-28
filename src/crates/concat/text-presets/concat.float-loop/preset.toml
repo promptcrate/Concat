@@ -1,0 +1,18 @@
+id = "concat.float-loop"
+name = "Float Loop"
+language = "Latin"
+order = 321
+offsetY = 0.0
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "float", seconds = 1.5, amount = 1.0 }
+
+[style]
+content = "Float Loop"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
