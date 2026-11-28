@@ -479,6 +479,8 @@ pub fn run(draft: &mut Draft<Model>, op: &Op) {
                     1 => Some(CaptionLook {
                         title: Title::default(),
                         offset_y: 0.0,
+                        motion: Default::default(),
+                        reveal: false,
                     }),
                     _ => Some(CaptionLook::default()),
                 };
