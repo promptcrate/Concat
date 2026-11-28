@@ -1,0 +1,193 @@
+version: 2.1
+
+# Cupcat on CircleCI — a minimal Windows-only build, a backup for the
+# GitHub Actions build (build-app.yml), which kept failing at its own
+# checks. This job only builds the app, stages it and makes the Inno
+# Setup installer:
+#
+#   checkout -> Rust 1.93.1 -> FFmpeg + LLVM -> ONNX Runtime ->
+#   cargo build -> stage -> Inno Setup -> store the setup.exe
+#
+# Deliberately skipped, versus build-app.yml:
+#   - the smoke tests (plain and emulated Ivy Bridge)
+#   - the instruction-set scan (scripts/ci/isa-scan.sh)
+#   - code signing (no certificate here, so the build is unsigned,
+#     like a fork's GitHub build)
+#   - the WiX .msi (Inno Setup's .exe is the one people double-click)
+#
+# The result is one artifact: Cupcat-<version>-windows-x86_64-setup.exe.
+#
+# CircleCI steps do not share a shell, so anything one step sets that a
+# later step needs is written to ci-env.ps1 and dot-sourced at the start
+# of the step that needs it.
+
+jobs:
+  build-windows:
+    machine:
+      image: windows-server-2022
+      resource_class: windows.medium
+    environment:
+      ORT_VERSION: "1.28.0"
+      # What whisper's CPU kernels are built for: the shared-library
+      # variants, one module per x86_64 generation, as in build-app.yml
+      # (ggml: variants). All four single-target switches stay off.
+      GGML_BACKEND_DL: "ON"
+      GGML_CPU_ALL_VARIANTS: "ON"
+      GGML_AVX2: "OFF"
+      GGML_FMA: "OFF"
+      GGML_F16C: "OFF"
+      GGML_BMI2: "OFF"
+    steps:
+      - checkout
+
+      - run:
+          name: Read the version
+          shell: powershell.exe
+          command: |
+            $ErrorActionPreference = "Stop"
+            $line = Get-Content src\Cargo.toml | Where-Object { $_ -match '^version = "' } | Select-Object -First 1
+            $version = $line -replace '^version = "([^"]+)".*', '$1'
+            if (-not $version) { throw "no version in src/Cargo.toml" }
+            Write-Host "Building Cupcat $version"
+            '$env:VERSION = "' + $version + '"' | Out-File -FilePath ci-env.ps1 -Encoding utf8
+
+      - run:
+          name: Install Rust (pinned toolchain 1.93.1)
+          shell: powershell.exe
+          command: |
+            $ErrorActionPreference = "Stop"
+            Invoke-WebRequest -Uri https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe -OutFile rustup-init.exe
+            .\rustup-init.exe -y --default-toolchain 1.93.1
+            if ($LASTEXITCODE -ne 0) { throw "rustup-init failed" }
+            $env:Path = "$env:USERPROFILE\.cargo\bin;" + $env:Path
+            '$env:Path = "' + $env:USERPROFILE + '\.cargo\bin;" + $env:Path' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+            cargo --version
+            rustc --version
+
+      # LLVM: libclang for bindgen. The BtbN FFmpeg zip unpacks to one
+      # top-level folder; FFMPEG_DIR is that folder, and its bin/ goes on
+      # the path so the DLLs are found. cmake is on the image; installed
+      # if it is not, since whisper.cpp is built by cmake.
+      - run:
+          name: FFmpeg development libraries and LLVM (Windows)
+          shell: powershell.exe
+          command: |
+            $ErrorActionPreference = "Stop"
+            $bash = "$env:ProgramFiles\Git\bin\bash.exe"
+            & $bash scripts/ci/fetch.sh "llvm-win64" llvm.exe
+            if ($LASTEXITCODE -ne 0) { throw "the LLVM download failed" }
+            Start-Process -Wait -FilePath .\llvm.exe -ArgumentList "/S", "/D=C:\llvm"
+            if (-not (Test-Path C:\llvm\bin\libclang.dll)) { throw "LLVM did not install to C:\llvm" }
+            Remove-Item llvm.exe -ErrorAction SilentlyContinue
+            '$env:Path = "C:\llvm\bin;" + $env:Path' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+            '$env:LIBCLANG_PATH = "C:\llvm\bin"' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+            & $bash scripts/ci/fetch.sh "ffmpeg-win64" ffmpeg-win.zip
+            if ($LASTEXITCODE -ne 0) { throw "the FFmpeg download failed" }
+            Expand-Archive ffmpeg-win.zip -DestinationPath ffdl
+            $dir = (Get-ChildItem ffdl -Directory | Select-Object -First 1).FullName
+            '$env:FFMPEG_DIR = "' + $dir + '"' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+            '$env:Path = "' + $dir + '\bin;" + $env:Path' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+            if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+              Write-Host "cmake is not on the image; installing it"
+              choco install cmake --no-progress -y | Out-Null
+            }
+
+      # ONNX Runtime: Microsoft's shared build, linked dynamically, and
+      # onnxruntime.dll shipped beside cupcat.exe (see the Stage step).
+      - run:
+          name: ONNX Runtime (Windows)
+          shell: powershell.exe
+          command: |
+            $ErrorActionPreference = "Stop"
+            & "$env:ProgramFiles\Git\bin\bash.exe" scripts/ci/onnxruntime.sh "win-x64"
+            if ($LASTEXITCODE -ne 0) { throw "the ONNX Runtime download failed" }
+            $dir = "$PWD\onnxruntime-win-x64-$env:ORT_VERSION"
+            if (-not (Test-Path "$dir\lib\onnxruntime.lib")) { throw "$dir\lib\onnxruntime.lib is not there" }
+            if (-not (Test-Path "$dir\lib\onnxruntime.dll")) { throw "$dir\lib\onnxruntime.dll is not there" }
+            '$env:ORT_LIB_LOCATION = "' + $dir + '\lib"' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+            '$env:ORT_PREFER_DYNAMIC_LINK = "1"' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+            '$env:ORT_DIR = "' + $dir + '"' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+            '$env:Path = "' + $dir + '\lib;" + $env:Path' | Out-File -FilePath ci-env.ps1 -Append -Encoding utf8
+
+      # The shipping profile: fat LTO, panic=abort, stripped. See the
+      # workspace Cargo.toml for what each knob costs.
+      - run:
+          name: Build
+          shell: powershell.exe
+          working_directory: src
+          no_output_timeout: 30m
+          command: |
+            $ErrorActionPreference = "Stop"
+            . ..\ci-env.ps1
+            cargo build --profile app -p concat --target x86_64-pc-windows-msvc
+            if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+
+      # The folder the installer is made from: the program, FFmpeg's
+      # DLLs, ONNX Runtime's, whisper's DLLs and its CPU modules (one per
+      # x86_64 generation), and the Visual C++ runtime DLLs anything in
+      # the folder imports, from Visual Studio's redistributable folder.
+      - run:
+          name: Stage (Windows)
+          shell: powershell.exe
+          command: |
+            $ErrorActionPreference = "Stop"
+            . .\ci-env.ps1
+            $name = "Cupcat-$env:VERSION-windows-x86_64"
+            $dir = "stage\$name"
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            Copy-Item "src\target\x86_64-pc-windows-msvc\app\cupcat.exe" $dir
+            Copy-Item "$env:FFMPEG_DIR\bin\*.dll" $dir
+            Copy-Item "$env:ORT_DIR\lib\*.dll" $dir
+            $built = Get-ChildItem "src\target\x86_64-pc-windows-msvc\app\build\whisper-rs-sys-*\out\bin\ggml-cpu-x64.dll" |
+              Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if (-not $built) { throw "whisper-rs-sys installed no ggml-cpu-x64.dll" }
+            Write-Host "whisper's build: $($built.DirectoryName)"
+            Copy-Item "$($built.DirectoryName)\whisper.dll", "$($built.DirectoryName)\ggml*.dll" $dir
+            foreach ($module in "x64", "sandybridge", "haswell") {
+              if (-not (Test-Path "$dir\ggml-cpu-$module.dll")) { throw "ggml-cpu-$module.dll is missing from the build" }
+            }
+            Copy-Item LICENSE, THIRD_PARTY_NOTICES.md $dir
+            $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+            $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC14*.CRT" -Directory |
+              Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $crt) { throw "no Visual C++ redistributable folder for x64 under $vs" }
+            $dumpbin = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -find "VC\Tools\MSVC\**\bin\Host*\*\dumpbin.exe" | Select-Object -First 1
+            foreach ($pass in 1, 2) {
+              foreach ($pe in Get-ChildItem $dir -File -Include *.exe, *.dll -Recurse) {
+                foreach ($line in & $dumpbin /nologo /dependents $pe.FullName) {
+                  $dll = $line.Trim()
+                  if ($dll -match "\.dll$" -and (Test-Path "$($crt.FullName)\$dll") -and -not (Test-Path "$dir\$dll")) {
+                    Write-Host "$($pe.Name) imports $dll; copying it from $($crt.FullName)"
+                    Copy-Item "$($crt.FullName)\$dll" $dir
+                  }
+                }
+              }
+            }
+            Get-ChildItem $dir | Format-Table Name, Length
+
+      # The installer, from that folder: Inno Setup, installed by
+      # Chocolatey when the image does not carry it. See
+      # assets/windows/cupcat.iss. The staged folder is deleted after,
+      # so stage/ holds only the installer.
+      - run:
+          name: Installers (Windows)
+          shell: powershell.exe
+          command: |
+            $ErrorActionPreference = "Stop"
+            . .\ci-env.ps1
+            $name = "Cupcat-$env:VERSION-windows-x86_64"
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $iscc)) {
+              Write-Host "Installing Inno Setup"
+              choco install innosetup --no-progress -y | Out-Null
+            }
+            if (-not (Test-Path $iscc)) { throw "Inno Setup is not at $iscc" }
+            & $iscc "/DVersion=$env:VERSION" "/DArch=x64compatible" "/DSuffix=x86_64" `
+              "/DStage=$PWD\stage\$name" "/DOut=$PWD\stage" assets\windows\cupcat.iss
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with $LASTEXITCODE" }
+            if (-not (Test-Path "stage\$name-setup.exe")) { throw "stage\$name-setup.exe is not there" }
+            Remove-Item -Recurse -Force "stage\$name"
+
+      - store_artifacts:
+          path: stage
+          destination: cupcat-windows
