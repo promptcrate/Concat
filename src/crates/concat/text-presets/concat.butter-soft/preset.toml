@@ -1,0 +1,18 @@
+id = "concat.butter-soft"
+name = "Butter Soft"
+language = "Latin"
+order = 219
+offsetY = 0.35
+
+[style]
+content = "Butter Soft"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.075
+color = "#3d3d3d"
+shadow = false
+background = "#fff1e6"
+backgroundRadius = 0.05
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
