@@ -340,7 +340,7 @@ pub fn cpu_backend() -> Result<String, String> {
                 }
             }
             Err(format!(
-                "whisper's CPU kernels (ggml-cpu-*) are missing from {} - reinstall Concat",
+                "whisper's CPU kernels (ggml-cpu-*) are missing from {} - reinstall Cupcat",
                 folders[0].display()
             ))
         })
@@ -477,7 +477,7 @@ fn speech_spans(dirs: &AppDirs, samples: &[f32], threads: usize) -> Option<Vec<(
     let spans = vad_model(dirs).and_then(|path| {
         let path = path
             .to_str()
-            .ok_or_else(|| format!("{} is not a path Concat can open", path.display()))?
+            .ok_or_else(|| format!("{} is not a path Cupcat can open", path.display()))?
             .to_owned();
         let mut context_params = WhisperVadContextParams::new();
         context_params.set_n_threads(threads as i32);
@@ -854,6 +854,27 @@ pub struct Segment {
     pub end: f64,
     /// What was said.
     pub text: String,
+    /// One timed word per word of `text`, in seconds from `start`;
+    /// empty where whisper gave no usable per-word times, or where the
+    /// words no longer match `text` — see [`keep_segment`]. A segment
+    /// read from an older file, which has no such times, reads back
+    /// with none, and its reveal falls back to an even split.
+    #[serde(default)]
+    pub words: Vec<WordTiming>,
+}
+
+/// One word whisper heard, timed: when it was said, in seconds from
+/// its segment's start, so every hop below can carry it without
+/// knowing where the segment sits.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WordTiming {
+    /// What was said.
+    pub text: String,
+    /// Seconds from the segment's start.
+    pub start: f64,
+    /// Seconds from the segment's start.
+    pub end: f64,
 }
 
 /// What to transcribe.
@@ -1230,6 +1251,11 @@ impl Transcriber {
         params.set_print_realtime(false);
         params.set_print_timestamps(false);
         params.set_suppress_blank(true);
+        // Token-level timestamps, for the word-by-word reveal: each
+        // token's own time, read in `word_timings`. Off by default in
+        // whisper-rs; without it the tokens report no times and the
+        // reveal falls back to its even split.
+        params.set_token_timestamps(true);
         // Non-speech tokens are left to whisper: "[Music]", "(tepuk
         // tangan)" and "♪" are how it says what it hears is not words,
         // and `keep_segment` drops those lines. Suppressed
@@ -1302,7 +1328,8 @@ impl Transcriber {
             if recipe.prune {
                 text = unloop(&text);
             }
-            keep_segment(start, end, text)
+            let words = word_timings(&segment, eot, &reel, start, end);
+            keep_segment(start, end, text, words)
         });
         let lines: Vec<Segment> = lines.collect();
         Ok(if recipe.prune {
@@ -1327,14 +1354,115 @@ impl Transcriber {
 /// Whisper marks silence and music with bracketed stage directions
 /// ("[BLANK_AUDIO]", "(upbeat music)") or with notes ("♪"). Those are not
 /// captions, and neither is a line with no letter or digit in it, nor an
-/// empty or degenerate span.
-fn keep_segment(start: f64, end: f64, text: String) -> Option<Segment> {
+/// empty or degenerate span. `words` are the line's timed words; where
+/// they no longer match the line — a loop taken out, say — they are left
+/// out rather than keyed against other words, and the reveal falls back
+/// to its even split.
+fn keep_segment(start: f64, end: f64, text: String, words: Vec<WordTiming>) -> Option<Segment> {
     let direction = (text.starts_with('[') && text.ends_with(']'))
         || (text.starts_with('(') && text.ends_with(')'));
     if direction || !text.chars().any(char::is_alphanumeric) {
         return None;
     }
-    (end > start).then_some(Segment { start, end, text })
+    let words = if text.split_whitespace().count() == words.len()
+        && text
+            .split_whitespace()
+            .zip(&words)
+            .all(|(word, timed)| word == timed.text)
+    {
+        words
+    } else {
+        Vec::new()
+    };
+    (end > start).then_some(Segment {
+        start,
+        end,
+        text,
+        words,
+    })
+}
+
+/// A segment's words with whisper's per-token times, in seconds from
+/// the segment's start: one entry per word of the segment's text, or
+/// empty where any token's time is missing or a token's text cannot be
+/// read — the reveal then falls back to its even split rather than
+/// keying on timings that are not the words said.
+///
+/// Tokens are whisper's pieces of words ("Hello", " world", "!"): a
+/// piece starting with a space starts a word, the rest join the word
+/// before. Special tokens — timestamps and end-of-text, at or past
+/// `eot` — carry no words and are left out. Times are centiseconds in
+/// what whisper heard, the same reel time as the segment's own
+/// timestamps, so they go through the same [`SpeechReel::to_source`]
+/// and are drawn in to the segment's span, which `on_speech` already
+/// drew in to the speech.
+fn word_timings(
+    segment: &WhisperSegment,
+    eot: whisper_rs::WhisperTokenId,
+    reel: &SpeechReel<'_>,
+    start: f64,
+    end: f64,
+) -> Vec<WordTiming> {
+    let mut pieces: Vec<(String, i64, i64)> = Vec::new();
+    for index in 0..segment.n_tokens() {
+        let Some(token) = segment.get_token(index) else {
+            return Vec::new();
+        };
+        let data = token.token_data();
+        if data.id >= eot {
+            continue;
+        }
+        let Ok(text) = token.to_str_lossy() else {
+            return Vec::new();
+        };
+        if data.t0 < 0 || data.t1 < data.t0 {
+            return Vec::new();
+        }
+        pieces.push((text.into_owned(), data.t0, data.t1));
+    }
+    let Some(grouped) = group_word_tokens(pieces) else {
+        return Vec::new();
+    };
+    // No times at all — what untimed tokens report — is no timings,
+    // not a whole line said at once.
+    if grouped.iter().all(|(_, t0, t1)| *t0 == 0 && *t1 == 0) {
+        return Vec::new();
+    }
+    grouped
+        .into_iter()
+        .map(|(text, t0, t1)| {
+            let from = reel.to_source(t0 as f64 / 100.0).clamp(start, end) - start;
+            let to = reel.to_source(t1 as f64 / 100.0).clamp(start, end) - start;
+            WordTiming {
+                text,
+                start: from,
+                end: to.max(from),
+            }
+        })
+        .collect()
+}
+
+/// Whisper's token pieces grouped into words: `(word, start, end)` in
+/// centiseconds, one entry a word. A piece starting with a space starts
+/// a word; the rest join the word before. `None` where a piece's times
+/// are missing or backwards.
+fn group_word_tokens(pieces: Vec<(String, i64, i64)>) -> Option<Vec<(String, i64, i64)>> {
+    let mut words: Vec<(String, i64, i64)> = Vec::new();
+    for (text, t0, t1) in pieces {
+        if t0 < 0 || t1 < t0 {
+            return None;
+        }
+        if text.trim().is_empty() {
+            continue;
+        }
+        if text.starts_with(' ') || words.is_empty() {
+            words.push((text.trim_start().to_owned(), t0, t1));
+        } else if let Some(last) = words.last_mut() {
+            last.0.push_str(&text);
+            last.2 = t1;
+        }
+    }
+    Some(words)
 }
 
 /// Whisper's own lines for what is not speech: a window it gives better
@@ -1939,12 +2067,129 @@ mod tests {
         assert_eq!(unloop(""), "");
     }
 
+    /// Token pieces group into words with their own times, uneven where
+    /// the speech is uneven: a word split across pieces keeps the first
+    /// piece's start and the last's end, and punctuation joins the word
+    /// before it.
+    #[test]
+    fn token_pieces_group_into_words_with_their_own_times() {
+        let pieces = |pieces: &[(&str, i64, i64)]| {
+            pieces
+                .iter()
+                .map(|(text, t0, t1)| (text.to_string(), *t0, *t1))
+                .collect()
+        };
+        assert_eq!(
+            group_word_tokens(pieces(&[
+                ("Hello", 10, 50),
+                (" world", 120, 180),
+                ("!", 180, 190),
+            ])),
+            Some(vec![
+                ("Hello".to_owned(), 10, 50),
+                ("world!".to_owned(), 120, 190),
+            ])
+        );
+        assert_eq!(
+            group_word_tokens(pieces(&[
+                ("Hel", 0, 20),
+                ("lo", 20, 40),
+                (" world", 100, 150),
+            ])),
+            Some(vec![
+                ("Hello".to_owned(), 0, 40),
+                ("world".to_owned(), 100, 150),
+            ])
+        );
+    }
+
+    /// A piece with no time, or a backwards one, drops the whole line's
+    /// timings: the reveal falls back to its even split rather than
+    /// keying on times that are not there.
+    #[test]
+    fn a_piece_with_no_time_drops_the_words() {
+        let pieces = |pieces: &[(&str, i64, i64)]| {
+            pieces
+                .iter()
+                .map(|(text, t0, t1)| (text.to_string(), *t0, *t1))
+                .collect()
+        };
+        assert_eq!(group_word_tokens(pieces(&[("Hello", -1, 50)])), None);
+        assert_eq!(group_word_tokens(pieces(&[("Hello", 50, 10)])), None);
+    }
+
+    /// Timings stay only where they are the line's words: a loop taken
+    /// out of the text, or a word said differently, leaves the line
+    /// untimed.
+    #[test]
+    fn timings_that_no_longer_match_the_line_are_left_out() {
+        let timed = |text: &str, start: f64, end: f64| WordTiming {
+            text: text.to_owned(),
+            start,
+            end,
+        };
+        let kept = keep_segment(
+            0.0,
+            1.0,
+            "Hello world".to_owned(),
+            vec![timed("Hello", 0.0, 0.4), timed("world", 0.5, 0.9)],
+        )
+        .expect("a line");
+        assert_eq!(kept.words.len(), 2);
+        let dropped = keep_segment(
+            0.0,
+            1.0,
+            "Hello".to_owned(),
+            vec![timed("Hello", 0.0, 0.4), timed("world", 0.5, 0.9)],
+        )
+        .expect("a line");
+        assert!(dropped.words.is_empty(), "one word, two timings");
+        let renamed = keep_segment(
+            0.0,
+            1.0,
+            "Hello there".to_owned(),
+            vec![timed("Hello", 0.0, 0.4), timed("world", 0.5, 0.9)],
+        )
+        .expect("a line");
+        assert!(renamed.words.is_empty(), "timings of other words");
+    }
+
+    /// A segment written before word timings reads back with none, and
+    /// a timed one round-trips.
+    #[test]
+    fn an_old_segment_without_words_reads_back() {
+        let old: Segment =
+            serde_json::from_str(r#"{"start":0.0,"end":1.0,"text":"hi"}"#).expect("old JSON");
+        assert!(old.words.is_empty());
+        let timed = Segment {
+            start: 0.0,
+            end: 1.0,
+            text: "hi there".to_owned(),
+            words: vec![
+                WordTiming {
+                    text: "hi".to_owned(),
+                    start: 0.0,
+                    end: 0.4,
+                },
+                WordTiming {
+                    text: "there".to_owned(),
+                    start: 0.5,
+                    end: 0.9,
+                },
+            ],
+        };
+        let back: Segment = serde_json::from_str(&serde_json::to_string(&timed).expect("JSON"))
+            .expect("round trip");
+        assert_eq!(back, timed);
+    }
+
     #[test]
     fn a_line_repeated_three_times_running_is_kept_once() {
         let line = |start: f64, text: &str| Segment {
             start,
             end: start + 1.0,
             text: text.to_owned(),
+            words: Vec::new(),
         };
         let kept = drop_repeats(vec![
             line(0.0, "Yes."),
