@@ -1,0 +1,41 @@
+id = "concat.multicolor-holographic-look"
+name = "Holographic Look"
+language = "Latin"
+order = 404
+offsetY = 0.3
+
+# holographic is a pastel ramp; no iridescent fill exists
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.5 }
+
+[style]
+content = "HOLOGRAPHIC"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#a5f3fc"
+strokeWidth = 0.004
+strokeColor = "#334155"
+background = "#0f172a"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#a5f3fc"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#fbcfe8"
+
+[[style.runs]]
+start = 6
+end = 9
+color = "#fef08a"
+
+[[style.runs]]
+start = 9
+end = 11
+color = "#c4b5fd"
