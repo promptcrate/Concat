@@ -206,7 +206,7 @@ impl Package {
         if manifest.effect.kind.is_visual() {
             if !manifest.scene_linear() {
                 return Err(invalid(
-                    "a picture package written for format 1, which this Concat no longer \
+                    "a picture package written for format 1, which this Cupcat no longer \
                      draws: it needs `format = 2` and a shader (see the package guide)"
                         .to_owned(),
                 ));
@@ -1487,6 +1487,166 @@ mod tests {
             vec![(0.0, 0.0), (0.5, 1.0), (1.0, 2.0)],
             "held to the new most"
         );
+    }
+
+    /// The caption-reveal package loads, declares one keyframed knob, and
+    /// the export path's call — `shader_passes_at` with a title's reveal
+    /// map — hands the pass that map and the knob's value at the instant:
+    /// halfway through a caption keyed 0 to 1, progress is 0.5. The
+    /// shader itself gates on `reveal_order()`, which no CPU test renders;
+    /// the pass carrying the map is what lets the GPU do it.
+    #[test]
+    fn caption_reveal_passes_carry_the_title_s_reveal_map() {
+        let catalogue = Catalogue::builtin();
+        let package = catalogue.get("concat.caption-reveal").expect("a built-in");
+        assert_eq!(package.kind(), Kind::Effect);
+        let progress = package.manifest.param("progress").expect("one knob");
+        assert!(progress.animate, "the knob is keyframed");
+        assert_eq!(
+            (progress.min, progress.max, progress.default),
+            (0.0, 1.0, 0.0)
+        );
+
+        let mut link = AppliedFilter::new("concat.caption-reveal");
+        link.keys.insert(
+            "progress".into(),
+            vec![
+                ParamKey {
+                    at: 0.0,
+                    value: 0.0,
+                    ease: KeyEase::LINEAR,
+                },
+                ParamKey {
+                    at: 1.0,
+                    value: 1.0,
+                    ease: KeyEase::LINEAR,
+                },
+            ],
+        );
+        // Two words, side by side: the first reveals at 0, the second at 1.
+        let map = Arc::new(RevealMap::from_rects(2, 1, &[(0, 0, 1, 1), (1, 0, 1, 1)]));
+        let passes = catalogue.shader_passes_at(&[link], 0.5, Some(Arc::clone(&map)));
+        assert_eq!(passes.len(), 1, "one pass for the one effect");
+        let pass = &passes[0];
+        assert_eq!(pass.values.get("progress"), Some(&0.5));
+        assert_eq!(pass.intensity, 1.0, "an effect is always whole");
+        let carried = pass.reveal_map.as_ref().expect("the pass carries the map");
+        assert_eq!(carried.width, 2, "the title's map, not the identity");
+        assert_eq!(carried.gray.as_ref(), &[0, 255][..]);
+        // Without a map the same link still passes, on the identity: the
+        // export hands None for anything that is not a title.
+        let plain =
+            catalogue.shader_passes_at(&[AppliedFilter::new("concat.caption-reveal")], 0.0, None);
+        assert_eq!(plain.len(), 1);
+        assert!(plain[0].reveal_map.is_none());
+    }
+
+    /// The CapCut-parity transitions load, their knobs validate, and the
+    /// cut pass the export asks for comes back: `transition_pass` is the
+    /// function the export calls (concat-export's `passes_at` hands a cut
+    /// to it, as the cards do), the same GPU-path proof the caption-reveal
+    /// test gives for a per-clip effect through `shader_passes_at`. A
+    /// transition never goes through `shader_passes_at`, so it is not
+    /// asserted here.
+    #[test]
+    fn parity_transitions_load_and_pass() {
+        let catalogue = Catalogue::builtin();
+        assert_eq!(
+            catalogue.of_kind(Kind::Transition).count(),
+            31,
+            "28 transitions plus flip, shake and diagonal wipe"
+        );
+        assert_eq!(catalogue.packages().count(), 158, "155 packages plus 3");
+        // Flip: one flat card turning over, beside Cube's box; Shake: the
+        // join trembling, beside the shake effects on one shot; Diagonal
+        // Wipe: corner to corner, beside Linear Wipe's straight travel.
+        for (id, category, order) in [
+            ("concat.flip", "Spin", 18),
+            ("concat.shake-transition", "Distort", 19),
+            ("concat.diagonal-wipe", "Wipe", 22),
+        ] {
+            let package = catalogue.get(id).expect("a built-in");
+            assert_eq!(package.kind(), Kind::Transition, "{id}");
+            assert_eq!(package.category(), category, "{id}");
+            assert_eq!(package.manifest.effect.order, order, "{id}");
+            assert!(
+                package.transition().is_some(),
+                "{id} carries a two-input shader"
+            );
+            // The defaults resolve, and the pass comes back at the start,
+            // the middle and the end of the cut, carrying the progress it
+            // was asked for and the shader that declares the cut.
+            let defaults = package.resolve(&BTreeMap::new());
+            for progress in [0.0, 0.4, 1.0] {
+                let pass = catalogue
+                    .transition_pass(id, &defaults, progress)
+                    .unwrap_or_else(|| panic!("{id} passes at {progress}"));
+                assert_eq!(pass.progress, progress as f32, "{id} at {progress}");
+                assert!(pass.key.contains(id), "{id} is the pass's key");
+                assert!(
+                    pass.source
+                        .contains("fn transition(uv: vec2<f32>, progress: f32)"),
+                    "{id} declares the cut"
+                );
+                assert!(!pass.params.is_empty(), "{id} carries its knobs");
+            }
+        }
+        // Flip's axis: horizontal or vertical, nothing else.
+        let flip = catalogue.get("concat.flip").expect("a built-in");
+        let direction = flip.manifest.param("direction").expect("one knob");
+        assert_eq!(
+            (direction.min, direction.max, direction.default),
+            (0.0, 1.0, 0.0)
+        );
+        assert_eq!(direction.values, vec![0.0, 1.0]);
+        // Shake's amount: a percentage, half by default.
+        let shake = catalogue
+            .get("concat.shake-transition")
+            .expect("a built-in");
+        let amount = shake.manifest.param("amount").expect("one knob");
+        assert_eq!((amount.min, amount.max, amount.default), (0.0, 100.0, 50.0));
+        // Diagonal Wipe's corners and softness, mirroring Linear Wipe.
+        let wipe = catalogue.get("concat.diagonal-wipe").expect("a built-in");
+        let corner = wipe.manifest.param("direction").expect("one knob");
+        assert_eq!((corner.min, corner.max, corner.default), (0.0, 3.0, 0.0));
+        assert_eq!(corner.values, vec![0.0, 1.0, 2.0, 3.0]);
+        let softness = wipe.manifest.param("softness").expect("the other knob");
+        assert_eq!(
+            (softness.min, softness.max, softness.default),
+            (0.0, 100.0, 20.0)
+        );
+        // The no-GPU fallbacks, as the manifests declare them: a diagonal
+        // wipe degrades to FFmpeg's corner wipe, while a flip and a shake
+        // have no FFmpeg likeness and fall back to a plain dissolve. The
+        // pass carries the declared name, so the GPU-less export fallback
+        // and the CPU reference can combine with it.
+        let xfade_of = |id: &str| {
+            catalogue
+                .get(id)
+                .expect("a built-in")
+                .manifest
+                .transition
+                .as_ref()
+                .and_then(|transition| transition.xfade.clone())
+        };
+        assert_eq!(xfade_of("concat.diagonal-wipe").as_deref(), Some("wipetl"));
+        for id in ["concat.flip", "concat.shake-transition"] {
+            assert_eq!(xfade_of(id), None, "{id} has no FFmpeg likeness");
+        }
+        for (id, want) in [
+            ("concat.diagonal-wipe", Some("wipetl")),
+            ("concat.flip", None),
+            ("concat.shake-transition", None),
+        ] {
+            let pass = catalogue
+                .transition_pass(id, &BTreeMap::new(), 0.4)
+                .expect("passes");
+            assert_eq!(
+                pass.xfade.as_deref(),
+                want,
+                "{id}: the pass carries its xfade"
+            );
+        }
     }
 
     /// The library's shelves come from what each package says: its

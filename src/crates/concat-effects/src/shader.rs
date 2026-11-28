@@ -1513,7 +1513,7 @@ fn stitch(
     }
     if !manifest.scene_linear() {
         return Err(
-            "the package is written for format 1, whose pictures this Concat no longer draws: \
+            "the package is written for format 1, whose pictures this Cupcat no longer draws: \
              a picture package needs `format = 2` (see the package guide)"
                 .to_owned(),
         );
@@ -1807,6 +1807,10 @@ pub struct TransitionShader {
     source: Arc<str>,
     slots: Vec<Slot>,
     span: usize,
+    /// The manifest's `[transition] xfade` name, carried into every pass so
+    /// the GPU-less export fallback and the CPU reference can combine with
+    /// it; `None` falls back to a plain dissolve.
+    xfade: Option<String>,
 }
 
 impl TransitionShader {
@@ -1821,6 +1825,10 @@ impl TransitionShader {
             source,
             slots,
             span,
+            xfade: manifest
+                .transition
+                .as_ref()
+                .and_then(|transition| transition.xfade.clone()),
         })
     }
 
@@ -1848,7 +1856,7 @@ impl TransitionShader {
             params: self.params_bytes(values, params),
             progress,
             lut,
-            xfade: None,
+            xfade: self.xfade.clone(),
         }
     }
 }
