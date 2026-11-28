@@ -1,0 +1,33 @@
+id = "concat.retro-60s-pop-art"
+name = "Retro 60s Pop Art"
+language = "Latin"
+order = 371
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "POP 60s"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.11
+color = "#ff2d55"
+strokeWidth = 0.012
+strokeColor = "#000000"
+background = "#fff7cc"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff2d55"
+
+[[style.runs]]
+start = 3
+end = 5
+color = "#ffe14a"
+
+[[style.runs]]
+start = 5
+end = 7
+color = "#00f0ff"
