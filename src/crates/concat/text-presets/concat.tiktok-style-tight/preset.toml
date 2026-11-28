@@ -1,0 +1,18 @@
+id = "concat.tiktok-style-tight"
+name = "TikTok Style Tight"
+language = "Latin"
+order = 201
+offsetY = 0.3
+
+[style]
+content = "TikTok Tight"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.075
+color = "#ffffff"
+shadow = false
+tracking = -0.01
+background = "#000000"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
