@@ -1,0 +1,17 @@
+id = "concat.typewriter-amber"
+name = "Typewriter Amber"
+language = "Latin"
+order = 124
+offsetY = 0.3
+
+[style]
+content = "Typewriter Amber"
+fontFamily = "Google Sans Code"
+fontWeight = 400
+fontSize = 0.055
+color = "#ffb000"
+background = "#0d1117e6"
+shadow = false
+align = "left"
+
+# Static by design: typewriter needs per-character reveal, which no motion expresses.
