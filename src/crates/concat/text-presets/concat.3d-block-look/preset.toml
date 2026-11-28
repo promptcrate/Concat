@@ -1,0 +1,20 @@
+id = "concat.3d-block-look"
+name = "3D Block Look"
+language = "Latin"
+order = 353
+offsetY = 0.3
+
+# 3D faked with thick dark stroke + dark plate; no true extrusion
+
+[animation]
+enter = { move = "drop", seconds = 0.3 }
+
+[style]
+content = "BLOCK 3D"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffe14a"
+strokeWidth = 0.014
+strokeColor = "#7a4d00"
+background = "#1a1a1a"
