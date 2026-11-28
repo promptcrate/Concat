@@ -1,0 +1,24 @@
+id = "concat.hormozi-classic"
+name = "Hormozi Classic"
+language = "Latin"
+order = 213
+offsetY = 0.3
+
+[style]
+content = "HORMOZI CLASSIC"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
+background = "#000000"
+
+[[style.runs]]
+start = 8
+end = 15
+color = "#ffe14a"
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
