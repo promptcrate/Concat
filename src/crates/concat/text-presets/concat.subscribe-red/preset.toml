@@ -1,0 +1,18 @@
+id = "concat.subscribe-red"
+name = "Subscribe Red"
+language = "Latin"
+order = 229
+offsetY = 0.35
+
+[style]
+content = "SUBSCRIBE"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+shadow = false
+background = "#ff0000"
+backgroundRadius = 0.05
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
