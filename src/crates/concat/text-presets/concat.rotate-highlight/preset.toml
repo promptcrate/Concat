@@ -1,0 +1,25 @@
+id = "concat.rotate-highlight"
+name = "Rotate Highlight"
+language = "Latin"
+order = 211
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Rotate Highlight"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+italic = true
+
+[[style.runs]]
+start = 7
+end = 16
+color = "#ffe14a"
+italic = true
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
