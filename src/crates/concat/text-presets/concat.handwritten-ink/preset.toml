@@ -1,0 +1,17 @@
+id = "concat.handwritten-ink"
+name = "Handwritten Ink"
+language = "Latin"
+order = 260
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
+
+[style]
+content = "Handwritten Ink"
+fontFamily = "Lobster"
+fontWeight = 400
+fontSize = 0.11
+color = "#1b2a6b"
+strokeWidth = 0.004
+strokeColor = "#ffffff"
