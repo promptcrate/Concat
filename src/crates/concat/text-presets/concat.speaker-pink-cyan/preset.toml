@@ -1,0 +1,29 @@
+id = "concat.speaker-pink-cyan"
+name = "Speaker Pink Cyan"
+language = "Latin"
+order = 173
+offsetY = 0.35
+
+[style]
+content = "She said yes. He said no."
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.075
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 13
+color = "#ff5c8a"
+fontWeight = 800
+
+[[style.runs]]
+start = 13
+end = 25
+color = "#35e0ff"
+fontWeight = 800
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
