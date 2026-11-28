@@ -4,6 +4,9 @@ language = "Latin"
 order = 44
 offsetY = 0.3
 
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
 [style]
 content = "BOLD POP"
 fontFamily = "Anton"
