@@ -1,0 +1,18 @@
+id = "concat.underline-red"
+name = "Underline Red"
+language = "Latin"
+order = 98
+offsetY = 0.3
+
+[style]
+content = "UNDERLINE RED"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#ff4d4d"
+strokeWidth = 0.008
+strokeColor = "#111111"
+underline = true
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
