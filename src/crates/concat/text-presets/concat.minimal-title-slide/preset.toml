@@ -1,0 +1,18 @@
+id = "concat.minimal-title-slide"
+name = "Minimal Title Slide"
+language = "Latin"
+order = 408
+offsetY = 0
+
+[animation]
+enter = { move = "slide-up", seconds = 0.4 }
+
+[style]
+content = "a quiet title"
+fontFamily = "Inter"
+fontWeight = 400
+fontSize = 0.065
+color = "#f5f5f5"
+strokeWidth = 0.002
+strokeColor = "#000000"
+italic = true
