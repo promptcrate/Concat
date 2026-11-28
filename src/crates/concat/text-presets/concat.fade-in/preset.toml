@@ -1,0 +1,17 @@
+id = "concat.fade-in"
+name = "Fade In"
+language = "Latin"
+order = 281
+offsetY = 0.0
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+
+[style]
+content = "Fade In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
