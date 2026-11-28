@@ -1,0 +1,18 @@
+id = "concat.bubble-badge-pink"
+name = "Bubble Badge Pink"
+language = "Latin"
+order = 222
+offsetY = 0.3
+
+[style]
+content = "Bubble Badge"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+shadow = false
+background = "#ff5c8a"
+backgroundRadius = 0.05
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
