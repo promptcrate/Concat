@@ -1,0 +1,17 @@
+id = "concat.pop-purple"
+name = "Pop Purple"
+language = "Latin"
+order = 120
+offsetY = 0.3
+
+[style]
+content = "Pop Purple"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+background = "#7b2fd6"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
