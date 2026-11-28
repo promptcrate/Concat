@@ -11,3 +11,6 @@ fontSize = 0.08
 tracking = 0.02
 shadow = false
 color = "#9be7ff"
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
