@@ -1,0 +1,17 @@
+id = "concat.outline-only-yellow"
+name = "Outline Only Yellow"
+language = "Latin"
+order = 248
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+
+[style]
+content = "OUTLINE ONLY"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff00"
+strokeWidth = 0.012
+strokeColor = "#ffe14a"
