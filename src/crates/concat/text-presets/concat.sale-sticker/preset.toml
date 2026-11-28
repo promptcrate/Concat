@@ -1,0 +1,18 @@
+id = "concat.sale-sticker"
+name = "Sale Sticker"
+language = "Latin"
+order = 268
+offsetY = 0.35
+
+[animation]
+enter = { move = "spin", seconds = 0.4 }
+
+[style]
+content = "SALE!"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff"
+background = "#ff5c8a"
+backgroundRadius = 0.05
+shadow = false
