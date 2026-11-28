@@ -1,0 +1,19 @@
+id = "concat.float-in-down"
+name = "Float In Down"
+language = "Latin"
+order = 468
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-down", seconds = 0.3 }
+cycle = { loop = "float", seconds = 2.0, amount = 1.0 }
+
+[style]
+content = "Float In Down"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
