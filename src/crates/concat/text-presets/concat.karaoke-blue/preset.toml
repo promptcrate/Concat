@@ -1,0 +1,24 @@
+id = "concat.karaoke-blue"
+name = "Karaoke Blue"
+language = "Latin"
+order = 238
+reveal = true
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Karaoke Blue"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#3d7bff"
+fontWeight = 900
