@@ -1,0 +1,23 @@
+id = "concat.emphasis-cyan"
+name = "Emphasis Cyan"
+language = "Latin"
+order = 141
+offsetY = 0.3
+
+[style]
+content = "Big Emphasis"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#35e0ff"
+fontScale = 1.6
+
+[animation]
+enter = { move = "pop", seconds = 0.2 }
