@@ -1,0 +1,20 @@
+id = "concat.teal-neon-outline"
+name = "Teal Neon Outline"
+language = "Latin"
+order = 400
+offsetY = 0.3
+
+# neon-outline look; renderer has no blur glow
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 1.8, amount = 0.7 }
+
+[style]
+content = "TEAL NEON"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.13
+color = "#2dd4bf"
+strokeWidth = 0.006
+strokeColor = "#042f2e"
