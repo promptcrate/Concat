@@ -1,0 +1,18 @@
+id = "concat.bubble-badge-white"
+name = "Bubble Badge White"
+language = "Latin"
+order = 252
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "Bubble Badge"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.09
+color = "#111111"
+background = "#ffffff"
+backgroundRadius = 0.05
+shadow = false
