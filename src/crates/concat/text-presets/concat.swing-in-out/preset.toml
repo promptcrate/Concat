@@ -1,0 +1,19 @@
+id = "concat.swing-in-out"
+name = "Swing In Out"
+language = "Latin"
+order = 462
+offsetY = 0.3
+
+[animation]
+enter = { move = "swing", seconds = 0.4 }
+exit = { move = "swing", seconds = 0.4 }
+
+[style]
+content = "Swing In Out"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.11
+color = "#ff6fb5"
+strokeWidth = 0.004
+strokeColor = "#3a0b2a"
+shadow = false
