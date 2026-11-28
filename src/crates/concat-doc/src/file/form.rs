@@ -1153,6 +1153,8 @@ impl Form for CaptionLook {
             });
         }
         field(out, &mut obj, "offset_y", &self.offset_y, &base.offset_y);
+        field(out, &mut obj, "motion", &self.motion, &base.motion);
+        field(out, &mut obj, "reveal", &self.reveal, &base.reveal);
         out.close(obj);
     }
     fn get(node: &Node<'_>, cx: &mut Cx) -> R<Self> {
@@ -1161,6 +1163,8 @@ impl Form for CaptionLook {
             match key {
                 "title" => look.title = Title::get_over(node, cx, CaptionLook::default().title)?,
                 "offset_y" => look.offset_y = f64::get(node, cx)?,
+                "motion" => look.motion = Motion::get(node, cx)?,
+                "reveal" => look.reveal = bool::get(node, cx)?,
                 _ => return Ok(false),
             }
             Ok(true)
