@@ -10,3 +10,6 @@ fontWeight = 400
 fontSize = 0.1
 italic = true
 shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
