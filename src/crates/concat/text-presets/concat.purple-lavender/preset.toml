@@ -1,0 +1,19 @@
+id = "concat.purple-lavender"
+name = "Lavender"
+language = "Latin"
+order = 388
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "LAVENDER"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.1
+color = "#ddd6fe"
+strokeWidth = 0.004
+strokeColor = "#4c1d95"
+background = "#ede9fe"
+backgroundRadius = 0.04
