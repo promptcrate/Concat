@@ -1,0 +1,18 @@
+id = "concat.bold-block-huge"
+name = "Bold Block Huge"
+language = "Latin"
+order = 228
+offsetY = 0.0
+
+[style]
+content = "BOLD BLOCK"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.16
+color = "#111111"
+shadow = false
+textCase = "upper"
+background = "#ffe14a"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
