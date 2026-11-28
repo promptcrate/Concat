@@ -1,0 +1,35 @@
+id = "concat.3d-metallic-look"
+name = "3D Metallic Look"
+language = "Latin"
+order = 355
+offsetY = 0.3
+
+# 3D faked with thick dark stroke + dark plate; no true extrusion
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "STEEL 3D"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#e5e5e5"
+strokeWidth = 0.012
+strokeColor = "#111111"
+background = "#222222"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffffff"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#9a9a9a"
+
+[[style.runs]]
+start = 6
+end = 8
+color = "#e8e8e8"
