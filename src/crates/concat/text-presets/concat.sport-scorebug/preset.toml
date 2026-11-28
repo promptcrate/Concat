@@ -1,0 +1,29 @@
+id = "concat.sport-scorebug"
+name = "Sport Scorebug"
+language = "Latin"
+order = 158
+offsetY = -0.35
+
+[style]
+content = "HOME 2 - 0 AWAY"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.07
+color = "#ffffff"
+background = "#111111"
+shadow = false
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#3d7bff"
+fontWeight = 900
+
+[[style.runs]]
+start = 11
+end = 15
+color = "#ff4d4d"
+fontWeight = 900
+
+[animation]
+enter = { move = "slide-up", seconds = 0.25 }
