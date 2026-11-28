@@ -12,3 +12,6 @@ color = "#ffe14a"
 strokeWidth = 0.014
 strokeColor = "#111111"
 tracking = 0.02
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
