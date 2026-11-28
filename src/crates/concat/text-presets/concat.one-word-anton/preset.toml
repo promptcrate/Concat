@@ -1,0 +1,18 @@
+id = "concat.one-word-anton"
+name = "One Word Anton"
+language = "Latin"
+order = 79
+reveal = true
+offsetY = 0.0
+
+[style]
+content = "WOW"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.22
+color = "#ffe14a"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
