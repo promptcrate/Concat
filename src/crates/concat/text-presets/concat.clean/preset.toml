@@ -9,3 +9,6 @@ fontFamily = "Inter"
 fontWeight = 600
 fontSize = 0.08
 shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
