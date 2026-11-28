@@ -1,0 +1,20 @@
+id = "concat.shadow-long-look"
+name = "Long Shadow Look"
+language = "Latin"
+order = 365
+offsetY = 0.3
+
+# long shadow faked with a dark red plate; no offset-shadow parameter exists
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "LONG SHADOW"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#111111"
+background = "#7a1f1f"
