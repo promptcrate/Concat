@@ -1,0 +1,17 @@
+id = "concat.expand"
+name = "Expand"
+language = "Latin"
+order = 301
+offsetY = 0.0
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.5 }
+
+[style]
+content = "Expand"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
