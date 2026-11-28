@@ -1,0 +1,17 @@
+id = "concat.box-outline"
+name = "Box Outline"
+language = "Latin"
+order = 78
+offsetY = 0.3
+
+[style]
+content = "Box Outline"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.02
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
