@@ -1,0 +1,20 @@
+id = "concat.neon-white"
+name = "Neon White"
+language = "Latin"
+order = 340
+offsetY = 0.3
+
+# neon-outline look: white fill + grey stroke; renderer has no blur glow
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
+
+[style]
+content = "NEON WHITE"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#333333"
