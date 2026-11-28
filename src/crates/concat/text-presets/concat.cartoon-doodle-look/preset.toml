@@ -1,0 +1,19 @@
+id = "concat.cartoon-doodle-look"
+name = "Doodle Look"
+language = "Latin"
+order = 379
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+cycle = { loop = "wiggle", seconds = 1.2, amount = 0.6 }
+
+[style]
+content = "DOODLE"
+fontFamily = "Londrina Solid"
+fontWeight = 400
+fontSize = 0.12
+color = "#111111"
+strokeWidth = 0.006
+strokeColor = "#ff5c8a"
+background = "#ffffff"
