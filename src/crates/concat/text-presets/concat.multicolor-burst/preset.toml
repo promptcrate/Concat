@@ -1,0 +1,42 @@
+id = "concat.multicolor-burst"
+name = "Color Burst"
+language = "Latin"
+order = 405
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "COLOR BURST"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff2d55"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ff2d55"
+
+[[style.runs]]
+start = 3
+end = 5
+color = "#ffb84d"
+
+[[style.runs]]
+start = 5
+end = 7
+color = "#4ade80"
+
+[[style.runs]]
+start = 7
+end = 9
+color = "#4aa8ff"
+
+[[style.runs]]
+start = 9
+end = 11
+color = "#ff2fd6"
