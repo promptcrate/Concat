@@ -1,0 +1,29 @@
+id = "concat.gradient-fill-rose"
+name = "Gradient Fill Rose"
+language = "Latin"
+order = 278
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "ROSE GLOW"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#f472b6"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#fb7185"
+fontWeight = 400
+
+[[style.runs]]
+start = 5
+end = 9
+color = "#c084fc"
+fontWeight = 400
