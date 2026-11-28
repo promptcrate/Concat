@@ -8,3 +8,6 @@ content = "Scribble"
 fontFamily = "Rubik Scribble"
 fontWeight = 400
 fontSize = 0.11
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
