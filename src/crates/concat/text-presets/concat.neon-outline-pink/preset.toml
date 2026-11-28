@@ -1,0 +1,18 @@
+id = "concat.neon-outline-pink"
+name = "Neon Outline Pink"
+language = "Latin"
+order = 258
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
+
+[style]
+content = "Neon Outline Pink"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ff6fb5"
+strokeWidth = 0.006
+strokeColor = "#2a0b1e"
