@@ -1,0 +1,19 @@
+id = "concat.sentence-pop-mono"
+name = "Sentence Pop Mono"
+language = "Latin"
+order = 167
+offsetY = 0.3
+
+[style]
+content = "it actually worked, finally"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.06
+color = "#ffd166"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#0d1117e6"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
