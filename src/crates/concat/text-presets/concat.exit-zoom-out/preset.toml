@@ -1,0 +1,18 @@
+id = "concat.exit-zoom-out"
+name = "Shrink Out"
+language = "Latin"
+order = 438
+offsetY = 0.3
+
+[animation]
+exit = { move = "zoom-out", seconds = 0.3 }
+
+[style]
+content = "Shrink Out"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
