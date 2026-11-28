@@ -581,13 +581,13 @@ pub fn select_backend(
 /// nowhere. The log file is named so the reader has something to attach.
 /// https://github.com/jub0t/Concat/issues/135
 pub fn report_startup_failure(error: &str) {
-    let mut description = format!("Concat could not start.\n\n{error}");
+    let mut description = format!("Cupcat could not start.\n\n{error}");
     if let Some(path) = concat_host::logs::current() {
         description.push_str(&format!("\n\nLog: {}", path.display()));
     }
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
-        .set_title("Concat")
+        .set_title("Cupcat")
         .set_description(description)
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
@@ -696,7 +696,7 @@ pub fn pick_folder(title: &str, start: &str) -> Option<PathBuf> {
 
 /// Where a folder dialog asked to start at `start` can open: `start`
 /// itself, or the nearest folder above it that exists. A new project's
-/// default, `<Desktop>/Concat`, is not made until the first project is, and
+/// default, `<Desktop>/Cupcat`, is not made until the first project is, and
 /// GNOME's chooser (Nautilus, behind the portal) fails on a folder that is
 /// not there, where GTK's quietly opens elsewhere.
 /// https://github.com/jub0t/Concat/issues/331
@@ -704,13 +704,6 @@ fn existing_folder(start: &str) -> Option<&std::path::Path> {
     std::path::Path::new(start)
         .ancestors()
         .find(|folder| folder.is_dir())
-}
-
-/// Opens a web address in the system's browser: the launch screen's
-/// guides, the repository, the release notes, through the platform's
-/// opener. An address that goes nowhere says why.
-pub fn open_link(url: &str) -> Result<(), String> {
-    opener::open(url).map_err(|error| error.to_string())
 }
 
 /// Asks where to write a file, starting in `directory` with `name` filled
@@ -787,7 +780,7 @@ mod tests {
     fn a_folder_dialog_starts_at_a_folder_that_exists() {
         let root = std::env::temp_dir().join(format!("concat-pick-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
-        let missing = root.join("Concat");
+        let missing = root.join("Cupcat");
         assert_eq!(
             existing_folder(&missing.to_string_lossy()),
             Some(root.as_path())

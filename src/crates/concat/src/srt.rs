@@ -271,6 +271,7 @@ mod tests {
                 above: false,
                 offset_y: None,
                 title: None,
+                motion: None,
             });
         };
         title(&mut bench, low, 0.0);

@@ -35,6 +35,25 @@
 //! end = 3
 //! color = "#ffd400"            # and any of fontWeight, italic, underline,
 //!                              # strikethrough, fontScale, strokeColor
+//!
+//! [animation]                  # optional: how captions in this look move,
+//!                              # as inline tables; absent is still
+//! enter = { move = "pop", seconds = 0.25 }   # how a caption comes on
+//! exit = { move = "fade", seconds = 0.3 }    # how it goes off
+//! cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }
+//!                              # what it does all along; amount 0 to 2
+//!
+//! reveal = true                # optional: captions in this look reveal
+//!                              # word by word, through the caption-reveal
+//!                              # effect keyed evenly across each caption;
+//!                              # absent is all at once
+//!
+//! A move's name is one the engine knows — `pop`, `drop`, `fade`,
+//! `slide-up`, `zoom-in`, `spin` and the rest of
+//! [`concat_core::motion::Move::ALL`]; a loop's is one of
+//! [`concat_core::motion::Cycle::ALL`] — `pulse`, `float`, `breathe` and
+//! the rest. A name the engine does not know drops only that entry, never
+//! the preset. Seconds are held to 0.05–5.0, amount to 0–2.
 //! ```
 //!
 //! The font is installed when the preset is first used, not when it is
@@ -46,7 +65,9 @@
 
 use std::path::{Path, PathBuf};
 
-use concat_doc::model::{Color, TextAlign, TextCase, TextRun, Title};
+use concat_core::motion::{Cycle as CoreCycle, Move as CoreMove};
+use concat_doc::model::{Color, Loop, Motion, Move, TextAlign, TextCase, TextRun, Title};
+use concat_doc::{Tick, TickLen};
 use concat_host::AppDirs;
 use serde::Deserialize;
 
@@ -72,6 +93,13 @@ pub struct TextPreset {
     /// Latin and the first two characters of its words for any other
     /// writing, so a Japanese card shows Japanese.
     pub sample: String,
+    /// How captions in this look move: the entrance, exit and loop every
+    /// caption placed in it takes. None is still.
+    pub animation: Option<Motion>,
+    /// Whether captions in this look reveal word by word, through the
+    /// caption-reveal effect keyed evenly across each caption: an even
+    /// split, not timed to the spoken words. False is all at once.
+    pub reveal: bool,
 }
 
 #[derive(Deserialize)]
@@ -93,6 +121,13 @@ struct PresetFile {
     sample: Option<String>,
     #[serde(default)]
     style: PresetStyle,
+    /// How captions in this look move; see the module docs.
+    #[serde(default)]
+    animation: Option<PresetAnimation>,
+    /// Whether captions in this look reveal word by word; see the module
+    /// docs. Absent is all at once.
+    #[serde(default)]
+    reveal: bool,
 }
 
 /// A title's fields, every one optional, laid over the default style.
@@ -176,6 +211,87 @@ impl PresetRun {
             strikethrough: self.strikethrough,
             stroke_color: colour(self.stroke_color),
         }
+    }
+}
+
+/// How a preset moves its captions, as its file writes it: inline
+/// tables under `[animation]` — `enter = { move = "pop", seconds = 0.25 }`,
+/// `exit` the same, `cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }`.
+/// Every entry optional; seconds and amount have their own defaults.
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct PresetAnimation {
+    enter: Option<PresetMove>,
+    exit: Option<PresetMove>,
+    cycle: Option<PresetCycle>,
+}
+
+/// An entrance or an exit, as a preset file writes it.
+#[derive(Deserialize)]
+struct PresetMove {
+    /// The move's name: `pop`, `fade`, `slide-up`, ...
+    #[serde(rename = "move")]
+    name: String,
+    /// Seconds it takes; held to 0.05–5.0.
+    #[serde(default = "default_move_seconds")]
+    seconds: f64,
+}
+
+fn default_move_seconds() -> f64 {
+    0.5
+}
+
+/// A loop, as a preset file writes it.
+#[derive(Deserialize)]
+struct PresetCycle {
+    /// The loop's name: `pulse`, `float`, `breathe`, ...
+    #[serde(rename = "loop")]
+    name: String,
+    /// Seconds a lap takes; held to 0.05–5.0.
+    #[serde(default = "default_cycle_seconds")]
+    seconds: f64,
+    /// How much of it, 1 as designed; held to 0–2.
+    #[serde(default = "default_cycle_amount")]
+    amount: f64,
+}
+
+fn default_cycle_seconds() -> f64 {
+    1.0
+}
+
+fn default_cycle_amount() -> f64 {
+    1.0
+}
+
+impl PresetAnimation {
+    /// The motion this animation spells, or none when it spells nothing
+    /// the engine knows: a name the engine does not know drops only that
+    /// entry, never the preset, and an animation with nothing left in it
+    /// is no animation at all, so `Some` here always moves.
+    fn motion(self) -> Option<Motion> {
+        let len = |seconds: f64| {
+            Tick::from_display_seconds(seconds.clamp(0.05, 5.0))
+                .and_then(|tick| TickLen::try_from(tick.get()).ok())
+                .unwrap_or(TickLen::ONE)
+        };
+        let moving = |entry: PresetMove| {
+            CoreMove::parse(&entry.name).map(|kind| Move {
+                name: kind.name().to_owned(),
+                len: len(entry.seconds),
+            })
+        };
+        let motion = Motion {
+            enter: self.enter.and_then(&moving),
+            exit: self.exit.and_then(&moving),
+            repeat: self.cycle.and_then(|entry| {
+                CoreCycle::parse(&entry.name).map(|kind| Loop {
+                    name: kind.name().to_owned(),
+                    lap: len(entry.seconds),
+                    amount: entry.amount.clamp(0.0, 2.0),
+                })
+            }),
+        };
+        (motion != Motion::default()).then_some(motion)
     }
 }
 
@@ -329,6 +445,7 @@ fn parse(text: &str, folder: Option<&Path>) -> Option<(i64, TextPreset)> {
         .filter(|language| !language.is_empty())
         .unwrap_or_else(|| "Latin".to_owned());
     let style = file.style.over(&file.name);
+    let animation = file.animation.and_then(PresetAnimation::motion);
     let sample = file
         .sample
         .map(|sample| sample.trim().to_owned())
@@ -359,6 +476,8 @@ fn parse(text: &str, folder: Option<&Path>) -> Option<(i64, TextPreset)> {
             font,
             language,
             sample,
+            animation,
+            reveal: file.reveal,
         },
     ))
 }
@@ -454,8 +573,8 @@ mod tests {
 
     /// The caption styles ship: fourteen looks a caption lane can take —
     /// eight in the consumer-editor set and six in the word-highlight set
-    /// — each one a static style; the engine has no animation field for a
-    /// caption look to carry (see CAPCUT-REDESIGN-NOTES.md).
+    /// — each one carrying the animation its look moves with, or none
+    /// where the look is still by design (see CAPCUT-REDESIGN-NOTES.md).
     #[test]
     fn the_caption_styles_ship() {
         let presets = builtin();
@@ -617,5 +736,116 @@ mod tests {
             })
         );
         assert_eq!(style.case, TextCase::Upper);
+    }
+
+    fn secs(len: TickLen) -> f64 {
+        concat_doc::TickDur::from(len).display_seconds()
+    }
+
+    /// An `[animation]` table parses to the motion its captions take:
+    /// the move's name and how long it lasts, and the loop with its lap
+    /// and amount.
+    #[test]
+    fn an_animation_table_parses_to_its_moves() {
+        let (_, preset) = parse(
+            r##"
+            id = "t.animated"
+            name = "Animated"
+            [animation]
+            enter = { move = "pop", seconds = 0.25 }
+            exit = { move = "fade", seconds = 0.3 }
+            cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }
+            "##,
+            None,
+        )
+        .expect("parses");
+        let motion = preset.animation.expect("moves");
+        let enter = motion.enter.expect("an entrance");
+        assert_eq!(enter.name, "pop");
+        assert_eq!(secs(enter.len), 0.25);
+        let exit = motion.exit.expect("an exit");
+        assert_eq!(exit.name, "fade");
+        assert_eq!(secs(exit.len), 0.3);
+        let repeat = motion.repeat.expect("a loop");
+        assert_eq!(repeat.name, "pulse");
+        assert_eq!(secs(repeat.lap), 1.0);
+        assert_eq!(repeat.amount, 1.0);
+    }
+
+    /// A `reveal = true` key marks a preset's captions as word by word;
+    /// absent is all at once.
+    #[test]
+    fn a_reveal_key_marks_a_preset_word_by_word() {
+        let (_, revealing) = parse(
+            r##"
+            id = "t.revealing"
+            name = "Revealing"
+            reveal = true
+            "##,
+            None,
+        )
+        .expect("parses");
+        assert!(revealing.reveal);
+        let (_, plain) = parse(
+            r##"
+            id = "t.plain"
+            name = "Plain"
+            "##,
+            None,
+        )
+        .expect("parses");
+        assert!(!plain.reveal);
+    }
+
+    /// A move name the engine does not know drops only that entry: the
+    /// preset still parses, and the move it does know still lands.
+    #[test]
+    fn an_unknown_move_name_drops_only_that_entry() {
+        let (_, preset) = parse(
+            r##"
+            id = "t.unknown"
+            name = "Unknown"
+            [animation]
+            enter = { move = "wobble", seconds = 0.25 }
+            exit = { move = "fade", seconds = 0.3 }
+            "##,
+            None,
+        )
+        .expect("parses");
+        let motion = preset.animation.expect("the known exit still moves");
+        assert!(motion.enter.is_none(), "the unknown entrance is dropped");
+        assert_eq!(motion.exit.as_ref().map(|m| m.name.as_str()), Some("fade"));
+        // Nothing known at all is no animation, not an empty one.
+        let (_, still) = parse(
+            r##"
+            id = "t.still"
+            name = "Still"
+            [animation]
+            enter = { move = "wobble", seconds = 0.25 }
+            "##,
+            None,
+        )
+        .expect("parses");
+        assert!(still.animation.is_none(), "an empty motion is none");
+    }
+
+    /// A loop parses with its amount held to 0–2 and its lap held to
+    /// 0.05–5.0 seconds.
+    #[test]
+    fn a_cycle_parses_with_its_amount_clamped() {
+        let (_, preset) = parse(
+            r##"
+            id = "t.cycle"
+            name = "Cycle"
+            [animation]
+            cycle = { loop = "breathe", seconds = 99.0, amount = 5.0 }
+            "##,
+            None,
+        )
+        .expect("parses");
+        let repeat = preset.animation.expect("moves").repeat.expect("a loop");
+        assert_eq!(repeat.name, "breathe");
+        assert_eq!(secs(repeat.lap), 5.0);
+        assert_eq!(repeat.amount, 2.0);
     }
 }

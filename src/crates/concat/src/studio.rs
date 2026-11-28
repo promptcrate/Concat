@@ -1181,6 +1181,10 @@ pub struct Studio {
     /// Where the inspector should go, and a count that changes every time
     /// something is applied from the library; see `Editor.inspector-jump-token`.
     pub inspector_jump: (i32, &'static str, &'static str),
+    /// The sole selection the inspector last opened a caption's Animate
+    /// page for, so the same caption held while its Text tab is worked
+    /// on does not re-open it; see [`Studio::note_caption_selection`].
+    pub animate_jump_selection: Option<String>,
     /// Bumped when the library should show its Media page: a file the
     /// editor just made and put in the bin. See `Editor.media-jump-token`.
     pub media_jump: i32,
@@ -3012,6 +3016,7 @@ impl Studio {
             gesture: Gesture::None,
             stage_guides: Vec::new(),
             inspector_jump: (0, "", ""),
+            animate_jump_selection: None,
             media_jump: 0,
             captions_jump: 0,
             audition: None,
@@ -3630,8 +3635,8 @@ mod tests {
     #[test]
     fn home_folder_is_under_home_with_native_separators() {
         let home = std::env::home_dir().expect("a home directory");
-        let folder = std::path::PathBuf::from(home_folder("Desktop/Concat"));
-        assert_eq!(folder, home.join("Desktop").join("Concat"));
+        let folder = std::path::PathBuf::from(home_folder("Desktop/Cupcat"));
+        assert_eq!(folder, home.join("Desktop").join("Cupcat"));
         #[cfg(windows)]
         assert!(!folder.to_string_lossy().contains('/'));
     }

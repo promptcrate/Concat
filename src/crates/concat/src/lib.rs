@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
-//! Concat's editor window, in Slint.
+//! Cupcat's editor window, in Slint.
 //!
 //! This file is the wiring: it starts the engine's services, builds the
 //! window, and binds every callback the `.slint` tree exposes to the state
@@ -163,7 +163,7 @@ pub(crate) fn closing(how: &str) {
 pub fn report_startup_failure(error: &slint::PlatformError) {
     let error = error.to_string();
     // "could not start" right after the topic: the smoke scripts look for it.
-    log::error!("start: could not start the window: {error}; Concat says so in a dialog and quits");
+    log::error!("start: could not start the window: {error}; Cupcat says so in a dialog and quits");
     platform::report_startup_failure(&error);
 }
 
@@ -401,7 +401,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                     terminating.set(true);
                     if let Err(error) = studio.close_project() {
                         log::error!(
-                            "close: saving {} before quitting failed: {error}; Concat quits without it",
+                            "close: saving {} before quitting failed: {error}; Cupcat quits without it",
                             studio.project_name
                         );
                     }
@@ -885,6 +885,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                         (|| $body)();
                     }
                     let handled = began.elapsed();
+                    shell.studio.borrow_mut().note_caption_selection();
                     shell.studio.borrow_mut().refresh_art();
                     let refreshed = began.elapsed();
                     shell.studio.borrow().$publish(&app, &shell.models);
@@ -2485,9 +2486,6 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_model_remove(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelRemove(id.to_string())));
     }));
-    app.on_model_open_link(on_window!(|state, id: SharedString| {
-        state.handle(Msg::Settings(SettingsMsg::ModelOpenLink(id.to_string())));
-    }));
     app.on_model_choose_file(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelChooseFile(id.to_string())));
     }));
@@ -2797,6 +2795,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 // After any row, not the preview's alone: closing the
                 // project from full screen gives the screen back too.
                 sync_full_screen(&app, &mut shell.studio.borrow_mut());
+                shell.studio.borrow_mut().note_caption_selection();
                 shell.studio.borrow_mut().refresh_art();
                 shell.studio.borrow().publish(&app, &shell.models);
             });
@@ -3116,7 +3115,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // anything else can end the process, and the exit says it failed.
     if let Err(error) = &result {
         log::error!(
-            "close: the window could not run: {error}; Concat quits, and the next launch starts safe"
+            "close: the window could not run: {error}; Cupcat quits, and the next launch starts safe"
         );
         // The mark stays: the next launch starts safe.
         if let Some(watch) = &startup_mark {
@@ -3270,7 +3269,7 @@ fn stop_exports() {
     }
     if exporter.is_busy() {
         log::warn!(
-            "close: wanted the export stopped before quitting, but it ran on past {}; Concat quits anyway",
+            "close: wanted the export stopped before quitting, but it ran on past {}; Cupcat quits anyway",
             concat_log::span(EXPORT_PATIENCE)
         );
     }
@@ -3329,11 +3328,11 @@ fn safe_start() -> (Option<concat_host::jobs::Tripwire>, bool) {
             }
         }
         // The setting does not record who turned it off: the switch in
-        // Settings, `--software`, or Concat 0.2.8, which turned it off for
+        // Settings, `--software`, or Cupcat 0.2.8, which turned it off for
         // good after any start that failed. So the line says all three.
         Err(_) if preferences.software_gpu => {
             log::info!(
-                "start: {how} · the setting that draws on the GPU is off (turned off in Settings, by --software, or by Concat 0.2.8 after a start that failed)"
+                "start: {how} · the setting that draws on the GPU is off (turned off in Settings, by --software, or by Cupcat 0.2.8 after a start that failed)"
             );
         }
         // The launch that set it has said so in `settle_start` already.
@@ -3353,7 +3352,7 @@ fn safe_start() -> (Option<concat_host::jobs::Tripwire>, bool) {
     (Some(concat_host::jobs::Tripwire::arm(&mark)), safe)
 }
 
-/// `concat --software`: Settings > General's GPU switch turned off before
+/// `cupcat --software`: Settings > General's GPU switch turned off before
 /// the window opens, so this launch and every one after it draws in
 /// software - the way into a window that a driver draws as coloured
 /// squares, where the switch itself cannot be seen. The switch turns it
@@ -3384,7 +3383,7 @@ pub fn draw_in_software() {
 /// handlers under those threads, and they are not written for it - most
 /// likely Mesa's llvmpipe, tearing its LLVM down while its rasteriser
 /// threads are still drawing. On an arm64 machine with no GPU,
-/// v0.2.7-rc.2's `concat --smoke` logged "smoke: ok" and then died of a
+/// v0.2.7-rc.2's `cupcat --smoke` logged "smoke: ok" and then died of a
 /// segmentation fault on its way out; a person closing the window there
 /// would have had the same crash. Nothing those handlers do is anything
 /// a closing app needs: the log is flushed here, and the files a project
