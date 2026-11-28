@@ -1,0 +1,17 @@
+id = "concat.fade-in-up"
+name = "Fade In Up"
+language = "Latin"
+order = 282
+offsetY = 0.0
+
+[animation]
+enter = { move = "slide-up", seconds = 0.5 }
+
+[style]
+content = "Fade In Up"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
