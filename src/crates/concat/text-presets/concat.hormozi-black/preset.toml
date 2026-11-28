@@ -1,0 +1,19 @@
+id = "concat.hormozi-black"
+name = "Hormozi Black"
+language = "Latin"
+order = 133
+offsetY = 0.3
+
+[style]
+content = "Hormozi Black"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.08
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#111111"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
