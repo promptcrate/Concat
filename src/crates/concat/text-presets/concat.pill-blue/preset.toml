@@ -1,0 +1,18 @@
+id = "concat.pill-blue"
+name = "Pill Blue"
+language = "Latin"
+order = 91
+offsetY = 0.3
+
+[style]
+content = "Pill Blue"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.08
+color = "#ffffff"
+background = "#1f66d1"
+backgroundRadius = 0.05
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
