@@ -1,0 +1,18 @@
+id = "concat.social-media-pop"
+name = "Social Media Pop"
+language = "Latin"
+order = 411
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "pulse", seconds = 1.0, amount = 0.8 }
+
+[style]
+content = "NEW DROP!"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffe14a"
+strokeWidth = 0.01
+strokeColor = "#000000"
