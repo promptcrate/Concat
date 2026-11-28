@@ -1,0 +1,17 @@
+id = "concat.pop-green"
+name = "Pop Green"
+language = "Latin"
+order = 119
+offsetY = 0.3
+
+[style]
+content = "Pop Green"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.09
+color = "#111111"
+background = "#a6ff00"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
