@@ -3,7 +3,7 @@
 
 //! The whole contract as one JSON document: every request, what each
 //! method replies with, every event a job raises and every error, with
-//! one shared `$defs` of the types they carry. `concat --schema` prints
+//! one shared `$defs` of the types they carry. `cupcat --schema` prints
 //! it, every release carries it, and the developer docs are built from
 //! it, so the reference cannot drift from the build it describes.
 
@@ -44,7 +44,7 @@ pub fn contract_schema() -> Value {
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": ID,
-        "title": "Concat API",
+        "title": "Cupcat API",
         "apiVersion": API_VERSION,
         "concat": env!("CARGO_PKG_VERSION"),
         "request": request,

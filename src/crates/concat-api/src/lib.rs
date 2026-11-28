@@ -62,7 +62,7 @@ pub use message::{
     API_VERSION, ApiError, CaptionSegment, ClipBounds, Dirs, Done, EditorView, ErrorCode, Event,
     ExportSpec, Fill, JobState, JobStatus, ModelInfo, ModelsInfo, PackageInfo, ParamInfo,
     PeaksInfo, Picture, Reply, Request, Response, SettingsView, ShapeCard, Started, VersionInfo,
-    VoiceItem, Written,
+    VoiceItem, WordTiming, Written,
 };
 
 /// The export sheet's middle quality, and what an export gets when the
@@ -130,7 +130,7 @@ pub enum Refusal {
     /// The other side of this process has it: the window, or the API it
     /// serves.
     Here(Holder),
-    /// Another process has it - a second window, `concat --mcp`, the CLI -
+    /// Another process has it - a second window, `cupcat --mcp`, the CLI -
     /// as its lock file says.
     Elsewhere(lock::Owner),
 }
@@ -141,9 +141,9 @@ impl std::fmt::Display for Refusal {
             Refusal::Here(holder) => write!(f, "open in {holder}"),
             Refusal::Elsewhere(owner) => {
                 let what = if owner.role == "window" {
-                    "a Concat window"
+                    "a Cupcat window"
                 } else {
-                    "another Concat process"
+                    "another Cupcat process"
                 };
                 match owner.pid {
                     Some(pid) => write!(f, "open in {what} (process {pid})"),
@@ -169,7 +169,7 @@ struct Claim {
 /// to clone; every clone is the same register.
 ///
 /// Each claimed folder is also locked against every other process
-/// ([`lock::ProjectLock`]): a second window, `concat --mcp` working on its
+/// ([`lock::ProjectLock`]): a second window, `cupcat --mcp` working on its
 /// own, the CLI. The lock goes with the claim, and with the process if it
 /// dies, so a crash leaves a folder the next opener takes over.
 #[derive(Clone, Default)]
@@ -709,7 +709,7 @@ impl Api {
             // go through that window instead of around it.
             let how = match &refusal {
                 Refusal::Elsewhere(owner) if owner.role == "window" => {
-                    ". To work on it from an agent, turn on Settings > Automation in that window and run the agent with `concat --mcp window`; the project on screen stays the window's until live mode lands"
+                    ". To work on it from an agent, turn on Settings > Automation in that window and run the agent with `cupcat --mcp window`; the project on screen stays the window's until live mode lands"
                 }
                 Refusal::Elsewhere(_) => ". Close it there first",
                 Refusal::Here(_) => "",
@@ -1235,6 +1235,15 @@ impl Api {
                             start: segment.start,
                             end: segment.end,
                             text: segment.text,
+                            words: segment
+                                .words
+                                .into_iter()
+                                .map(|word| WordTiming {
+                                    text: word.text,
+                                    start: word.start,
+                                    end: word.end,
+                                })
+                                .collect(),
                         })
                         .collect(),
                 },
@@ -1291,11 +1300,24 @@ impl Api {
                 start: segment.start,
                 end: segment.end,
                 text: segment.text.clone(),
+                words: segment
+                    .words
+                    .iter()
+                    .map(|word| concat_host::captions::WordTiming {
+                        text: word.text.clone(),
+                        start: word.start,
+                        end: word.end,
+                    })
+                    .collect(),
             })
             .collect();
-        let Some(command) =
-            place_captions(heard_cues(&heard, start, speed), (offset, font_size), None)
-        else {
+        let Some(command) = place_captions(
+            heard_cues(&heard, start, speed),
+            (offset, font_size),
+            None,
+            concat_doc::model::Motion::default(),
+            false,
+        ) else {
             return Err(ApiError::invalid("there are no words to place"));
         };
         self.apply_doc(path, command)
@@ -2487,6 +2509,7 @@ mod tests {
                     style: None,
                     duration: None,
                     offset_y: None,
+                    motion: None,
                 }),
             }
         );
@@ -2702,6 +2725,7 @@ mod tests {
                 start: 0.0,
                 end: 1.0,
                 text: "hi".to_owned(),
+                words: Vec::new(),
             }],
             placement: None,
             size: None,
@@ -2854,6 +2878,7 @@ mod tests {
                 style: None,
                 duration: Some(3.0),
                 offset_y: None,
+                motion: None,
             }),
         }));
         let undone = view(ok(api.dispatch(Request::EditUndo { path: path.clone() })));
@@ -3153,7 +3178,7 @@ mod tests {
     }
 
     /// Two registers are two processes as far as the lock goes: an API
-    /// that does not share the window's register - `concat --mcp` on its
+    /// that does not share the window's register - `cupcat --mcp` on its
     /// own - is kept off a folder the window has, and told the way in.
     #[test]
     fn a_project_another_process_holds_is_refused_with_the_way_in() {
@@ -3168,12 +3193,12 @@ mod tests {
         let refused = err(api.dispatch(Request::ProjectOpen { path: path.clone() }));
         assert_eq!(refused.code, ErrorCode::Refused);
         assert!(
-            refused.message.contains("a Concat window (process"),
+            refused.message.contains("a Cupcat window (process"),
             "{}",
             refused.message
         );
         assert!(
-            refused.message.contains("concat --mcp window"),
+            refused.message.contains("cupcat --mcp window"),
             "{}",
             refused.message
         );
@@ -3182,7 +3207,7 @@ mod tests {
 
         let refused = err(other.dispatch(Request::ProjectOpen { path: path.clone() }));
         assert!(
-            refused.message.contains("another Concat process"),
+            refused.message.contains("another Cupcat process"),
             "{}",
             refused.message
         );

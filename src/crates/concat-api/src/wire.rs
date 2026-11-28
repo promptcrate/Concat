@@ -1367,6 +1367,12 @@ pub struct CaptionLook {
     pub style: TextStyle,
     /// How far from the centre, a share of the height, down positive.
     pub offset_y: f64,
+    /// How the captions move; absent is still.
+    #[serde(default)]
+    pub motion: Option<ClipMotion>,
+    /// Whether the captions reveal word by word; absent is all at once.
+    #[serde(default)]
+    pub reveal: bool,
 }
 
 /// One caption to place.
@@ -1380,6 +1386,11 @@ pub struct CaptionCue {
     pub duration: f64,
     /// What it says.
     pub text: String,
+    /// One timed word per word of `text`, in seconds from `start`;
+    /// absent on cues from before word timings, and empty where the
+    /// cue was typed or imported without them.
+    #[serde(default)]
+    pub words: Vec<crate::message::WordTiming>,
 }
 
 /// The two ways a cutout decides what stays.
@@ -1677,6 +1688,9 @@ pub enum Command {
         offset_y: Option<f64>,
         #[serde(default)]
         style: Option<TextStyle>,
+        /// How it moves; absent is still.
+        #[serde(default)]
+        motion: Option<ClipMotion>,
     },
     AddShapeClip {
         start: f64,
@@ -2236,6 +2250,11 @@ fn caption_look(look: &CaptionLook) -> Result<m::CaptionLook, String> {
     Ok(m::CaptionLook {
         title,
         offset_y: finite(look.offset_y, "offsetY")?,
+        motion: match &look.motion {
+            Some(held) => motion(held)?,
+            None => m::Motion::default(),
+        },
+        reveal: look.reveal,
     })
 }
 
@@ -2468,6 +2487,7 @@ pub fn to_doc(model: &Model, command: &Command) -> Result<doc::Command, String> 
             above,
             offset_y,
             style,
+            motion: clip_motion,
         } => D::AddTextClip {
             start: floored(start, "start")?,
             len: optional_length(*duration, "duration")?,
@@ -2475,6 +2495,7 @@ pub fn to_doc(model: &Model, command: &Command) -> Result<doc::Command, String> 
             above: *above,
             offset_y: offset_y.map(|y| finite(y, "offsetY")).transpose()?,
             title: style.as_ref().map(TextStyle::doc).transpose()?,
+            motion: clip_motion.as_ref().map(|held| motion(held)).transpose()?,
         },
         W::AddShapeClip {
             start,
@@ -2503,6 +2524,15 @@ pub fn to_doc(model: &Model, command: &Command) -> Result<doc::Command, String> 
                         start: floored(cue.start, "a cue's start")?,
                         len: length(cue.duration, "a cue's duration")?,
                         words: cue.text.clone(),
+                        word_timings: cue
+                            .words
+                            .iter()
+                            .map(|word| doc::WordTiming {
+                                text: word.text.clone(),
+                                start: word.start,
+                                end: word.end,
+                            })
+                            .collect(),
                     })
                 })
                 .collect::<Result<_, String>>()?,

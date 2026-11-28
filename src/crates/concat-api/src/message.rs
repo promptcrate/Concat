@@ -789,6 +789,25 @@ pub struct CaptionSegment {
     pub end: f64,
     /// What was said.
     pub text: String,
+    /// One timed word per word of `text`, in seconds from `start`;
+    /// absent on segments from before word timings, and empty where
+    /// the stretch was heard without usable per-word times.
+    #[serde(default)]
+    pub words: Vec<WordTiming>,
+}
+
+/// One word heard, timed: when it was said, in seconds from its
+/// segment's start.
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WordTiming {
+    /// What was said.
+    pub text: String,
+    /// Seconds from the segment's start.
+    pub start: f64,
+    /// Seconds from the segment's start.
+    pub end: f64,
 }
 
 /// Where a job is in its life.
