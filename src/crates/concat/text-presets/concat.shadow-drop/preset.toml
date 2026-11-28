@@ -1,0 +1,18 @@
+id = "concat.shadow-drop"
+name = "Drop Shadow"
+language = "Latin"
+order = 364
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "DROP SHADOW"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+shadow = true
