@@ -1,0 +1,37 @@
+id = "concat.rose-gold-metallic"
+name = "Rose Gold Metallic"
+language = "Latin"
+order = 333
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
+
+[style]
+content = "ROSE GOLD"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.11
+color = "#e8b4a0"
+strokeWidth = 0.006
+strokeColor = "#4a1f1f"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#f7d9c9"
+
+[[style.runs]]
+start = 3
+end = 5
+color = "#e8a58c"
+
+[[style.runs]]
+start = 5
+end = 7
+color = "#b76e79"
+
+[[style.runs]]
+start = 7
+end = 9
+color = "#f2c4b3"
