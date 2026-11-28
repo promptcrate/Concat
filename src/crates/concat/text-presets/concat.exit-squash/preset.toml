@@ -1,0 +1,18 @@
+id = "concat.exit-squash"
+name = "Squash Out"
+language = "Latin"
+order = 445
+offsetY = 0.3
+
+[animation]
+exit = { move = "squash", seconds = 0.3 }
+
+[style]
+content = "Squash Out"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
