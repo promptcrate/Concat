@@ -1,0 +1,19 @@
+id = "concat.slide-up-in-out"
+name = "Slide Up In Out"
+language = "Latin"
+order = 454
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+exit = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "Slide Up In Out"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
