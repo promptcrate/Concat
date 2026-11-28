@@ -1,0 +1,18 @@
+id = "concat.counter-number-pop"
+name = "Counter Number Pop"
+language = "Latin"
+order = 418
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+cycle = { loop = "pulse", seconds = 0.8, amount = 0.9 }
+
+[style]
+content = "100K"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.16
+color = "#ffe14a"
+strokeWidth = 0.01
+strokeColor = "#000000"
