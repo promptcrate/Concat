@@ -1,0 +1,18 @@
+id = "concat.word-by-word-anton"
+name = "Word by Word Anton"
+language = "Latin"
+order = 84
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "NEVER GIVE UP"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#35e0ff"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
