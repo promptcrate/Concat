@@ -1,0 +1,17 @@
+id = "concat.bounce-pink"
+name = "Bounce Pink"
+language = "Latin"
+order = 169
+offsetY = 0.3
+
+[style]
+content = "Bounce Pink"
+fontFamily = "Londrina Solid"
+fontWeight = 900
+fontSize = 0.11
+color = "#ff5c8a"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
