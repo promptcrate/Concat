@@ -1,0 +1,18 @@
+id = "concat.exit-slide-right"
+name = "Slide Out Right"
+language = "Latin"
+order = 436
+offsetY = 0.3
+
+[animation]
+exit = { move = "slide-right", seconds = 0.3 }
+
+[style]
+content = "Slide Out Right"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false
