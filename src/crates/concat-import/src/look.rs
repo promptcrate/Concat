@@ -4,8 +4,8 @@
 //! Titles, shapes and a caption lane's look.
 
 use concat_doc::model::{
-    CaptionLook, Color, Gradient, LineHead, ShapeKind, ShapeShadow, ShapeStyle, StrokeAlign,
-    StrokeDash, TextAlign, TextCase, TextRun, Title,
+    CaptionLook, Color, Gradient, LineHead, Motion, ShapeKind, ShapeShadow, ShapeStyle,
+    StrokeAlign, StrokeDash, TextAlign, TextCase, TextRun, Title,
 };
 use serde_json::Value;
 
@@ -220,7 +220,13 @@ pub(crate) fn caption_look(
     title.content.clear();
     title.runs.clear();
     kept.rest("captions", &f);
-    CaptionLook { title, offset_y }
+    CaptionLook {
+        title,
+        offset_y,
+        motion: Motion::default(),
+        // The format this reads has no word-by-word reveal to carry.
+        reveal: false,
+    }
 }
 
 fn line_head(build: &mut Build, value: Option<&str>) -> Option<LineHead> {
