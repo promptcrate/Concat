@@ -1,0 +1,19 @@
+id = "concat.lyric-quote-fade"
+name = "Lyric Quote Fade"
+language = "Latin"
+order = 417
+offsetY = 0
+
+[animation]
+enter = { move = "fade", seconds = 0.6 }
+cycle = { loop = "breathe", seconds = 2.5, amount = 0.5 }
+
+[style]
+content = "and the night sang"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.09
+color = "#f5f5f5"
+strokeWidth = 0.004
+strokeColor = "#000000"
+italic = true
