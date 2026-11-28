@@ -1,0 +1,40 @@
+id = "concat.gold-foil-look"
+name = "Gold Foil Look"
+language = "Latin"
+order = 395
+offsetY = 0.3
+
+# foil is a colour ramp; no foil texture exists
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "GOLD FOIL"
+fontFamily = "Abril Fatface"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffd700"
+strokeWidth = 0.006
+strokeColor = "#3a2c05"
+background = "#141005"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#fff8c9"
+
+[[style.runs]]
+start = 3
+end = 5
+color = "#ffd700"
+
+[[style.runs]]
+start = 5
+end = 7
+color = "#d4af37"
+
+[[style.runs]]
+start = 7
+end = 9
+color = "#ffec8b"
