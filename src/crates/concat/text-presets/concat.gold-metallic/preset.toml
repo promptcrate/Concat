@@ -1,0 +1,38 @@
+id = "concat.gold-metallic"
+name = "Gold Metallic"
+language = "Latin"
+order = 332
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 1.8, amount = 0.5 }
+
+[style]
+content = "GOLD"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffd700"
+strokeWidth = 0.006
+strokeColor = "#4a3200"
+
+[[style.runs]]
+start = 0
+end = 1
+color = "#fff2a8"
+
+[[style.runs]]
+start = 1
+end = 2
+color = "#ffd700"
+
+[[style.runs]]
+start = 2
+end = 3
+color = "#b8860b"
+
+[[style.runs]]
+start = 3
+end = 4
+color = "#ffec8b"
