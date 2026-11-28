@@ -1,0 +1,18 @@
+id = "concat.slide-out-left"
+name = "Slide Out Left"
+language = "Latin"
+order = 307
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "Slide Out Left"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
