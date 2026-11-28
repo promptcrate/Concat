@@ -1,0 +1,26 @@
+id = "concat.emphasis-white-dark"
+name = "Emphasis White Dark"
+language = "Latin"
+order = 179
+offsetY = 0.3
+
+[style]
+content = "Big Emphasis"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.085
+color = "#9a9a9a"
+strokeWidth = 0.006
+strokeColor = "#000000"
+background = "#111111"
+shadow = false
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffffff"
+fontWeight = 900
+fontScale = 1.7
+
+[animation]
+enter = { move = "pop", seconds = 0.2 }
