@@ -1,0 +1,17 @@
+id = "concat.box-yellow"
+name = "Box Yellow"
+language = "Latin"
+order = 77
+offsetY = 0.3
+
+[style]
+content = "BOX YELLOW"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#111111"
+background = "#ffd400"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
