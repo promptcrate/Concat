@@ -1,0 +1,17 @@
+id = "concat.bold-pop-yellow"
+name = "Bold Pop Yellow"
+language = "Latin"
+order = 128
+offsetY = 0.3
+
+[style]
+content = "BOLD YELLOW"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffe14a"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
