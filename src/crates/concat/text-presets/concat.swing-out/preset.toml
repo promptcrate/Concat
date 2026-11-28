@@ -1,0 +1,18 @@
+id = "concat.swing-out"
+name = "Swing Out"
+language = "Latin"
+order = 314
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "swing", seconds = 0.4 }
+
+[style]
+content = "Swing Out"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
