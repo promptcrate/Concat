@@ -1,0 +1,18 @@
+id = "concat.bubble-badge-teal"
+name = "Bubble Badge Teal"
+language = "Latin"
+order = 223
+offsetY = 0.3
+
+[style]
+content = "Bubble Teal"
+fontFamily = "Londrina Solid"
+fontWeight = 900
+fontSize = 0.1
+color = "#111111"
+shadow = false
+background = "#7fffd4"
+backgroundRadius = 0.05
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
