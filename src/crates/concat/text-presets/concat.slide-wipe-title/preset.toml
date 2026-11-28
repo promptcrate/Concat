@@ -1,0 +1,28 @@
+id = "concat.slide-wipe-title"
+name = "Slide Wipe Title"
+language = "Latin"
+order = 426
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-right", seconds = 0.35 }
+exit = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "SWIPE RIGHT"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#ffffff"
+
+[[style.runs]]
+start = 6
+end = 11
+color = "#ffe14a"
