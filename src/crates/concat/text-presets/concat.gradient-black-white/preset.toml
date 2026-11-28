@@ -1,0 +1,37 @@
+id = "concat.gradient-black-white"
+name = "Gradient Black White"
+language = "Latin"
+order = 351
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-down", seconds = 0.3 }
+
+[style]
+content = "MONO FADE"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffffff"
+
+[[style.runs]]
+start = 3
+end = 5
+color = "#d4d4d4"
+
+[[style.runs]]
+start = 5
+end = 7
+color = "#8a8a8a"
+
+[[style.runs]]
+start = 7
+end = 9
+color = "#3a3a3a"
