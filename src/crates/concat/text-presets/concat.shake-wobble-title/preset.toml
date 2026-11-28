@@ -1,0 +1,18 @@
+id = "concat.shake-wobble-title"
+name = "Shake Wobble Title"
+language = "Latin"
+order = 429
+offsetY = 0.3
+
+[animation]
+enter = { move = "squash", seconds = 0.3 }
+cycle = { loop = "wiggle", seconds = 0.9, amount = 1.0 }
+
+[style]
+content = "WOBBLY"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffe14a"
+strokeWidth = 0.01
+strokeColor = "#000000"
