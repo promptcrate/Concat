@@ -1,0 +1,16 @@
+id = "concat.minimal-bold-small"
+name = "Minimal Bold Small"
+language = "Latin"
+order = 272
+offsetY = 0.0
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Minimal Bold"
+fontFamily = "Montserrat"
+fontWeight = 700
+fontSize = 0.055
+color = "#ffffff"
+shadow = false
