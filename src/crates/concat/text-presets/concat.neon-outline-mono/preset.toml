@@ -1,0 +1,20 @@
+id = "concat.neon-outline-mono"
+name = "Neon Outline Mono"
+language = "Latin"
+order = 116
+offsetY = 0.3
+
+[style]
+content = "Neon Outline Mono"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.07
+color = "#a6ff00"
+strokeWidth = 0.006
+strokeColor = "#1a3300"
+background = "#0d1117e6"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
