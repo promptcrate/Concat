@@ -1,0 +1,17 @@
+id = "concat.box-red"
+name = "Box Red"
+language = "Latin"
+order = 75
+offsetY = 0.3
+
+[style]
+content = "Box Red"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+background = "#e63b12"
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
