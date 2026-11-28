@@ -1,0 +1,17 @@
+id = "concat.comic-outline"
+name = "Comic Outline"
+language = "Latin"
+order = 155
+offsetY = 0.3
+
+[style]
+content = "Comic Outline"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.14
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
