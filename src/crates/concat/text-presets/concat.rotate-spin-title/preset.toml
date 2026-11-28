@@ -1,0 +1,18 @@
+id = "concat.rotate-spin-title"
+name = "Rotate Spin Title"
+language = "Latin"
+order = 428
+offsetY = 0.3
+
+[animation]
+enter = { move = "spin", seconds = 0.5 }
+cycle = { loop = "spin", seconds = 2.0, amount = 0.6 }
+
+[style]
+content = "SPIN IT"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#c084fc"
+strokeWidth = 0.008
+strokeColor = "#1e1033"
