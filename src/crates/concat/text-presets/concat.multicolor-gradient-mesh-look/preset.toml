@@ -1,0 +1,40 @@
+id = "concat.multicolor-gradient-mesh-look"
+name = "Gradient Mesh Look"
+language = "Latin"
+order = 406
+offsetY = 0.3
+
+# mesh is a colour ramp; no true gradient-mesh fill exists
+
+[animation]
+enter = { move = "slide-right", seconds = 0.35 }
+
+[style]
+content = "GRADIENT MESH"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.13
+color = "#f472b6"
+strokeWidth = 0.006
+strokeColor = "#1e1b4b"
+background = "#0b0620"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#f472b6"
+
+[[style.runs]]
+start = 4
+end = 7
+color = "#a78bfa"
+
+[[style.runs]]
+start = 7
+end = 10
+color = "#60a5fa"
+
+[[style.runs]]
+start = 10
+end = 13
+color = "#34d399"
