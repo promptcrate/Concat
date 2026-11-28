@@ -1,0 +1,18 @@
+id = "concat.highlight-plate-black"
+name = "Highlight Plate Black"
+language = "Latin"
+order = 131
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "Highlight Plate Black"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.085
+color = "#ffe14a"
+background = "#111111"
+shadow = false
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
