@@ -1,0 +1,24 @@
+id = "concat.karaoke-highlight-cyan"
+name = "Karaoke Highlight Cyan"
+language = "Latin"
+order = 136
+reveal = true
+offsetY = 0.35
+
+[style]
+content = "Karaoke Highlight"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.075
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#35e0ff"
+fontWeight = 900
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
