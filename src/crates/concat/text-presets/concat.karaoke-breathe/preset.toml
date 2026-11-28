@@ -1,0 +1,26 @@
+id = "concat.karaoke-breathe"
+name = "Karaoke Breathe"
+language = "Latin"
+order = 483
+reveal = true
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 1.0 }
+
+[style]
+content = "Karaoke Breathe"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#000000"
+shadow = true
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffe14a"
+fontWeight = 900
