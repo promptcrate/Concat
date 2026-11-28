@@ -11,3 +11,6 @@ fontSize = 0.07
 color = "#111111"
 background = "#ffe14a"
 shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
