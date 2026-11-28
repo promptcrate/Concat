@@ -1,0 +1,19 @@
+id = "concat.pop-art-dots"
+name = "Pop Art Dots"
+language = "Latin"
+order = 231
+offsetY = 0.3
+
+[style]
+content = "POP ART"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.11
+color = "#ff2fd6"
+strokeWidth = 0.012
+strokeColor = "#000000"
+shadow = false
+background = "#00f0ff"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
