@@ -1,0 +1,32 @@
+id = "concat.lava-gradient-ember"
+name = "Lava Gradient Ember"
+language = "Latin"
+order = 182
+offsetY = 0.3
+
+[style]
+content = "LAVA EMBER"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff2d00"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#ff2d00"
+
+[[style.runs]]
+start = 5
+end = 8
+color = "#ff7a00"
+
+[[style.runs]]
+start = 8
+end = 10
+color = "#ffd400"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
