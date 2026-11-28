@@ -1,0 +1,18 @@
+id = "concat.red-crimson"
+name = "Crimson Red"
+language = "Latin"
+order = 389
+offsetY = 0.3
+
+[animation]
+enter = { move = "drop", seconds = 0.3 }
+
+[style]
+content = "CRIMSON"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#dc2626"
+strokeWidth = 0.008
+strokeColor = "#450a0a"
+background = "#0f0505"
