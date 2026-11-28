@@ -1,0 +1,19 @@
+id = "concat.spotlight-stage"
+name = "Spotlight Stage"
+language = "Latin"
+order = 218
+offsetY = 0.3
+
+[style]
+content = "SPOTLIGHT"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.1
+color = "#111111"
+strokeWidth = 0.004
+strokeColor = "#000000"
+shadow = false
+background = "#ffffff"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
