@@ -1,0 +1,17 @@
+id = "concat.classic-white-serif"
+name = "Classic White Serif"
+language = "Latin"
+order = 194
+offsetY = 0.3
+
+[style]
+content = "Classic White"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
