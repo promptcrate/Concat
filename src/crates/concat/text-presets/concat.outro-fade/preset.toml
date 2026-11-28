@@ -1,0 +1,18 @@
+id = "concat.outro-fade"
+name = "Outro Fade"
+language = "Latin"
+order = 420
+offsetY = 0
+
+[animation]
+enter = { move = "fade", seconds = 0.6 }
+exit = { move = "slide-down", seconds = 0.4 }
+
+[style]
+content = "THANKS FOR WATCHING"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.08
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
