@@ -1,0 +1,18 @@
+id = "concat.one-word-montserrat"
+name = "One Word Montserrat"
+language = "Latin"
+order = 80
+reveal = true
+offsetY = 0.0
+
+[style]
+content = "BOOM"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.2
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
