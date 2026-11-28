@@ -1,0 +1,18 @@
+id = "concat.slide-out-right"
+name = "Slide Out Right"
+language = "Latin"
+order = 308
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "slide-right", seconds = 0.3 }
+
+[style]
+content = "Slide Out Right"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.008
+strokeColor = "#000000"
