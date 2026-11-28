@@ -1,0 +1,17 @@
+id = "concat.fade-in-left"
+name = "Fade In Left"
+language = "Latin"
+order = 284
+offsetY = 0.0
+
+[animation]
+enter = { move = "slide-left", seconds = 0.5 }
+
+[style]
+content = "Fade In Left"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
