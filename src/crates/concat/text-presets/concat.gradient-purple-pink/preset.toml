@@ -1,0 +1,29 @@
+id = "concat.gradient-purple-pink"
+name = "Gradient Purple Pink"
+language = "Latin"
+order = 246
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "PURPLE PINK"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#7b2ff7"
+strokeWidth = 0.008
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#a855f7"
+fontWeight = 400
+
+[[style.runs]]
+start = 7
+end = 11
+color = "#ff5c8a"
+fontWeight = 400
