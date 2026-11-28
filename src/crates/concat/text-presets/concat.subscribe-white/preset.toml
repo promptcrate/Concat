@@ -1,0 +1,18 @@
+id = "concat.subscribe-white"
+name = "Subscribe White"
+language = "Latin"
+order = 269
+offsetY = 0.35
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "SUBSCRIBE"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.1
+color = "#ff0000"
+background = "#ffffff"
+backgroundRadius = 0.05
+shadow = false
