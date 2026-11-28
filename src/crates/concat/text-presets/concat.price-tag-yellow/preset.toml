@@ -1,0 +1,18 @@
+id = "concat.price-tag-yellow"
+name = "Price Tag Yellow"
+language = "Latin"
+order = 267
+offsetY = 0.35
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "SALE 50% OFF"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.1
+color = "#111111"
+background = "#ffd400"
+backgroundRadius = 0.02
+shadow = false
