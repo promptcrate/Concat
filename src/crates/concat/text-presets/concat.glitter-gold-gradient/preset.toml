@@ -1,0 +1,41 @@
+id = "concat.glitter-gold-gradient"
+name = "Glitter Gold Gradient"
+language = "Latin"
+order = 363
+offsetY = 0.3
+
+# colour look only: renderer has no glitter texture fill
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "pulse", seconds = 1.2, amount = 0.7 }
+
+[style]
+content = "GLITTER GOLD"
+fontFamily = "Abril Fatface"
+fontWeight = 400
+fontSize = 0.12
+color = "#ffd700"
+strokeWidth = 0.006
+strokeColor = "#3a2c05"
+background = "#1a1405"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#fff8c9"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#ffd700"
+
+[[style.runs]]
+start = 6
+end = 9
+color = "#ffec8b"
+
+[[style.runs]]
+start = 9
+end = 12
+color = "#d4af37"
