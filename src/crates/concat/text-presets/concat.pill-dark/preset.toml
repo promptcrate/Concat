@@ -1,0 +1,18 @@
+id = "concat.pill-dark"
+name = "Pill Dark"
+language = "Latin"
+order = 92
+offsetY = 0.3
+
+[style]
+content = "Pill Dark"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.08
+color = "#ffffff"
+background = "#1a1a1a"
+backgroundRadius = 0.05
+shadow = false
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
