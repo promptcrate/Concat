@@ -1,0 +1,18 @@
+id = "concat.wobble-sway-title"
+name = "Wobble Sway Title"
+language = "Latin"
+order = 430
+offsetY = 0.3
+
+[animation]
+enter = { move = "swing", seconds = 0.4 }
+cycle = { loop = "sway", seconds = 1.4, amount = 1.0 }
+
+[style]
+content = "SWAY"
+fontFamily = "Londrina Solid"
+fontWeight = 400
+fontSize = 0.12
+color = "#2dd4bf"
+strokeWidth = 0.006
+strokeColor = "#042f2e"
