@@ -1,0 +1,45 @@
+id = "concat.multicolor-tie-dye-look"
+name = "Tie-Dye Look"
+language = "Latin"
+order = 403
+offsetY = 0.3
+
+# tie-dye is a colour ramp; no tie-dye texture exists
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "sway", seconds = 1.5, amount = 0.7 }
+
+[style]
+content = "TIE-DYE"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.13
+color = "#ff5c8a"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#ff5c8a"
+
+[[style.runs]]
+start = 2
+end = 4
+color = "#ffb84d"
+
+[[style.runs]]
+start = 4
+end = 5
+color = "#4ade80"
+
+[[style.runs]]
+start = 5
+end = 6
+color = "#4aa8ff"
+
+[[style.runs]]
+start = 6
+end = 7
+color = "#c084fc"
