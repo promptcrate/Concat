@@ -1,0 +1,19 @@
+id = "concat.box-frame-gold"
+name = "Box Frame Gold"
+language = "Latin"
+order = 256
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Box Frame Gold"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#f2c46d"
+background = "#111111"
+shadow = false
