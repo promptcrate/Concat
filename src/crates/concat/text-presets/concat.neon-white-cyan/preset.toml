@@ -1,0 +1,19 @@
+id = "concat.neon-white-cyan"
+name = "Neon White Cyan"
+language = "Latin"
+order = 180
+offsetY = 0.3
+
+[style]
+content = "NEON WHITE CYAN"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#00b8d4"
+shadow = true
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
+cycle = { loop = "breathe", seconds = 2.0, amount = 0.6 }
