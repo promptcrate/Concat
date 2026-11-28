@@ -1,0 +1,23 @@
+id = "concat.bold-impact-blue"
+name = "Bold Impact Blue"
+language = "Latin"
+order = 235
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "BOLD IMPACT"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 5
+end = 11
+color = "#3d7bff"
+fontWeight = 400
