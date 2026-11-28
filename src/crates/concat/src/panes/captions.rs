@@ -20,8 +20,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use concat_core::Halt;
-use concat_doc::commands::{Command, Cue};
-use concat_doc::model::{LaneId, Title};
+use concat_doc::commands::{Command, Cue, WordTiming};
+use concat_doc::model::{LaneId, Model, Motion, Title};
 use concat_host::captions::{CAPTION_OFFSETS, CAPTION_SIZES, place_captions};
 
 use crate::doc_view::{self, Kind};
@@ -145,6 +145,42 @@ pub struct CaptionsPane {
     pub style_query: String,
 }
 
+/// The lanes keeping a caption look, bottom first.
+pub(crate) fn caption_lanes(doc: &Model) -> Vec<LaneId> {
+    doc_view::lanes(doc)
+        .into_iter()
+        .filter(|lane| doc_view::lane(doc, *lane).is_some_and(|lane| lane.captions.is_some()))
+        .collect()
+}
+
+/// Whether `id` names a caption: a title on a lane that keeps a caption look.
+pub(crate) fn is_caption(doc: &Model, id: &str) -> bool {
+    let Some(clip) = doc_view::item_by(doc, id) else {
+        return false;
+    };
+    doc_view::kind(doc, clip) == Kind::Text
+        && doc_view::lane(doc, clip.lane).is_some_and(|lane| lane.captions.is_some())
+}
+
+/// The first caption on `lane`, in time order, as the panels hold its id.
+pub(crate) fn first_caption_on(doc: &Model, lane: LaneId) -> Option<String> {
+    doc_view::on_lane(doc, lane)
+        .find(|(_, clip)| doc_view::kind(doc, clip) == Kind::Text)
+        .map(|(id, _)| id.to_string())
+}
+
+/// The inspector jump a new sole selection asks for: Text › Animate when
+/// the selection is a caption the inspector has not already opened on,
+/// and nothing when it is not a caption or is the one already opened on.
+pub(crate) fn caption_jump(
+    doc: &Model,
+    sole: Option<&str>,
+    last: Option<&str>,
+) -> Option<(&'static str, &'static str)> {
+    let id = sole?;
+    (is_caption(doc, id) && last != Some(id)).then_some(("Text", "Animate"))
+}
+
 impl CaptionsPane {
     /// Applies one message. The studio is the rest of the window; while
     /// this runs the studio's copy of the pane is a blank it must not read.
@@ -243,7 +279,7 @@ impl CaptionsPane {
                             return;
                         };
                         let look = subject.look;
-                        let (base, font) = caption_base(studio);
+                        let (base, font, motion, reveal) = caption_base(studio);
                         let cues: Vec<Cue> = segments
                             .into_iter()
                             .filter(|segment| !segment.text.trim().is_empty())
@@ -255,12 +291,22 @@ impl CaptionsPane {
                                     ((segment.end - segment.start) / subject.speed).max(0.2),
                                 ),
                                 words: segment.text.trim().to_owned(),
+                                word_timings: segment
+                                    .words
+                                    .into_iter()
+                                    .map(|word| WordTiming {
+                                        text: word.text,
+                                        start: word.start / subject.speed,
+                                        end: word.end / subject.speed,
+                                    })
+                                    .collect(),
                             })
                             .collect();
                         let count = cues.len();
-                        let commands: Vec<Command> = place_captions(cues, look, base.as_ref())
-                            .into_iter()
-                            .collect();
+                        let commands: Vec<Command> =
+                            place_captions(cues, look, base.as_ref(), motion, reveal)
+                                .into_iter()
+                                .collect();
                         self.open = false;
                         if count == 0 {
                             log::info!("captions: placed none · nothing was said in the clip");
@@ -270,10 +316,7 @@ impl CaptionsPane {
                                 "captions: placed {count} captions from {:.2} s",
                                 subject.start
                             );
-                            let _told = crate::studio::Asked::told();
-                            studio.apply(Command::Batch {
-                                commands: font.into_iter().chain(commands).collect(),
-                            });
+                            place_and_reveal(studio, font, commands);
                             studio.notify(&tf("captions.addedCaptions", &[&count]), false);
                         }
                     }
@@ -325,12 +368,12 @@ impl CaptionsPane {
             }
         };
         let look = self.look();
-        let (base, font) = caption_base(studio);
+        let (base, font, motion, reveal) = caption_base(studio);
         let count = cues
             .iter()
             .filter(|cue| !cue.text.trim().is_empty())
             .count();
-        let commands = srt_commands(cues, look, base.as_ref());
+        let commands = srt_commands(cues, look, base.as_ref(), motion, reveal);
         if commands.is_empty() {
             self.message = t("captions.noSubtitlesInFile");
             return;
@@ -340,10 +383,7 @@ impl CaptionsPane {
             "captions: placed {count} captions from the subtitles in {}",
             crate::studio::file_name_of(&path.to_string_lossy())
         );
-        let _told = crate::studio::Asked::told();
-        studio.apply(Command::Batch {
-            commands: font.into_iter().chain(commands).collect(),
-        });
+        place_and_reveal(studio, font, commands);
         studio.notify(&tf("captions.addedCaptions", &[&count]), false);
     }
 
@@ -510,7 +550,7 @@ impl CaptionsPane {
         }
         let look = self.look();
         let mut at = f64::from(studio.playhead);
-        let (base, font) = caption_base(studio);
+        let (base, font, motion, reveal) = caption_base(studio);
         let cues: Vec<Cue> = lines
             .into_iter()
             .map(|(text, seconds)| {
@@ -518,13 +558,16 @@ impl CaptionsPane {
                     start: doc_view::tick(at),
                     len: doc_view::len(seconds),
                     words: text,
+                    // A typed script was never heard, so it carries no
+                    // timings and its reveal keys evenly.
+                    word_timings: Vec::new(),
                 };
                 at += seconds;
                 cue
             })
             .collect();
         let count = cues.len();
-        let commands: Vec<Command> = place_captions(cues, look, base.as_ref())
+        let commands: Vec<Command> = place_captions(cues, look, base.as_ref(), motion, reveal)
             .into_iter()
             .collect();
         self.open = false;
@@ -532,10 +575,7 @@ impl CaptionsPane {
             "captions: placed {count} captions from a script, from {:.2} s",
             studio.playhead
         );
-        let _told = crate::studio::Asked::told();
-        studio.apply(Command::Batch {
-            commands: font.into_iter().chain(commands).collect(),
-        });
+        place_and_reveal(studio, font, commands);
         studio.notify(&tf("captions.addedCaptions", &[&count]), false);
     }
 
@@ -736,10 +776,40 @@ fn language_at(index: i32) -> Option<String> {
         .map(|(code, _)| (*code).to_owned())
 }
 
+/// Applies the captions' edit, then opens the first caption placed on
+/// its Animate page: selected, and the inspector jumped to Text ›
+/// Animate. Nothing is selected or jumped when the edit placed no
+/// caption - an empty batch, or a lane with no title on it.
+fn place_and_reveal(studio: &mut Studio, font: Option<Command>, commands: Vec<Command>) {
+    let before = caption_lanes(studio.doc());
+    let _told = crate::studio::Asked::told();
+    studio.apply(Command::Batch {
+        commands: font.into_iter().chain(commands).collect(),
+    });
+    let Some(lane) = caption_lanes(studio.doc())
+        .into_iter()
+        .find(|lane| !before.contains(lane))
+    else {
+        return;
+    };
+    let Some(first) = first_caption_on(studio.doc(), lane) else {
+        return;
+    };
+    studio.selection = vec![first.clone()];
+    studio.animate_jump_selection = Some(first);
+    studio.inspector_jump = (studio.inspector_jump.0 + 1, "Text", "Animate");
+}
+
 /// Imported cues keep the file's timing, including captions shorter than
 /// generated speech segments. The title command applies the engine's minimum
 /// clip duration where needed.
-fn srt_commands(cues: Vec<srt::Cue>, look: (f64, f64), base: Option<&Title>) -> Vec<Command> {
+fn srt_commands(
+    cues: Vec<srt::Cue>,
+    look: (f64, f64),
+    base: Option<&Title>,
+    motion: Motion,
+    reveal: bool,
+) -> Vec<Command> {
     let cues = cues
         .into_iter()
         .filter(|cue| !cue.text.trim().is_empty())
@@ -749,9 +819,14 @@ fn srt_commands(cues: Vec<srt::Cue>, look: (f64, f64), base: Option<&Title>) -> 
                 .to_len()
                 .unwrap_or(concat_doc::commands::MIN_LEN),
             words: cue.text.trim().to_owned(),
+            // An imported file carries no word timings, so its reveal
+            // keys evenly.
+            word_timings: Vec::new(),
         })
         .collect();
-    place_captions(cues, look, base).into_iter().collect()
+    place_captions(cues, look, base, motion, reveal)
+        .into_iter()
+        .collect()
 }
 
 /// The lane an SRT export writes out.
@@ -873,8 +948,10 @@ fn source_label(name: &str, start: f64) -> String {
 /// The look captions are set in, before their own size and place: the
 /// text preset picked on the sheet (`Preferences::caption_style`), with
 /// the font it brings registered on the project in the same undo step;
-/// or, for the plain preset or none, the look a title was kept as.
-fn caption_base(studio: &Studio) -> (Option<Title>, Option<Command>) {
+/// or, for the plain preset or none, the look a title was kept as. The
+/// motion is the picked preset's animation, or still; the reveal is
+/// whether its captions reveal word by word, or all at once.
+fn caption_base(studio: &Studio) -> (Option<Title>, Option<Command>, Motion, bool) {
     let picked = studio
         .prefs
         .caption_style
@@ -886,6 +963,8 @@ fn caption_base(studio: &Studio) -> (Option<Title>, Option<Command>) {
             Some(preset.style.clone()),
             crate::presets::install_font(&studio.host.dirs, preset)
                 .map(|(family, path)| Command::AddFont { family, path }),
+            preset.animation.clone().unwrap_or_default(),
+            preset.reveal,
         ),
         None => (
             studio
@@ -894,6 +973,8 @@ fn caption_base(studio: &Studio) -> (Option<Title>, Option<Command>) {
                 .as_ref()
                 .map(crate::prefs::TitleLook::to_title),
             None,
+            Motion::default(),
+            false,
         ),
     }
 }
@@ -1010,8 +1091,19 @@ mod tests {
         let cues = crate::srt::parse(
             "1\n00:00:01,000 --> 00:00:01,100\nOlá\nAção\n\n2\n00:00:02,000 --> 00:00:03,000\nFim\n",
         );
-        let commands = super::srt_commands(cues.clone(), (0.35, 0.04), None);
+        let commands = super::srt_commands(
+            cues.clone(),
+            (0.35, 0.04),
+            None,
+            concat_doc::model::Motion::default(),
+            true,
+        );
         assert_eq!(commands.len(), 1, "one edit, so one undo takes them all");
+        let [concat_doc::commands::Command::PlaceCaptions { look, .. }] = commands.as_slice()
+        else {
+            panic!("one PlaceCaptions");
+        };
+        assert!(look.reveal, "the reveal flag rides into the look");
         let mut bench = crate::doc_view::bench::Bench::new();
         bench.apply(&concat_doc::commands::Command::Batch { commands });
         let exported = crate::srt::write(&crate::srt::title_cues(bench.doc(), None));
@@ -1078,7 +1170,16 @@ mod tests {
             end: crate::doc_view::tick(1.0),
             text: "  ".into(),
         }];
-        assert!(super::srt_commands(cues, (0.35, 0.04), None).is_empty());
+        assert!(
+            super::srt_commands(
+                cues,
+                (0.35, 0.04),
+                None,
+                concat_doc::model::Motion::default(),
+                false
+            )
+            .is_empty()
+        );
     }
 
     /// A clip in the voice list is its file and where it starts, in
@@ -1121,5 +1222,84 @@ mod tests {
         assert!(lines[2].1 > lines[0].1);
         assert!(script_captions("  \n ").is_empty());
         assert_eq!(script_captions("你好。再见！").len(), 2);
+    }
+
+    /// Placing captions makes a caption lane, and the jump a new selection
+    /// of one of them asks for is Text › Animate - once, not again while
+    /// the same caption stays selected, but again for the next caption; a
+    /// plain title or a video clip asks for nothing.
+    #[test]
+    fn selecting_a_caption_asks_for_its_animate_page() {
+        use concat_doc::commands::Command;
+        let mut bench = crate::doc_view::bench::Bench::new();
+        assert!(super::caption_lanes(bench.doc()).is_empty());
+        assert_eq!(super::caption_jump(bench.doc(), None, None), None);
+        // A video clip is not a caption.
+        let media = bench.add_media("take.mov", concat_doc::model::MediaKind::Video, 10.0);
+        let video = bench.add_clip(media, bench.main_lane(), 0.0).to_string();
+        assert!(!super::is_caption(bench.doc(), &video));
+        assert_eq!(super::caption_jump(bench.doc(), Some(&video), None), None);
+        // A plain title, on a lane of its own, is not a caption either.
+        bench.apply(&Command::AddTextClip {
+            start: crate::doc_view::tick(0.0),
+            len: None,
+            lane: None,
+            above: true,
+            offset_y: None,
+            title: None,
+            motion: None,
+        });
+        let titles: Vec<String> = crate::doc_view::items(bench.doc())
+            .into_iter()
+            .filter(|(_, item)| {
+                crate::doc_view::kind(bench.doc(), item) == crate::doc_view::Kind::Text
+            })
+            .map(|(id, _)| id.to_string())
+            .collect();
+        assert_eq!(titles.len(), 1);
+        assert!(!super::is_caption(bench.doc(), &titles[0]));
+        assert_eq!(
+            super::caption_jump(bench.doc(), Some(&titles[0]), None),
+            None
+        );
+        // Two captions placed: one new caption lane, two titles on it.
+        let cues = crate::srt::parse(
+            "1\n00:00:01,000 --> 00:00:01,100\nOlá\nAção\n\n2\n00:00:02,000 --> 00:00:03,000\nFim\n",
+        );
+        let commands = super::srt_commands(
+            cues,
+            (0.35, 0.04),
+            None,
+            concat_doc::model::Motion::default(),
+            true,
+        );
+        bench.apply(&Command::Batch { commands });
+        let lanes = super::caption_lanes(bench.doc());
+        assert_eq!(lanes.len(), 1);
+        let captions: Vec<String> = crate::doc_view::on_lane(bench.doc(), lanes[0])
+            .map(|(id, _)| id.to_string())
+            .collect();
+        assert_eq!(captions.len(), 2);
+        assert_eq!(
+            super::first_caption_on(bench.doc(), lanes[0]).as_deref(),
+            Some(captions[0].as_str()),
+            "the first caption is the earliest one"
+        );
+        for id in &captions {
+            assert!(super::is_caption(bench.doc(), id));
+            assert_eq!(
+                super::caption_jump(bench.doc(), Some(id), None),
+                Some(("Text", "Animate"))
+            );
+        }
+        // The same caption held: no jump again; the next caption: a jump.
+        assert_eq!(
+            super::caption_jump(bench.doc(), Some(&captions[0]), Some(&captions[0])),
+            None
+        );
+        assert_eq!(
+            super::caption_jump(bench.doc(), Some(&captions[1]), Some(&captions[0])),
+            Some(("Text", "Animate"))
+        );
     }
 }

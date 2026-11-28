@@ -96,11 +96,7 @@ pub enum SettingsMsg {
     ModelDownload(String),
     ModelCancel(String),
     ModelRemove(String),
-    /// A failed download's way round: open the model's first source in
-    /// the browser, which the network may let through where it did not
-    /// let Concat ...
-    ModelOpenLink(String),
-    /// ... and install the file that browser saved, once it is picked.
+    /// ... and install the file once it is picked.
     ModelChooseFile(String),
     ModelChosen {
         id: String,
@@ -535,13 +531,6 @@ impl SettingsPane {
                 self.refresh(studio);
             }
             SettingsMsg::ModelDownload(id) => self.download(&id, studio),
-            SettingsMsg::ModelOpenLink(id) => {
-                if let Some(url) = model_sources(&id).and_then(|(_, urls)| urls.into_iter().next())
-                    && let Err(error) = platform::open_link(&url)
-                {
-                    studio.notify(&error, true);
-                }
-            }
             SettingsMsg::ModelChooseFile(id) => {
                 crate::host::pick_files_then(
                     t("settings.chooseModelFile"),
@@ -672,7 +661,7 @@ impl SettingsPane {
                 match result {
                     Ok(Installed::InstallerRunning) => {
                         log::info!(
-                            "update: the installer for {version} is running · Concat closes for it"
+                            "update: the installer for {version} is running · Cupcat closes for it"
                         );
                         studio.notify(&tf("settings.installerOpened", &[&version]), false);
                         quit_for_switch("for an update", || {});
@@ -681,7 +670,7 @@ impl SettingsPane {
                         // The bundle on disk is already the new build; what
                         // is left is to start it, and that waits on the
                         // project being saved.
-                        log::info!("update: {version} is in place · Concat starts it");
+                        log::info!("update: {version} is in place · Cupcat starts it");
                         studio.notify(&tf("settings.versionInstalled", &[&version]), false);
                         quit_for_switch("for an update", move || {
                             if let Err(error) = updates::relaunch() {
@@ -989,7 +978,7 @@ impl SettingsPane {
                 let config = concat_server::Config {
                     json: Some(address),
                     token: Some(prefs.token.clone()).filter(|token| !token.is_empty()),
-                    // Where `concat --mcp`, started by an agent, finds this
+                    // Where `cupcat --mcp`, started by an agent, finds this
                     // server rather than opening projects behind its back.
                     discovery: Some(concat_server::discovery::path_in(&dirs.config)),
                     ..concat_server::Config::default()
@@ -1310,7 +1299,7 @@ pub(crate) fn restart(project: Option<std::path::PathBuf>) {
     quit_for_switch("restarting for a setting", move || {
         if let Err(error) = updates::restart(project.as_deref()) {
             log::warn!(
-                "close: wanted Concat started again after this one closes, and could not arrange it: {error}; start it by hand"
+                "close: wanted Cupcat started again after this one closes, and could not arrange it: {error}; start it by hand"
             );
         }
     });
@@ -1351,7 +1340,7 @@ const LOG_LEVEL_NAMES: [&str; 5] = ["Errors only", "Warnings", "Normal", "Debug"
 /// [`SourcePreference::ALL`]'s order, for the log's line.
 const DOWNLOAD_SOURCE_NAMES: [&str; 5] = [
     "Automatic",
-    "Concat's mirror",
+    "Cupcat's mirror",
     "hf-mirror.com",
     "Original source",
     "Custom URL",

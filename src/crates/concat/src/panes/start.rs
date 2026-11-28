@@ -94,34 +94,6 @@ pub fn shown<'a>(
     shown
 }
 
-/// The official site, which the guides and the developer docs are pages of.
-const SITE: &str = "https://concat.standalones.org";
-/// Concat's home on the web: its library and its forum.
-const HOME: &str = "https://concatapp.com/";
-/// The repository: the code, the issues, the releases.
-pub const REPOSITORY: &str = "https://github.com/jub0t/Concat";
-
-/// Where each of the launch screen's links goes, by the name the screen
-/// sends. One table, so a moved page is one line here. Every address is a
-/// page of the website's own content - src/content/guides in its
-/// repository - or the repository's, and None for a name nobody sends.
-/// "shortcuts" is not here: it opens Settings, not a page.
-pub fn link(name: &str) -> Option<String> {
-    Some(match name {
-        "guides" => format!("{SITE}/guides/"),
-        "report" => format!("{SITE}/guides/report-a-problem/"),
-        "github" => REPOSITORY.to_owned(),
-        // The gradient card: Concat's home on the web.
-        "website" => HOME.to_owned(),
-        // The invite the README carries.
-        "discord" => "https://discord.gg/DVuPfpXfqP".to_owned(),
-        // The notes for the release this build is, under the tag the
-        // release workflow pushes.
-        "release-notes" => format!("{REPOSITORY}/releases/tag/v{}", env!("CARGO_PKG_VERSION")),
-        _ => return None,
-    })
-}
-
 /// The sheet on the launch screen.
 pub struct StartPane {
     /// The sheet is up. Down again once the project it describes opens,
@@ -184,13 +156,13 @@ fn default_location() -> String {
     location_on(dirs::desktop_dir(), home_folder)
 }
 
-/// Where a new project goes: a Concat folder on the desktop. The desktop
+/// Where a new project goes: a Cupcat folder on the desktop. The desktop
 /// the system names, not `~/Desktop`: on Windows OneDrive often moves it,
 /// and on Linux it is called what the desktop's language calls it.
 fn location_on(desktop: Option<PathBuf>, home: impl Fn(&str) -> String) -> String {
     desktop
-        .map(|desktop| desktop.join("Concat").to_string_lossy().into_owned())
-        .unwrap_or_else(|| home("Desktop/Concat"))
+        .map(|desktop| desktop.join("Cupcat").to_string_lossy().into_owned())
+        .unwrap_or_else(|| home("Desktop/Cupcat"))
 }
 
 /// What an unnamed project is called, in the interface's language: the name
@@ -338,6 +310,8 @@ impl StartPane {
                     SORT_RECENT
                 };
             }
+            // The launch screen's one link: "shortcuts" opens Settings.
+            // Any other name is one nothing sends any more.
             StartMsg::Link(name) => {
                 if name == "shortcuts" {
                     use crate::panes::settings::{SHORTCUTS_PAGE, SettingsMsg};
@@ -347,15 +321,9 @@ impl StartPane {
                     )));
                     return;
                 }
-                let Some(url) = link(&name) else {
-                    log::warn!(
-                        "start: the launch screen asked for a link called {name:?}, which there is none of; nothing opened"
-                    );
-                    return;
-                };
-                if let Err(error) = platform::open_link(&url) {
-                    studio.notify(&tf("start.couldNotOpenLink", &[&url, &error]), true);
-                }
+                log::warn!(
+                    "start: the launch screen asked for a link called {name:?}, which there is none of; nothing opened"
+                );
             }
             StartMsg::Dropped(paths) => self.dropped_on(paths, studio),
         }
@@ -601,9 +569,9 @@ mod tests {
         let home = |name: &str| format!("/home/{name}");
         assert_eq!(
             PathBuf::from(location_on(Some(PathBuf::from("/desk")), home)),
-            Path::new("/desk").join("Concat")
+            Path::new("/desk").join("Cupcat")
         );
-        assert_eq!(location_on(None, home), "/home/Desktop/Concat");
+        assert_eq!(location_on(None, home), "/home/Desktop/Cupcat");
     }
 
     /// The next untitled name skips every folder already there, and starts
@@ -666,30 +634,6 @@ mod tests {
         assert_eq!(names(shown(&list, "SUMMER", SORT_RECENT)), ["beach vlog"]);
         assert_eq!(names(shown(&list, "pod 12", SORT_RECENT)), ["Podcast 12"]);
         assert!(shown(&list, "nothing", SORT_RECENT).is_empty());
-    }
-
-    /// Every link the launch screen sends goes somewhere, and the release
-    /// notes are this build's tag.
-    #[test]
-    fn every_link_has_an_address() {
-        for name in [
-            "guides",
-            "report",
-            "github",
-            "discord",
-            "website",
-            "release-notes",
-        ] {
-            assert!(
-                link(name).is_some_and(|url| url.starts_with("https://")),
-                "{name}"
-            );
-        }
-        assert_eq!(
-            link("release-notes").unwrap(),
-            format!("{REPOSITORY}/releases/tag/v{}", env!("CARGO_PKG_VERSION"))
-        );
-        assert_eq!(link("nowhere"), None);
     }
 
     /// Only a name the sheet made up is replaced; a typed one is kept.
