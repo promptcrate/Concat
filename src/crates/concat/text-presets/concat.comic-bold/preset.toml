@@ -1,0 +1,17 @@
+id = "concat.comic-bold"
+name = "Comic Bold"
+language = "Latin"
+order = 154
+offsetY = 0.3
+
+[style]
+content = "Comic Bold"
+fontFamily = "Londrina Solid"
+fontWeight = 900
+fontSize = 0.14
+color = "#ff4d4d"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
