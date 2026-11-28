@@ -1,0 +1,24 @@
+id = "concat.karaoke-highlight-pink"
+name = "Karaoke Highlight Pink"
+language = "Latin"
+order = 137
+reveal = true
+offsetY = 0.35
+
+[style]
+content = "Karaoke Highlight"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.075
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ff9ad5"
+fontWeight = 900
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
