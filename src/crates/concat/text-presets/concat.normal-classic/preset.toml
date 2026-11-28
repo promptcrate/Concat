@@ -1,0 +1,18 @@
+id = "concat.normal-classic"
+name = "Normal Classic"
+language = "Latin"
+order = 185
+offsetY = 0.35
+
+[style]
+content = "Normal Classic"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.07
+color = "#ffffff"
+strokeWidth = 0.005
+strokeColor = "#000000"
+shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.3 }
