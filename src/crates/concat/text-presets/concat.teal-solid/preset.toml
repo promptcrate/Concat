@@ -1,0 +1,17 @@
+id = "concat.teal-solid"
+name = "Teal Solid"
+language = "Latin"
+order = 399
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "TEAL"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#14b8a6"
+strokeWidth = 0.008
+strokeColor = "#042f2e"
