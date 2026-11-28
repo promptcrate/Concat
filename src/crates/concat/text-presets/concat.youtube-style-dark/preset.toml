@@ -1,0 +1,23 @@
+id = "concat.youtube-style-dark"
+name = "YouTube Style Dark"
+language = "Latin"
+order = 200
+offsetY = 0.3
+
+[style]
+content = "Watch Now Live"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.075
+color = "#ffffff"
+shadow = false
+background = "#0f0f0f"
+
+[[style.runs]]
+start = 10
+end = 14
+color = "#ff0000"
+fontWeight = 800
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
