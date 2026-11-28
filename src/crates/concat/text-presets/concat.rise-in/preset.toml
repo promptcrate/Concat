@@ -1,0 +1,17 @@
+id = "concat.rise-in"
+name = "Rise In"
+language = "Latin"
+order = 298
+offsetY = 0.0
+
+[animation]
+enter = { move = "rise", seconds = 0.35 }
+
+[style]
+content = "Rise In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
