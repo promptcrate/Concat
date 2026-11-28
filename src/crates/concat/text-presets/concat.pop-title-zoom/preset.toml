@@ -1,0 +1,18 @@
+id = "concat.pop-title-zoom"
+name = "Pop Title Zoom"
+language = "Latin"
+order = 425
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
+
+[style]
+content = "POW!"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.13
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#ff2d55"
+background = "#111111"
