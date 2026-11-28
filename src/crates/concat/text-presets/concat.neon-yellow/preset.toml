@@ -1,0 +1,20 @@
+id = "concat.neon-yellow"
+name = "Neon Yellow"
+language = "Latin"
+order = 339
+offsetY = 0.3
+
+# neon-outline look: bright fill + dark stroke; renderer has no blur glow
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+cycle = { loop = "pulse", seconds = 1.0, amount = 0.8 }
+
+[style]
+content = "NEON YELLOW"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffe14a"
+strokeWidth = 0.008
+strokeColor = "#332600"
