@@ -1,0 +1,18 @@
+id = "concat.retro-vintage-film"
+name = "Vintage Film"
+language = "Latin"
+order = 372
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.5 }
+
+[style]
+content = "VINTAGE FILM"
+fontFamily = "DM Serif Display"
+fontWeight = 400
+fontSize = 0.11
+color = "#f5e6c8"
+strokeWidth = 0.004
+strokeColor = "#5c4a2a"
+background = "#2b2118"
