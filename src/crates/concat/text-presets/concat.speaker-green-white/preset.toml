@@ -1,0 +1,29 @@
+id = "concat.speaker-green-white"
+name = "Speaker Green White"
+language = "Latin"
+order = 174
+offsetY = 0.35
+
+[style]
+content = "We stay. They leave."
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 0
+end = 8
+color = "#7dff6a"
+fontWeight = 400
+
+[[style.runs]]
+start = 8
+end = 20
+color = "#ffffff"
+fontWeight = 400
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
