@@ -1,0 +1,18 @@
+id = "concat.price-tag-red"
+name = "Price Tag Red"
+language = "Latin"
+order = 266
+offsetY = 0.35
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "SALE 50% OFF"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+background = "#ff0000"
+backgroundRadius = 0.02
+shadow = false
