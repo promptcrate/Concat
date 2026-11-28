@@ -1,0 +1,17 @@
+id = "concat.fade-in-right"
+name = "Fade In Right"
+language = "Latin"
+order = 285
+offsetY = 0.0
+
+[animation]
+enter = { move = "slide-right", seconds = 0.5 }
+
+[style]
+content = "Fade In Right"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
