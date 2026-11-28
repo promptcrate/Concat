@@ -1,0 +1,28 @@
+id = "concat.glitch-text-flicker"
+name = "Glitch Text Flicker"
+language = "Latin"
+order = 422
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.15 }
+cycle = { loop = "flicker", seconds = 0.6, amount = 1.0 }
+
+[style]
+content = "GLITCHED"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.13
+color = "#ff2d55"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#ff2d55"
+
+[[style.runs]]
+start = 4
+end = 8
+color = "#00e5ff"
