@@ -1,0 +1,18 @@
+id = "concat.bubble-badge-purple"
+name = "Bubble Badge Purple"
+language = "Latin"
+order = 251
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "Bubble Badge"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+background = "#7b2ff7"
+backgroundRadius = 0.05
+shadow = false
