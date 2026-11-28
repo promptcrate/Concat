@@ -9,3 +9,6 @@ fontFamily = "Caveat Brush"
 fontWeight = 400
 fontSize = 0.1
 shadow = false
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
