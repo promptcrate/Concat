@@ -1,0 +1,17 @@
+id = "concat.pink-hot"
+name = "Hot Pink"
+language = "Latin"
+order = 386
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "HOT PINK"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.12
+color = "#ff2fd6"
+strokeWidth = 0.01
+strokeColor = "#000000"
