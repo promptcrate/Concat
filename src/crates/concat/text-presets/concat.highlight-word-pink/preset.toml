@@ -1,0 +1,24 @@
+id = "concat.highlight-word-pink"
+name = "Highlight Word Pink"
+language = "Latin"
+order = 236
+reveal = true
+offsetY = 0.35
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
+
+[style]
+content = "Watch This Pink"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#111111"
+
+[[style.runs]]
+start = 11
+end = 15
+color = "#ff5c8a"
+fontWeight = 400
