@@ -1,0 +1,37 @@
+id = "concat.bronze-copper"
+name = "Bronze Copper"
+language = "Latin"
+order = 334
+offsetY = 0.3
+
+[animation]
+enter = { move = "drop", seconds = 0.3 }
+
+[style]
+content = "BRONZE"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.12
+color = "#cd7f32"
+strokeWidth = 0.006
+strokeColor = "#3a1f05"
+
+[[style.runs]]
+start = 0
+end = 2
+color = "#f0b27a"
+
+[[style.runs]]
+start = 2
+end = 4
+color = "#cd7f32"
+
+[[style.runs]]
+start = 4
+end = 5
+color = "#8c4a1a"
+
+[[style.runs]]
+start = 5
+end = 6
+color = "#e8a56b"
