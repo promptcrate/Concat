@@ -1,0 +1,18 @@
+id = "concat.highlight-bold"
+name = "Highlight Bold"
+language = "Latin"
+order = 73
+reveal = true
+offsetY = 0.3
+
+[style]
+content = "HIGHLIGHT BOLD"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#111111"
+background = "#ff5c8a"
+shadow = false
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.25 }
