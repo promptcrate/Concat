@@ -1,0 +1,17 @@
+id = "concat.boxed-white"
+name = "Boxed White"
+language = "Latin"
+order = 239
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Boxed White"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.085
+color = "#111111"
+background = "#ffffff"
+shadow = false
