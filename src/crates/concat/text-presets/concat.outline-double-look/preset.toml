@@ -1,0 +1,21 @@
+id = "concat.outline-double-look"
+name = "Outline Double Look"
+language = "Latin"
+order = 344
+offsetY = 0.3
+
+# double outline faked: thick stroke over a dark plate; no true double-stroke path
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "DOUBLE OUTLINE"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffe14a"
+strokeWidth = 0.012
+strokeColor = "#000000"
+background = "#000000"
+backgroundRadius = 0.02
