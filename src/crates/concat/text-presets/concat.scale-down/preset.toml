@@ -1,0 +1,17 @@
+id = "concat.scale-down"
+name = "Scale Down"
+language = "Latin"
+order = 290
+offsetY = 0.0
+
+[animation]
+enter = { move = "zoom-out", seconds = 0.3 }
+
+[style]
+content = "Scale Down"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
