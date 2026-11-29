@@ -1,0 +1,27 @@
+id = "concat.cc-pd-05"
+name = "Clean Lab"
+language = "Latin"
+order = 540
+offsetY = 0.3
+sample = "Clean"
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "Clean Lab"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.082
+color = "#f8fafc"
+textCase = "original"
+background = "#0f172ae0"
+backgroundRadius = 0.04
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#22d3ee"
+fontWeight = 700
