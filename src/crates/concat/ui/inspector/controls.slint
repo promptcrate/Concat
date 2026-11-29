@@ -188,7 +188,7 @@ export component Rail inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: parent.width;
         height: 4px;
-        border-radius: 2px;
+        border-radius: Theme.r-xs;
         border-width: 1px;
         border-color: Theme.line;
         background: Theme.well;
@@ -545,7 +545,7 @@ export component Subhead inherits VerticalLayout {
     padding-left: Theme.pad;
     padding-right: Theme.pad;
     padding-top: 6px;
-    spacing: 6px;
+    spacing: Theme.gap;
 
     Text {
         text: root.title;
@@ -572,7 +572,7 @@ export component Check inherits Rectangle {
 
     width: 16px;
     height: 16px;
-    border-radius: 4px;
+    border-radius: Theme.r-xs;
     background: root.checked ? Theme.accent : Theme.field-active;
     opacity: root.enabled ? 1.0 : 0.45;
 
