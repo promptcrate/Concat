@@ -398,6 +398,19 @@ impl Studio {
             && let Some(lane) = doc_view::lane(self.committed(), after.lane)
             && let Some(look) = lane.captions.as_ref()
         {
+            // The lane's motion and reveal follow the picked template, not
+            // the look already on it: a style picked after the captions
+            // were laid down still has to reach the lane, and a knob edit
+            // after that must not put the old motion back. With no
+            // template picked, the lane keeps what it has.
+            let (motion, reveal) = self
+                .prefs
+                .caption_style
+                .as_deref()
+                .filter(|id| *id != "default")
+                .and_then(|id| self.text_presets.iter().find(|preset| preset.id == id))
+                .map(|preset| (preset.animation.clone().unwrap_or_default(), preset.reveal))
+                .unwrap_or_else(|| (look.motion.clone(), look.reveal));
             let next = model::CaptionLook {
                 title: Title {
                     content: String::new(),
@@ -405,10 +418,10 @@ impl Studio {
                     ..style.clone()
                 },
                 offset_y: look.offset_y,
-                motion: look.motion.clone(),
-                reveal: look.reveal,
+                motion,
+                reveal,
             };
-            if next.title != look.title {
+            if next != *look {
                 commands.push(Command::SetCaptionLook {
                     lane: after.lane,
                     look: Some(next),
