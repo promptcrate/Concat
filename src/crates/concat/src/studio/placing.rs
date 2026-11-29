@@ -297,6 +297,9 @@ impl Studio {
                 ),
                 None => (new_title_style(&self.prefs), None, None, None, false),
             };
+        // Word count for the reveal shader knobs, taken before `title`
+        // moves into the AddTextClip command below.
+        let words = title.content.split_whitespace().count().max(1) as f64;
         // Over the picture, not under it: the first free lane above every
         // occupied one, minted at the top when there is none. A drop onto a
         // lane names its lane and is placed there regardless.
@@ -333,7 +336,6 @@ impl Studio {
                 // over the word count, the travelling highlight, and a
                 // soft arrival, so the preset reads as word by word
                 // rather than as a whole line switching on.
-                let words = title.content.split_whitespace().count().max(1) as f64;
                 doc_view::set_param(&mut effect, "word_step", 1.0 / words);
                 doc_view::set_param(&mut effect, "highlight", 1.0);
                 doc_view::set_param(&mut effect, "soften", 0.5);
