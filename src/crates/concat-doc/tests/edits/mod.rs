@@ -481,6 +481,8 @@ pub fn run(draft: &mut Draft<Model>, op: &Op) {
                         offset_y: 0.0,
                         motion: Default::default(),
                         reveal: false,
+                        highlight: Default::default(),
+                        word_fx: Default::default(),
                     }),
                     _ => Some(CaptionLook::default()),
                 };
