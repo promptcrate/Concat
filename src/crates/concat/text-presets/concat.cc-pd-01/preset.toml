@@ -1,0 +1,25 @@
+id = "concat.cc-pd-01"
+name = "Podcast Bold"
+language = "Latin"
+order = 536
+offsetY = 0.3
+sample = "PODCAST"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Podcast Bold"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ef4444"
+fontWeight = 900
