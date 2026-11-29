@@ -6,7 +6,7 @@
 use crate::id::TypedId;
 use crate::model::{
     Background, CaptionLook, Content, Cover, Effect, EffectId, Entry, Frame, Item, ItemId, Key,
-    LaneId, Media, MediaId, Param, Sequence, SequenceId,
+    LaneId, Media, MediaId, Param, Sequence, SequenceId, WordFx, WordHighlight, WordTime,
 };
 use crate::time::{Tick, TickDur, TickLen};
 
@@ -19,6 +19,7 @@ fn tidy_look(look: &CaptionLook) -> CaptionLook {
     let mut look = look.clone();
     look.title.content.clear();
     look.title.runs.clear();
+    look.title.word_timings.clear();
     if !look.offset_y.is_finite() {
         look.offset_y = 0.0;
     }
@@ -49,9 +50,9 @@ fn reveal_keys(len: TickLen) -> Vec<Key<f64>> {
 /// first tick, 1 at the last.
 ///
 /// SPEECH-SYNCED: these keys are the words' own starts, as whisper
-/// heard them — but only as far as the timings reach. A cue with no
-/// timings gets [`reveal_keys`] instead, and a restyle re-keys evenly
-/// too, because a placed caption keeps no word timings.
+/// heard them — but only as far as the timings reach. A caption with no
+/// timings gets [`reveal_keys`] instead. The timings live on the
+/// caption's title, so a restyle re-keys them the same way.
 fn reveal_keys_timed(len: TickLen, starts: &[TickDur]) -> Vec<Key<f64>> {
     let count = starts.len();
     let mut keys = vec![Key::linear(Tick::ZERO, 0.0)];
@@ -71,19 +72,36 @@ fn reveal_keys_timed(len: TickLen, starts: &[TickDur]) -> Vec<Key<f64>> {
     keys
 }
 
-/// The ticks a timed cue's words start at, within a caption of `len`:
-/// each word's start in seconds from the cue's start, drawn in to the
-/// caption. Empty where the cue carries no timings, where they are not
-/// one per word of what it says, or where a start is not a time — the
-/// reveal then keys evenly.
-fn timed_starts(cue: &Cue, len: TickLen) -> Vec<TickDur> {
+/// A cue's word timings as the caption keeps them: one per word of
+/// what it says, and only then — a count that does not match the words
+/// is no timings at all, never keyed against other words.
+fn timed_words(cue: &Cue) -> Vec<WordTime> {
     let words = cue.words.split_whitespace().count();
     if cue.word_timings.is_empty() || cue.word_timings.len() != words {
         return Vec::new();
     }
+    cue.word_timings
+        .iter()
+        .map(|word| WordTime {
+            start: word.start,
+            end: word.end,
+        })
+        .collect()
+}
+
+/// The ticks a caption's kept words start at, within a caption of `len`:
+/// each word's start in seconds from the caption's start, drawn in to
+/// the caption. Empty where the caption keeps no timings, where they are
+/// not one per word of what it says, or where a start is not a time —
+/// the reveal then keys evenly.
+fn timed_starts(title: &crate::model::Title, len: TickLen) -> Vec<TickDur> {
+    let words = title.content.split_whitespace().count();
+    if title.word_timings.is_empty() || title.word_timings.len() != words {
+        return Vec::new();
+    }
     let span = TickDur::from(len);
-    let mut starts = Vec::with_capacity(cue.word_timings.len());
-    for word in &cue.word_timings {
+    let mut starts = Vec::with_capacity(title.word_timings.len());
+    for word in &title.word_timings {
         let Some(at) = TickDur::from_display_seconds(word.start) else {
             return Vec::new();
         };
@@ -93,30 +111,68 @@ fn timed_starts(cue: &Cue, len: TickLen) -> Vec<TickDur> {
     starts
 }
 
-/// The caption-reveal effect on a caption of `len`, with `id`.
-fn reveal_effect(id: EffectId, len: TickLen) -> Effect {
-    let mut effect = Effect::new(id, CAPTION_REVEAL);
-    effect.params.insert(
-        "progress".to_owned(),
-        Param {
-            value: None,
-            keys: reveal_keys(len),
-        },
-    );
-    effect
+/// The caption-reveal effect's knobs on a caption of `len`, saying
+/// `title` in `look`: `progress` keyed on the kept word starts where
+/// the caption has them, evenly where it has not; `word_step` one over
+/// the word count, so the shader can find the word being spoken; and
+/// `highlight`, `soften`, `slide` and `flash` constant from the look,
+/// so a restyle keeps the same per-word behaviour instead of silently
+/// dropping it.
+fn reveal_params(
+    len: TickLen,
+    title: &crate::model::Title,
+    look: &CaptionLook,
+) -> Vec<(String, Param)> {
+    let starts = timed_starts(title, len);
+    let progress = if starts.is_empty() {
+        reveal_keys(len)
+    } else {
+        reveal_keys_timed(len, &starts)
+    };
+    let words = title.content.split_whitespace().count().max(1) as f64;
+    let (soften, slide, flash) = match look.word_fx {
+        WordFx::None | WordFx::Unknown(_) => (0.0, 0.0, 0.0),
+        WordFx::Soft => (0.5, 0.0, 0.0),
+        WordFx::Pop => (0.5, 0.0, 1.0),
+        WordFx::Slide => (0.5, 1.0, 0.0),
+    };
+    let highlight = match look.highlight {
+        WordHighlight::Off | WordHighlight::Unknown(_) => 0.0,
+        WordHighlight::Travel => 1.0,
+        WordHighlight::Fill => 2.0,
+    };
+    let constant = |value: f64| Param {
+        value: Some(value),
+        keys: Vec::new(),
+    };
+    vec![
+        (
+            "progress".to_owned(),
+            Param {
+                value: None,
+                keys: progress,
+            },
+        ),
+        ("word_step".to_owned(), constant(1.0 / words)),
+        ("highlight".to_owned(), constant(highlight)),
+        ("soften".to_owned(), constant(soften)),
+        ("slide".to_owned(), constant(slide)),
+        ("flash".to_owned(), constant(flash)),
+    ]
 }
 
-/// The caption-reveal effect on a caption of `len`, with `id`, its
-/// `progress` keyed on the words' own starts.
-fn reveal_effect_timed(id: EffectId, len: TickLen, starts: &[TickDur]) -> Effect {
+/// The caption-reveal effect on a caption of `len`, with `id`, saying
+/// `title` in `look`.
+fn reveal_effect(
+    id: EffectId,
+    len: TickLen,
+    title: &crate::model::Title,
+    look: &CaptionLook,
+) -> Effect {
     let mut effect = Effect::new(id, CAPTION_REVEAL);
-    effect.params.insert(
-        "progress".to_owned(),
-        Param {
-            value: None,
-            keys: reveal_keys_timed(len, starts),
-        },
-    );
+    for (key, param) in reveal_params(len, title, look) {
+        effect.params.insert(key, param);
+    }
     effect
 }
 
@@ -271,23 +327,18 @@ impl Ed<'_> {
             } else {
                 nearest_gap(self.d, lane, start, len, &[])
             };
-            let mut item = Item::new(
-                lane,
-                start,
-                len,
-                Content::Title(look.title_for(cue.words.clone(), Vec::new())),
-            );
+            let title = look.title_for(cue.words.clone(), Vec::new(), timed_words(cue));
+            let mut item = Item::new(lane, start, len, Content::Title(title.clone()));
             item.name = first_line(&cue.words);
             item.picture.offset_y.value = look.offset_y;
             item.picture.motion = look.motion.clone();
             if look.reveal {
-                let starts = timed_starts(cue, len);
-                let effect = if starts.is_empty() {
-                    reveal_effect(self.mint()?, len)
-                } else {
-                    reveal_effect_timed(self.mint()?, len, &starts)
-                };
-                item.effects.push(Entry::Known(effect));
+                item.effects.push(Entry::Known(reveal_effect(
+                    self.mint()?,
+                    len,
+                    &title,
+                    &look,
+                )));
             }
             self.insert_item(item)?;
         }
@@ -320,8 +371,8 @@ impl Ed<'_> {
             .collect();
         // The captions that need a reveal effect they do not have yet:
         // minted here, since the restyle below cannot mint inside its
-        // edit. One per caption, keyed evenly across its own length —
-        // a placed caption keeps no word timings to key on.
+        // edit. One per caption, keyed on its own kept word timings
+        // where it has them.
         let mut fresh: Vec<(ItemId, Effect)> = Vec::new();
         if look.reveal {
             for id in &on {
@@ -329,44 +380,53 @@ impl Ed<'_> {
                     continue;
                 };
                 // Copied out before minting below, which borrows `self`.
-                let (is_title, has, len) = (
+                let (is_title, has, len, title) = (
                     matches!(item.content, Content::Title(_)),
                     item.effects
                         .iter()
                         .filter_map(Entry::known)
                         .any(|effect| effect.package == CAPTION_REVEAL),
                     item.len,
+                    match &item.content {
+                        Content::Title(title) => Some(title.clone()),
+                        _ => None,
+                    },
                 );
-                if is_title && !has {
-                    fresh.push((*id, reveal_effect(self.mint()?, len)));
+                if is_title
+                    && !has
+                    && let Some(title) = title
+                {
+                    fresh.push((*id, reveal_effect(self.mint()?, len, &title, &look)));
                 }
             }
         }
         for id in on {
             self.update(id, |item| {
                 if let Content::Title(title) = &item.content {
-                    let restyled = look.title_for(title.content.clone(), title.runs.clone());
+                    let restyled = look.title_for(
+                        title.content.clone(),
+                        title.runs.clone(),
+                        title.word_timings.clone(),
+                    );
                     item.content = Content::Title(restyled);
                     item.picture.offset_y.value = look.offset_y;
                     item.picture.motion = look.motion.clone();
                     if look.reveal {
                         // One already there keeps its place in the chain
-                        // and is re-keyed evenly across this caption: a
-                        // placed caption keeps no word timings, so a
-                        // restyle cannot re-key them.
+                        // and is re-keyed on the caption's kept word
+                        // timings, evenly only where it keeps none.
                         if let Some(effect) = item
                             .effects
                             .iter_mut()
                             .filter_map(Entry::known_mut)
                             .find(|effect| effect.package == CAPTION_REVEAL)
                         {
-                            effect.params.insert(
-                                "progress".to_owned(),
-                                Param {
-                                    value: None,
-                                    keys: reveal_keys(item.len),
-                                },
-                            );
+                            let Content::Title(title) = &item.content else {
+                                return;
+                            };
+                            for (key, param) in reveal_params(item.len, title, &look) {
+                                effect.params.insert(key, param);
+                            }
                         }
                     } else {
                         // A look without reveal takes the effect off.
