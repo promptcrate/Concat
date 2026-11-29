@@ -1,0 +1,25 @@
+id = "concat.cc-cc-12"
+name = "Split Color"
+language = "Latin"
+order = 523
+offsetY = 0.3
+sample = "SPLIT"
+
+[animation]
+enter = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "Split Color"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.105
+color = "#38bdf8"
+textCase = "upper"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#facc15"
+fontWeight = 800
