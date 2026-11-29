@@ -2015,6 +2015,83 @@ impl Studio {
                 styles.set_current(preset_card(preset));
             }
         }
+        // The Captions page's Animations tab: the first caption lane's
+        // look, as its motion and reveal, and which library entry that
+        // combo is, or -1 when it is none of them.
+        let animation = app.global::<crate::ui::CaptionAnimation>();
+        let lane_look = crate::panes::captions::caption_lanes(self.doc())
+            .into_iter()
+            .next()
+            .and_then(|lane| {
+                doc_view::lane(self.doc(), lane).and_then(|lane| lane.captions.clone())
+            });
+        let motion = lane_look
+            .as_ref()
+            .map(|look| look.motion.clone())
+            .unwrap_or_default();
+        let reveal = lane_look.as_ref().is_some_and(|look| look.reveal);
+        if animation.get_present() != lane_look.is_some() {
+            animation.set_present(lane_look.is_some());
+        }
+        let motion_in = motion_place(motion.enter.as_ref().map(|m| m.name.as_str()), false);
+        if animation.get_motion_in() != motion_in {
+            animation.set_motion_in(motion_in);
+        }
+        let motion_in_seconds = motion
+            .enter
+            .as_ref()
+            .map_or(0.5, |m| doc_view::len_secs(m.len)) as f32;
+        if animation.get_motion_in_seconds() != motion_in_seconds {
+            animation.set_motion_in_seconds(motion_in_seconds);
+        }
+        let motion_out = motion_place(motion.exit.as_ref().map(|m| m.name.as_str()), false);
+        if animation.get_motion_out() != motion_out {
+            animation.set_motion_out(motion_out);
+        }
+        let motion_out_seconds = motion
+            .exit
+            .as_ref()
+            .map_or(0.5, |m| doc_view::len_secs(m.len)) as f32;
+        if animation.get_motion_out_seconds() != motion_out_seconds {
+            animation.set_motion_out_seconds(motion_out_seconds);
+        }
+        let motion_loop = motion_place(motion.repeat.as_ref().map(|m| m.name.as_str()), true);
+        if animation.get_motion_loop() != motion_loop {
+            animation.set_motion_loop(motion_loop);
+        }
+        let motion_loop_seconds = motion
+            .repeat
+            .as_ref()
+            .map_or(1.0, |m| doc_view::len_secs(m.lap)) as f32;
+        if animation.get_motion_loop_seconds() != motion_loop_seconds {
+            animation.set_motion_loop_seconds(motion_loop_seconds);
+        }
+        let motion_loop_amount = motion.repeat.as_ref().map_or(1.0, |m| m.amount) as f32;
+        if animation.get_motion_loop_amount() != motion_loop_amount {
+            animation.set_motion_loop_amount(motion_loop_amount);
+        }
+        if animation.get_reveal() != reveal {
+            animation.set_reveal(reveal);
+        }
+        let library_current = lane_look
+            .as_ref()
+            .and_then(|look| {
+                crate::panes::captions::CAPTION_ANIMATIONS
+                    .iter()
+                    .position(|entry| {
+                        entry.enter.map(|kind| kind.name())
+                            == look.motion.enter.as_ref().map(|m| m.name.as_str())
+                            && entry.exit.map(|kind| kind.name())
+                                == look.motion.exit.as_ref().map(|m| m.name.as_str())
+                            && entry.repeat.map(|kind| kind.name())
+                                == look.motion.repeat.as_ref().map(|m| m.name.as_str())
+                            && entry.reveal == look.reveal
+                    })
+            })
+            .map_or(-1, |index| index as i32);
+        if animation.get_library_current() != library_current {
+            animation.set_library_current(library_current);
+        }
         let editor = app.global::<Editor>();
         set_changed(
             editor.get_captions_sheet(),
