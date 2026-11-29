@@ -297,7 +297,7 @@ component LinkButton inherits Rectangle {
 // One chip on a ladder: a pill that is either the answer or one of the
 // others. Selected is a lit surface and a brighter edge, never a fill of
 // the accent — the accent on this screen belongs to the new-project card
-// and the link, and four lime pills in a row would leave nothing for the
+// and the link, and four accent pills in a row would leave nothing for the
 // button to say.
 component Chip inherits Rectangle {
     in property <string> label;
@@ -316,7 +316,7 @@ component Chip inherits Rectangle {
     property <length> box: root.ratio > 0 ? 15px : 0px;
     property <length> gap: root.ratio > 0 ? 7px : 0px;
 
-    height: 32px;
+    height: Theme.h;
     horizontal-stretch: root.block ? 1 : 0;
     // From the label's *preferred* width, never its actual one: the layout
     // below sizes the label from this chip's width, so reading back the
@@ -398,8 +398,8 @@ component ChipRow inherits Rectangle {
 
     property <bool> ring;
     property <int> count: root.options.length + (root.extra != "" ? 1 : 0);
-    property <length> gap: 8px;
-    property <length> chip-h: 32px;
+    property <length> gap: Theme.gap;
+    property <length> chip-h: Theme.h;
     property <int> rows: root.per-row > 0 ? Math.ceil(root.count / root.per-row) : 1;
     property <length> cell-w: root.per-row > 0
         ? (root.width - (root.per-row - 1) * root.gap) / root.per-row
@@ -572,7 +572,7 @@ component PillButton inherits Rectangle {
 
     property <bool> lit: touch.has-hover && root.enabled;
     property <length> mark: root.glyph == Glyph.none ? 0px : 15px;
-    property <length> gap: root.glyph == Glyph.none ? 0px : 8px;
+    property <length> gap: root.glyph == Glyph.none ? 0px : Theme.gap;
     property <brush> ink: root.primary ? Theme.launch-page
         : root.lit ? Theme.fg
         : Theme.fg-muted;
@@ -886,7 +886,7 @@ component PosterCard inherits Pressable {
     callback forgotten();
     callback revealed();
 
-    property <length> inset: 8px;
+    property <length> inset: Theme.gap;
     // The buttons sit inside the card's own touch area, so `lit` holds
     // while the pointer is on one. Their own hover must not be counted in
     // here: it reached this through a change handler, which runs after the
@@ -931,7 +931,7 @@ component PosterCard inherits Pressable {
 
         if root.project.missing: VerticalLayout {
             alignment: center;
-            spacing: 8px;
+            spacing: Theme.gap;
 
             HorizontalLayout {
                 alignment: center;
@@ -1008,7 +1008,7 @@ component PosterCard inherits Pressable {
         }
 
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.gap;
 
             // Where it was, for one that has gone: the one thing worth
             // knowing about a folder that is not there.
@@ -1050,13 +1050,13 @@ component ProjectsGrid inherits Rectangle {
     /// is its poster, not its edge: the cards reach past the grid's own
     /// width by their inset, and the posters end where the page's margins
     /// do.
-    property <length> bleed: 8px;
+    property <length> bleed: Theme.gap;
     property <length> span: root.width + 2 * root.bleed;
     property <int> cols: Math.max(1,
         Math.floor((root.span + root.gap) / (root.min-card + root.gap)));
     property <length> card-w: (root.span - (root.cols - 1) * root.gap) / root.cols;
     /// The inset poster, and the name and the line under it.
-    property <length> card-h: (root.card-w - 16px) * 9 / 16 + 64px;
+    property <length> card-h: (root.card-w - 2 * Theme.gap) * 9 / 16 + 64px;
     property <int> rows: Math.ceil(root.recents.length / root.cols);
 
     height: Math.max(0px, root.rows * (root.card-h + root.gap) - root.gap);
@@ -1093,10 +1093,10 @@ component ProjectRow inherits Pressable {
     background: root.lit || root.down ? Theme.launch-raised : Colors.transparent;
 
     HorizontalLayout {
-        padding-left: 8px;
+        padding-left: Theme.gap;
         padding-right: 2px;
-        padding-top: 8px;
-        padding-bottom: 8px;
+        padding-top: Theme.gap;
+        padding-bottom: Theme.gap;
         spacing: 12px;
 
         Rectangle {
@@ -1154,7 +1154,7 @@ component ProjectRow inherits Pressable {
             }
 
             HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.gap;
 
                 Text {
                     horizontal-stretch: 1;
@@ -1310,7 +1310,7 @@ component SideButton inherits Pressable {
     property <color> ink: root.primary ? Theme.launch-page : Theme.fg;
 
     label: root.title;
-    radius: 12px;
+    radius: Theme.r;
     height: 44px;
     background: root.primary
         ? (root.down ? Theme.fg.with-alpha(0.82) : root.lit ? Theme.fg.with-alpha(0.9) : Theme.fg)
@@ -1352,7 +1352,7 @@ component SideLink inherits Pressable {
     in property <HomeLink> item;
 
     label: root.item.title;
-    radius: 9px;
+    radius: Theme.r;
     height: 34px;
     background: root.lit || root.down ? Theme.launch-raised : Colors.transparent;
 
@@ -1664,7 +1664,7 @@ component WideHome inherits Rectangle {
     /// The margin the projects keep from their panel's edges.
     property <length> inset: Math.max(20px, Math.min(36px, main.width / 28));
     property <bool> searchable: root.recents-total > 8;
-    property <length> greeting-size: Math.max(26px, Math.min(32px, main.width / 34));
+    property <length> greeting-size: Math.max(26px, Math.min(Theme.fs-display, main.width / 34));
     /// No room for the greeting and the tools on one row.
     property <bool> stacked: main.width < 820px;
 
@@ -1674,12 +1674,12 @@ component WideHome inherits Rectangle {
         y: root.top;
         width: root.side-w;
         height: root.panel-h;
-        border-radius: 18px;
+        border-radius: Theme.r-lg;
         background: Theme.launch-panel;
 
         VerticalLayout {
             padding: 12px;
-            spacing: 8px;
+            spacing: Theme.gap;
 
             SideButton {
                 primary: true;
@@ -1722,7 +1722,7 @@ component WideHome inherits Rectangle {
         y: root.top;
         width: root.width - self.x - root.gutter;
         height: root.panel-h;
-        border-radius: 18px;
+        border-radius: Theme.r-lg;
         background: Theme.launch-panel;
         clip: true;
 
@@ -1885,7 +1885,7 @@ component NarrowHome inherits Rectangle {
     callback search-edited(query: string);
     callback link(name: string);
 
-    property <length> pad: 16px;
+    property <length> pad: Theme.pad;
     property <bool> searchable: root.recents-total > 8;
 
     flick := Flickable {
@@ -1905,7 +1905,7 @@ component NarrowHome inherits Rectangle {
             alignment: start;
 
             HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.gap;
 
                 Text {
                     horizontal-stretch: 1;
@@ -1913,7 +1913,7 @@ component NarrowHome inherits Rectangle {
                         ? I18n.t("start.welcome")
                         : I18n.t("start.welcomeBack");
                     color: Theme.fg;
-                    font-size: 26px;
+                    font-size: Theme.fs-display;
                     font-weight: Theme.weight-display;
                     letter-spacing: -0.6px;
                     vertical-alignment: center;
@@ -2185,7 +2185,7 @@ export component NewProjectDialog inherits Modal {
     VerticalLayout {
         padding-left: root.narrow ? 18px : 26px;
         padding-right: root.narrow ? 18px : 26px;
-        padding-top: 16px;
+        padding-top: Theme.pad;
         padding-bottom: 22px;
 
         // What the form is for, before the form: the one line a person
@@ -2201,7 +2201,7 @@ export component NewProjectDialog inherits Modal {
         // them, and says where they are going.
         if root.data.dropped > 0: HorizontalLayout {
             padding-top: 10px;
-            spacing: 8px;
+            spacing: Theme.gap;
 
             VerticalLayout {
                 alignment: start;
@@ -2355,7 +2355,7 @@ export component NewProjectDialog inherits Modal {
                 // The typed frame: width by height, each side even and
                 // within 16 to 8192, which Rust rounds a typed number to.
                 if root.data.size == root.sizes.length: HorizontalLayout {
-                    spacing: 8px;
+                    spacing: Theme.gap;
                     alignment: start;
 
                     NumberField {
@@ -2474,9 +2474,9 @@ export component NewProjectDialog inherits Modal {
                 HorizontalLayout {
                     padding-left: 10px;
                     padding-right: 6px;
-                    padding-top: 8px;
-                    padding-bottom: 8px;
-                    spacing: 8px;
+                    padding-top: Theme.gap;
+                    padding-bottom: Theme.gap;
+                    spacing: Theme.gap;
 
                     VerticalLayout {
                         alignment: start;
