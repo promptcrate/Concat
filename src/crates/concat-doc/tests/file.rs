@@ -12,7 +12,8 @@ use concat_doc::commands::{self, Command};
 use concat_doc::file::{self, Note, Refused};
 use concat_doc::model::{
     Animated, CaptionLook, Content, Cover, Font, Item, ItemId, Lane, LaneId, MediaCut, MediaId,
-    Model, OrderKey, Sequence, SequenceId, SpeedPoint, TimeMap,
+    Model, OrderKey, Sequence, SequenceId, SpeedPoint, TimeMap, Title, WordFx, WordHighlight,
+    WordTime,
 };
 use concat_doc::{Document, Origin};
 use edits::*;
@@ -191,6 +192,77 @@ fn a_caption_look_with_words_has_them_taken_out_and_said() {
             fx.high
         )]
     );
+}
+
+/// A caption's kept word timings and its lane's read-along look survive
+/// a save byte for byte; a file from before either existed still opens,
+/// with the caption keeping no timings.
+#[test]
+fn a_caption_s_word_timings_and_read_along_look_survive_a_save() {
+    let fx = fixture();
+    let captioned = |timed: bool| {
+        apply(&fx.doc, |draft| {
+            draft
+                .lanes
+                .update(fx.high, |lane| {
+                    lane.captions = Some(if timed {
+                        CaptionLook {
+                            highlight: WordHighlight::Fill,
+                            word_fx: WordFx::Pop,
+                            ..CaptionLook::default()
+                        }
+                    } else {
+                        CaptionLook::default()
+                    })
+                })
+                .unwrap();
+            let title = Title {
+                content: "one two three".to_owned(),
+                word_timings: if timed {
+                    vec![
+                        WordTime {
+                            start: 0.0,
+                            end: 0.25,
+                        },
+                        WordTime {
+                            start: 0.3,
+                            end: 0.6,
+                        },
+                        WordTime {
+                            start: 2.5,
+                            end: 3.0,
+                        },
+                    ]
+                } else {
+                    Vec::new()
+                },
+                ..Title::default()
+            };
+            let id: ItemId = draft.mint().unwrap();
+            draft
+                .items
+                .insert(
+                    id,
+                    Item::new(fx.high, at(0.0), len(4.0), Content::Title(title)),
+                )
+                .unwrap();
+        })
+    };
+    let doc = captioned(true);
+    let text = file::write(&doc);
+    assert!(text.contains("\"word_timings\""), "{text}");
+    assert!(text.contains("\"highlight\":\"fill\""), "{text}");
+    assert!(text.contains("\"word_fx\":\"pop\""), "{text}");
+    let back = open(&text);
+    assert_eq!(back.tables(), doc.tables());
+    assert_eq!(file::write(&back), text);
+
+    let old = captioned(false);
+    let old_text = file::write(&old);
+    assert!(!old_text.contains("word_timings"), "{old_text}");
+    assert!(!old_text.contains("highlight"), "{old_text}");
+    let back = open(&old_text);
+    assert_eq!(back.tables(), old.tables());
 }
 
 /// The fixture with a clip of the video under a speed curve of three
