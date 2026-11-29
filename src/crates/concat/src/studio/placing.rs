@@ -429,18 +429,18 @@ impl Studio {
         crate::panes::captions::is_caption(self.doc(), id)
     }
 
-    /// A caption newly selected opens the inspector on its Animate page,
-    /// through the library's jump: the same road a card's Apply takes.
+    /// A caption newly selected opens the library's Captions page on
+    /// the Captions panel's Animations tab, through the library's jump.
     /// Only a selection that changed asks: the same caption held while
-    /// its Text tab is worked on stays where it was put.
+    /// it is worked on stays where it was put.
     pub fn note_caption_selection(&mut self) {
         let sole = self.sole_selection();
-        if let Some((tab, section)) = crate::panes::captions::caption_jump(
+        if crate::panes::captions::caption_jump(
             self.doc(),
             sole.as_deref(),
             self.animate_jump_selection.as_deref(),
         ) {
-            self.inspector_jump = (self.inspector_jump.0 + 1, tab, section);
+            self.captions_anim_jump += 1;
         }
         self.animate_jump_selection = sole;
     }
