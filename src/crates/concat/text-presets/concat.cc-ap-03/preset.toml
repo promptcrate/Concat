@@ -1,0 +1,18 @@
+id = "concat.cc-ap-03"
+name = "Velocity White Flash"
+language = "Latin"
+order = 574
+offsetY = 0.3
+sample = "VELOCITY"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Velocity White Flash"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.121
+color = "#ffffff"
+italic = true
+textCase = "upper"
