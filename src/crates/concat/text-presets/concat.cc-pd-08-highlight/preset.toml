@@ -1,0 +1,28 @@
+id = "concat.cc-pd-08-highlight"
+name = "Clip Highlight Box"
+language = "Latin"
+order = 543
+reveal = true
+offsetY = 0.3
+sample = "Clip"
+
+[animation]
+enter = { move = "squash", seconds = 0.44 }
+
+[style]
+content = "Clip Highlight Box"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.095
+color = "#ffffff"
+textCase = "original"
+background = "#f97316"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#ffffff"
+fontWeight = 800
