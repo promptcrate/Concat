@@ -1,0 +1,29 @@
+id = "concat.cc-rv-03-highlight"
+name = "Grunge Halftone"
+language = "Latin"
+order = 584
+reveal = true
+offsetY = 0.3
+sample = "GRUNGE"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.34 }
+
+[style]
+content = "Grunge Halftone"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.111
+color = "#18181b"
+textCase = "upper"
+shadow = false
+background = "#fef08afa"
+backgroundRadius = 0.007
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#dc2626"
+fontWeight = 400
