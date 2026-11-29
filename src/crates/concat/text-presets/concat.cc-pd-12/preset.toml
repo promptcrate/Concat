@@ -1,0 +1,28 @@
+id = "concat.cc-pd-12"
+name = "Clean Mic White"
+language = "Latin"
+order = 547
+offsetY = 0.3
+sample = "Clean"
+
+[animation]
+enter = { move = "drop", seconds = 0.38 }
+
+[style]
+content = "Clean Mic White"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.079
+color = "#0f172a"
+textCase = "original"
+shadow = false
+background = "#f8fafcf5"
+backgroundRadius = 0.04
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#4f46e5"
+fontWeight = 700
