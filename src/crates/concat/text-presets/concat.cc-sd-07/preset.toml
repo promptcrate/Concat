@@ -1,0 +1,25 @@
+id = "concat.cc-sd-07"
+name = "Mystery Fog White"
+language = "Latin"
+order = 530
+offsetY = 0.3
+sample = "MYSTERY"
+
+[animation]
+enter = { move = "fade", seconds = 0.48 }
+
+[style]
+content = "Mystery Fog White"
+fontFamily = "Inter"
+fontWeight = 500
+fontSize = 0.074
+color = "#f1f5f9"
+opacity = 0.68
+textCase = "upper"
+tracking = 0.16
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffffff"
+fontWeight = 500
