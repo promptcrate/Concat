@@ -1,0 +1,28 @@
+id = "concat.cc-ee-09-highlight"
+name = "Chalkboard Class"
+language = "Latin"
+order = 610
+reveal = true
+offsetY = 0.3
+sample = "Chalkboard"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.28 }
+
+[style]
+content = "Chalkboard Class"
+fontFamily = "Permanent Marker"
+fontWeight = 400
+fontSize = 0.084
+color = "#f8fafc"
+textCase = "original"
+background = "#1e293bf0"
+backgroundRadius = 0.033
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 10
+color = "#fde047"
+fontWeight = 400
