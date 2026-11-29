@@ -31,7 +31,7 @@ export component PanelHeader inherits Rectangle {
     HorizontalLayout {
         padding-left: Theme.pad;
         padding-right: Theme.pad;
-        spacing: 8px;
+        spacing: Theme.gap;
 
         Text {
             text: root.title;
@@ -100,7 +100,7 @@ export component SectionHeader inherits Rectangle {
     // labelled drawers rather than one long form - the same lift a dialog's
     // collapsible group has, and the same answer to the pointer when the
     // header is one that opens.
-    background: root.collapsible && head.has-hover ? Theme.field : Theme.raised;
+    background: root.collapsible && head.has-hover ? Theme.field-hover : Theme.raised;
 
     animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
 
@@ -117,14 +117,14 @@ export component SectionHeader inherits Rectangle {
     HorizontalLayout {
         padding-left: Theme.pad;
         padding-right: Theme.pad;
-        spacing: 8px;
+        spacing: Theme.gap;
 
         if root.switchable: VerticalLayout {
             alignment: center;
             Rectangle {
                 width: 16px;
                 height: 16px;
-                border-radius: 4px;
+                border-radius: Theme.r-xs;
                 background: root.on ? Theme.accent : Theme.field-active;
                 opacity: root.switch-enabled ? 1.0 : 0.45;
 
@@ -207,7 +207,7 @@ export component Row inherits HorizontalLayout {
 
     padding-left: Theme.pad;
     padding-right: Theme.pad;
-    spacing: 8px;
+    spacing: Theme.gap;
     min-height: Theme.h;
 
     if root.label != "": Text {
@@ -246,7 +246,7 @@ export component IconButton inherits Rectangle {
     in property <bool> accent;
     /// widen past the square default; a worded button widens to its word
     in property <bool> wide;
-    in property <length> icon-size: 14px;
+    in property <length> icon-size: 15px;
     /// The mark's colour at rest. Muted, so a row of buttons reads as marks
     /// and not as a row of lights; a tray whose marks should stand out on
     /// their ground raises it.
@@ -255,19 +255,18 @@ export component IconButton inherits Rectangle {
     callback clicked();
 
     property <bool> lit: touch.has-hover && root.enabled;
-    // Checked is a lime *glyph* on a darker chip, never dark ink on a lime
-    // slab and not a lime-tinted one either: an activated tool button is a
-    // lime glyph on a slightly darker surface, so the toolbar reads as "this
-    // mode is on" without shouting. With the accent itself lime, even a 20%
-    // tint behind eight of them turns a tray into a row of green slabs. The
-    // glyph carries the state; the chip only has to sit back far enough to be
-    // seen behind it.
-    property <brush> tint: root.checked ? Theme.accent
+    // Checked is an accent glyph on an accent wash: an activated tool button
+    // reads as "this mode is on" without shouting, and the wash is the same
+    // soft the selected rows and tiles wear elsewhere, so one state reads
+    // the same everywhere. The glyph carries the state; the chip only has
+    // to sit back far enough to be seen behind it.
+    property <brush> tint: !root.enabled ? Theme.fg-dim
+        : root.checked ? Theme.accent
         : (root.lit && root.danger) ? Theme.danger
         : root.accent ? (root.lit ? Theme.accent-hover : Theme.accent)
         : root.lit ? Theme.fg-hot
         : root.idle;
-    property <length> side: 26px;
+    property <length> side: Theme.h;
     property <bool> ring;
 
     // Fixed across, free along. A Slint layout start-aligns a fixed-size child
@@ -306,7 +305,7 @@ export component IconButton inherits Rectangle {
         height: root.side;
         border-radius: Theme.r-sm;
         opacity: root.enabled ? 1.0 : 0.4;
-        background: root.checked ? Theme.well
+        background: root.checked ? Theme.accent-soft
             : !root.enabled ? Colors.transparent
             : (touch.has-hover && root.danger) ? Theme.danger-soft
             : (touch.has-hover && root.accent) ? Theme.accent-soft
