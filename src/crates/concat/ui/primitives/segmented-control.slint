@@ -145,8 +145,9 @@ export component SegmentedControl inherits Rectangle {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             glyph: root.icons[index];
-            size: 14px;
-            tint: index == root.current ? (root.tabs ? Theme.fg : Theme.accent)
+            size: 15px;
+            tint: root.disabled[index] ? Theme.fg-dim
+                : index == root.current ? (root.tabs ? Theme.fg : Theme.accent)
                 : segment.has-hover ? Theme.fg : Theme.fg-muted;
         }
 
