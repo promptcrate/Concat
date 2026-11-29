@@ -1,0 +1,24 @@
+id = "concat.cc-le-01"
+name = "Old Money"
+language = "Latin"
+order = 560
+offsetY = 0.3
+sample = "Old"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.42 }
+
+[style]
+content = "Old Money"
+fontFamily = "DM Serif Display"
+fontWeight = 700
+fontSize = 0.1
+color = "#fafaf9"
+italic = true
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#d4af37"
+fontWeight = 700
