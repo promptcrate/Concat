@@ -209,9 +209,9 @@ component StarChip inherits Rectangle {
 
     callback clicked();
 
-    width: 26px;
-    height: 26px;
-    border-radius: 13px;
+    width: Theme.h;
+    height: Theme.h;
+    border-radius: 15px;
     background: root.on ? Theme.accent-soft
         : touch.has-hover ? Theme.field-hover
         : Theme.field;
@@ -643,7 +643,7 @@ export component PresetStack inherits VerticalLayout {
             padding-left: root.pad;
             padding-right: root.pad;
             spacing: 6px;
-            height: 26px;
+            height: Theme.h;
 
             StarChip {
                 on: root.favourites-only;
@@ -656,7 +656,7 @@ export component PresetStack inherits VerticalLayout {
             // leads them, and is where a library opens.
             for label[i] in [I18n.t("common.all")]: Rectangle {
                 property <bool> picked: !root.favourites-only && root.group == -1;
-                border-radius: 13px;
+                border-radius: 15px;
                 background: self.picked ? Theme.accent
                     : all-touch.has-hover ? Theme.field-hover : Theme.field;
                 min-width: all-text.preferred-width + 20px;
@@ -687,7 +687,7 @@ export component PresetStack inherits VerticalLayout {
 
             for label[i] in root.group-labels: Rectangle {
                 property <bool> picked: !root.favourites-only && root.group == i;
-                border-radius: 13px;
+                border-radius: 15px;
                 background: self.picked ? Theme.accent
                     : pill-touch.has-hover ? Theme.field-hover : Theme.field;
                 min-width: pill-text.preferred-width + 20px;
@@ -744,7 +744,7 @@ export component PresetStack inherits VerticalLayout {
                 // Borderless surfaces rather than drawn boxes: the grid reads
                 // as one shelf, and the one on the clip is the one that
                 // stands out, tinted and outlined in the accent.
-                border-radius: Theme.r;
+                border-radius: Theme.r-lg;
                 border-width: 1px;
                 border-color: tile.in-chain ? Theme.accent : Colors.transparent;
                 background: tile.in-chain ? Theme.accent-soft
@@ -770,9 +770,9 @@ export component PresetStack inherits VerticalLayout {
                         // The mark in a round badge of its own, which fills
                         // with the accent once the effect is on the clip.
                         Rectangle {
-                            width: 28px;
-                            height: 28px;
-                            border-radius: 14px;
+                            width: Theme.h;
+                            height: Theme.h;
+                            border-radius: 15px;
                             background: tile.in-chain ? Theme.accent
                                 : tile-touch.has-hover ? Theme.field-active : Theme.field;
 
@@ -1069,12 +1069,12 @@ component ToolButton inherits Rectangle {
 
     callback clicked();
 
-    width: 30px;
-    height: 30px;
+    width: Theme.h;
+    height: Theme.h;
 
     IconButton {
         x: 0;
-        width: 30px;
+        width: Theme.h;
         glyph: root.glyph;
         label: root.label;
         checked: root.checked;
@@ -2179,7 +2179,9 @@ export component VideoPanel inherits VerticalLayout {
             for row[index] in root.selected.masks: Rectangle {
                 height: 30px;
                 property <bool> current: index == root.selected.mask-index;
-                background: self.current ? Theme.field-active : row-touch.has-hover ? Theme.field-hover : transparent;
+                background: self.current ? Theme.accent-soft : row-touch.has-hover ? Theme.field-hover : transparent;
+                border-width: self.current ? 1px : 0px;
+                border-color: Theme.accent;
                 border-radius: Theme.r;
 
                 row-touch := TouchArea {
@@ -2495,7 +2497,7 @@ component Comparison inherits Rectangle {
 
     height: 180px;
     background: Theme.well;
-    border-radius: Theme.r-sm;
+    border-radius: Theme.r;
     clip: true;
 
     // The picture's own box inside the well, fitted whole.
@@ -2545,16 +2547,16 @@ component Comparison inherits Rectangle {
     Rectangle {
         x: root.px + 6px; y: root.py + 6px;
         width: before-text.preferred-width + 10px; height: 18px;
-        border-radius: 4px;
-        background: #000000a0;
-        before-text := Text { text: root.before-label; color: #ffffff; font-size: Theme.fs-sm; }
+        border-radius: Theme.r-xs;
+        background: Theme.scrim;
+        before-text := Text { text: root.before-label; color: Theme.on-scrim; font-size: Theme.fs-sm; }
     }
     Rectangle {
         x: root.px + root.pw - self.width - 6px; y: root.py + 6px;
         width: after-text.preferred-width + 10px; height: 18px;
-        border-radius: 4px;
-        background: #000000a0;
-        after-text := Text { text: root.after-label; color: #ffffff; font-size: Theme.fs-sm; }
+        border-radius: Theme.r-xs;
+        background: Theme.scrim;
+        after-text := Text { text: root.after-label; color: Theme.on-scrim; font-size: Theme.fs-sm; }
     }
 
     TouchArea {
