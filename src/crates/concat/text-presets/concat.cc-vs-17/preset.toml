@@ -1,0 +1,24 @@
+id = "concat.cc-vs-17"
+name = "Ella Soft"
+language = "Latin"
+order = 508
+offsetY = 0.3
+sample = "Ella"
+
+[animation]
+enter = { move = "rise", seconds = 0.55 }
+cycle = { loop = "float", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Ella Soft"
+fontFamily = "Montserrat"
+fontWeight = 700
+fontSize = 0.095
+color = "#fef9c3"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#fde047"
+fontWeight = 700
