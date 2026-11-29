@@ -142,7 +142,7 @@ export component GainFader inherits VerticalLayout {
     }
 
     fader := Rectangle {
-        height: 28px;
+        height: Theme.h;
 
         property <length> inset: 7px;
         property <length> usable: Math.max(1px, self.width - 2 * self.inset);
@@ -160,7 +160,7 @@ export component GainFader inherits VerticalLayout {
             y: (parent.height - self.height) / 2;
             width: parent.width;
             height: 6px;
-            border-radius: 3px;
+            border-radius: Theme.r-xs;
             border-width: 1px;
             border-color: Theme.line;
             background: Theme.well;
@@ -253,7 +253,7 @@ export component GainFader inherits VerticalLayout {
             text: mark.text;
             color: mark.at == 0 ? Theme.fg-muted : Theme.fg-dim;
             font-family: Theme.font-technical;
-            font-size: 10px;
+            font-size: Theme.fs-xs;
         }
     }
 }
