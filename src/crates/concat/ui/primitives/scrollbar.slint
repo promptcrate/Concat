@@ -52,7 +52,7 @@ export component ThinScrollbar inherits Rectangle {
         y: root.thumb-y;
         width: 4px;
         height: root.thumb-h;
-        border-radius: 2px;
+        border-radius: Theme.r-sm;
         background: (grab.pressed || grab.has-hover) ? Theme.fg-dim : Theme.line-strong;
 
         animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
