@@ -1,0 +1,26 @@
+id = "concat.cc-cc-07-highlight"
+name = "Staggered Bold"
+language = "Latin"
+order = 518
+reveal = true
+offsetY = 0.3
+sample = "STAGGERED"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.42 }
+
+[style]
+content = "Staggered Bold"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.116
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.014
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#fb923c"
+fontWeight = 900
