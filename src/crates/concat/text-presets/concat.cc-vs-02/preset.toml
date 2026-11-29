@@ -1,0 +1,25 @@
+id = "concat.cc-vs-02"
+name = "Viral Green Red Pop"
+language = "Latin"
+order = 493
+offsetY = 0.3
+sample = "VIRAL"
+
+[animation]
+enter = { move = "squash", seconds = 0.44 }
+
+[style]
+content = "Viral Green Red Pop"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.121
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.016
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#22c55e"
+fontWeight = 900
