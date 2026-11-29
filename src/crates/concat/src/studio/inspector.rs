@@ -478,6 +478,95 @@ fn set_motion(motion: &mut model::Motion, field: ClipField, value: f64) {
     }
 }
 
+impl Studio {
+    /// A motion pick on the Captions page's Animations tab: the lane
+    /// look's motion, so every caption on the lane takes it. One undo
+    /// step per pick; the clip's own motion is untouched.
+    pub fn set_caption_motion(&mut self, field: ClipField, value: f64) {
+        if !matches!(
+            field,
+            ClipField::MotionIn
+                | ClipField::MotionInSeconds
+                | ClipField::MotionOut
+                | ClipField::MotionOutSeconds
+                | ClipField::MotionLoop
+                | ClipField::MotionLoopSeconds
+                | ClipField::MotionLoopAmount
+        ) {
+            return;
+        }
+        let lanes = crate::panes::captions::caption_lane_looks(self);
+        if lanes.is_empty() {
+            return;
+        }
+        self.flush_commit();
+        let commands: Vec<Command> = lanes
+            .into_iter()
+            .map(|(lane, mut look)| {
+                set_motion(&mut look.motion, field, value);
+                Command::SetCaptionLook {
+                    lane,
+                    look: Some(look),
+                }
+            })
+            .collect();
+        self.apply(Command::Batch { commands });
+    }
+
+    /// The word-by-word reveal switch on the Captions page's Animations
+    /// tab: the lane look's reveal, for every caption on the lane.
+    pub fn set_caption_reveal(&mut self, reveal: bool) {
+        let lanes = crate::panes::captions::caption_lane_looks(self);
+        if lanes.is_empty() {
+            return;
+        }
+        self.flush_commit();
+        let commands: Vec<Command> = lanes
+            .into_iter()
+            .map(|(lane, mut look)| {
+                look.reveal = reveal;
+                Command::SetCaptionLook {
+                    lane,
+                    look: Some(look),
+                }
+            })
+            .collect();
+        self.apply(Command::Batch { commands });
+    }
+
+    /// A library pick on the Captions page's Animations tab: only the
+    /// entry's motion and reveal land on the lane - its style, place and
+    /// words are untouched. Nothing when the pick names no entry, or
+    /// there is no caption lane yet.
+    pub fn apply_caption_animation(&mut self, index: i32) {
+        let Some(entry) = usize::try_from(index)
+            .ok()
+            .and_then(|index| crate::panes::captions::CAPTION_ANIMATIONS.get(index))
+        else {
+            return;
+        };
+        let motion = crate::panes::captions::animation_motion(entry);
+        let reveal = entry.reveal;
+        let lanes = crate::panes::captions::caption_lane_looks(self);
+        if lanes.is_empty() {
+            return;
+        }
+        self.flush_commit();
+        let commands: Vec<Command> = lanes
+            .into_iter()
+            .map(|(lane, mut look)| {
+                look.motion = motion.clone();
+                look.reveal = reveal;
+                Command::SetCaptionLook {
+                    lane,
+                    look: Some(look),
+                }
+            })
+            .collect();
+        self.apply(Command::Batch { commands });
+    }
+}
+
 /// One of the Text tab's numbers onto a title's look.
 fn set_title(text: &mut Title, field: ClipField, value: f64) {
     match field {
