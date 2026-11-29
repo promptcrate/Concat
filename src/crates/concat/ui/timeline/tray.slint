@@ -14,9 +14,9 @@ import { Editor } from "../editor.slint";
 // The tool set: add-track first, then undo and redo, then the three edit
 // actions, then snapping, then the tools a clip's sound and words need
 // - captions, a spoken title, detaching the sound - and the view controls
-// pushed to the far end. The metrics: 40px
+// pushed to the far end. The metrics: 44px
 // tall, 4px between buttons, an 18px hairline with 4px of air on each side
-// between groups. Tight, without crowding a 26px button.
+// between groups. Tight, without crowding a 30px button.
 //
 // The sound and word tools sit on the bar rather than behind a menu,
 // because a menu is where a tool goes to not be found. They are marks like
@@ -54,6 +54,10 @@ component Divider inherits Rectangle {
 // default is for a row that must not compete with what it sits beside; this
 // row sits on its own strip under the lanes, where a muted mark reads as
 // switched off, and a switched-off one has nothing dimmer left to be.
+// Full standard height: the chip is Theme.h, so it fills the tray's row
+// rather than floating in it. The checked wash itself — accent-soft behind
+// an accent glyph — lives in IconButton (primitives/panel.slint), outside
+// this file; the glyph already tints accent when checked.
 component TrayButton inherits IconButton {
     idle: Theme.fg;
 }
@@ -104,8 +108,8 @@ component MenuItem inherits Rectangle {
 component AddMenu inherits Rectangle {
     callback add-track(bottom: bool);
 
-    width: 26px;
-    height: 26px;
+    width: Theme.h;
+    height: Theme.h;
 
     property <length> row-h: 26px;
 
@@ -219,7 +223,7 @@ export component TimelineTray inherits Rectangle {
     callback zoom(factor: float);
     callback meters-shown-changed(on: bool);
 
-    height: 40px;
+    height: 44px;
     background: Theme.panel;
 
     Rectangle {
