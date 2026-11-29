@@ -1,0 +1,26 @@
+id = "concat.cc-ng-11"
+name = "Plasma Pink"
+language = "Latin"
+order = 558
+offsetY = 0.3
+sample = "PLASMA"
+
+[animation]
+enter = { move = "fade", seconds = 0.46 }
+cycle = { loop = "heartbeat", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Plasma Pink"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.105
+color = "#fdf2f8"
+textCase = "upper"
+strokeWidth = 0.01
+strokeColor = "#831843"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#ec4899"
+fontWeight = 800
