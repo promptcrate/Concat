@@ -1,0 +1,26 @@
+id = "concat.cc-vs-05-highlight"
+name = "Viral Neon Accent"
+language = "Latin"
+order = 496
+reveal = true
+offsetY = 0.3
+sample = "VIRAL"
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "Viral Neon Accent"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.116
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#38bdf8"
+fontWeight = 900
