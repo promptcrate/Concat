@@ -1,0 +1,28 @@
+id = "concat.cc-ee-08-highlight"
+name = "Finance Green Ticker"
+language = "Latin"
+order = 609
+reveal = true
+offsetY = 0.3
+sample = "FINANCE"
+
+[animation]
+enter = { move = "squash", seconds = 0.36 }
+
+[style]
+content = "Finance Green Ticker"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.074
+color = "#f8fafc"
+textCase = "upper"
+background = "#052e16eb"
+backgroundRadius = 0.02
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#22c55e"
+fontWeight = 700
