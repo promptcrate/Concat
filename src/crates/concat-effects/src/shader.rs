@@ -84,10 +84,11 @@ struct Frame {
 @group(3) @binding(1) var reveal_sampler: sampler;
 
 /// A title's per-word reveal order at `uv`, 0..1 - the word painted there,
-/// 0 for the first and 1 for the last, and 0 wherever no word was. A
-/// pass over anything but a title reads the identity map here, which is
-/// 0 everywhere: `reveal_order(uv) <= progress` is then always true, so a
-/// package built on it is a no-op off a title with no special casing.
+/// 0 for the first and `(n - 1) / n` for the last of `n` words, and 1.0
+/// wherever no word was. A pass over anything but a title reads the
+/// identity map here, which is 1.0 everywhere: a package that gates on
+/// `reveal_order(uv) <= progress` must treat 1.0 as background - always
+/// shown, never a word - or it would hide the whole layer until the end.
 fn reveal_order(uv: vec2<f32>) -> f32 {
     return textureSampleLevel(reveal_texture, reveal_sampler, uv, 0.0).r;
 }
