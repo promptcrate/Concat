@@ -112,7 +112,7 @@ component SamplePicker inherits Rectangle {
     property <length> list-h: Math.min(4 * root.row-h + 8px, root.content-h);
     property <bool> has-current: root.current >= 0 && root.current < root.names.length;
 
-    height: 34px;
+    height: Theme.h;
     horizontal-stretch: 1;
     border-radius: Theme.r;
     background: (list.is-open || trigger.has-hover) ? Theme.field-hover : Theme.field;
@@ -167,7 +167,7 @@ component SamplePicker inherits Rectangle {
             background: Theme.raised;
             border-width: 1px;
             border-color: Theme.line-strong;
-            border-radius: Theme.r;
+            border-radius: Theme.r-lg;
             clip: true;
 
             Flickable {
@@ -181,7 +181,7 @@ component SamplePicker inherits Rectangle {
                         height: root.row-h;
                         border-radius: Theme.r-sm;
                         background: index == root.current ? Theme.accent-soft
-                            : pick.has-hover ? Theme.field
+                            : pick.has-hover ? Theme.field-hover
                             : Colors.transparent;
 
                         HorizontalLayout {
