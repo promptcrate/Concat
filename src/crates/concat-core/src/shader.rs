@@ -220,10 +220,14 @@ impl Lut {
 }
 
 /// A title's words, baked into one grayscale map the size of its canvas:
-/// each pixel holds the normalized order (0 first, 1 last) of the word
-/// painted there, 0 wherever no word was - background is moot since it is
-/// transparent regardless, so it is left "already revealed" rather than
-/// given a value that would mean something if it were ever visible.
+/// each pixel holds the normalized order (0 first, `(n - 1) / n` last) of
+/// the word painted there, and 1.0 wherever no word was — background is
+/// painted at 1.0, not 0, so a shader can tell a word's pixels from the
+/// plate and the empty canvas behind them: only a word's own order ever
+/// matches the active word, and only a word is ever gated by `progress`.
+/// A word's order is its index over the word count, the same share the
+/// reveal keys step by, so a word appears exactly when `progress` reaches
+/// its start key.
 ///
 /// This is how a per-word reveal effect works without the renderer or the
 /// shader knowing what a "word" is: the layout that already happens to
@@ -246,13 +250,14 @@ impl RevealMap {
     /// A map `width` by `height`, `rects` each `(x, y, width, height)` in
     /// canvas pixels and in the order the words should reveal - reading
     /// order is what a caller normally means. A pixel outside every rect
-    /// stays revealed from the start; one inside more than one keeps the
-    /// later word's order, though words in practice never overlap.
+    /// stays at 1.0, the background value no word ever carries; one inside
+    /// more than one keeps the later word's order, though words in
+    /// practice never overlap.
     pub fn from_rects(width: u32, height: u32, rects: &[(i32, i32, u32, u32)]) -> RevealMap {
-        let mut gray = vec![0u8; width as usize * height as usize];
-        let last = rects.len().saturating_sub(1).max(1) as f32;
+        let mut gray = vec![u8::MAX; width as usize * height as usize];
+        let count = rects.len().max(1) as f32;
         for (index, &(x, y, w, h)) in rects.iter().enumerate() {
-            let value = ((index as f32 / last) * 255.0).round() as u8;
+            let value = ((index as f32 / count) * 255.0).round() as u8;
             let x0 = x.clamp(0, width as i32) as u32;
             let y0 = y.clamp(0, height as i32) as u32;
             let x1 = (x + w as i32).clamp(0, width as i32) as u32;
@@ -348,17 +353,18 @@ mod tests {
     #[test]
     fn the_identity_reveal_map_reveals_everywhere() {
         let map = RevealMap::identity();
-        assert!(map.gray.iter().all(|&g| g == 0));
+        assert!(map.gray.iter().all(|&g| g == u8::MAX));
     }
 
     #[test]
     fn word_rects_are_ordered_zero_to_full_and_outside_stays_revealed() {
         let map = RevealMap::from_rects(10, 10, &[(0, 0, 2, 2), (5, 0, 2, 2), (0, 5, 2, 2)]);
         assert_eq!(map.gray[0], 0);
-        assert_eq!(map.gray[5], 128);
-        assert_eq!(map.gray[5 * 10], 255);
-        // A pixel no rect covers is left at the "already revealed" value.
-        assert_eq!(map.gray[9 * 10 + 9], 0);
+        assert_eq!(map.gray[5], 85);
+        assert_eq!(map.gray[5 * 10], 170);
+        // A pixel no rect covers is background, 255: always shown, and
+        // never mistaken for a word by a highlight.
+        assert_eq!(map.gray[9 * 10 + 9], 255);
     }
 
     /// A stage's picture is the layer's size shrunk and rounded up, never
