@@ -170,16 +170,15 @@ pub(crate) fn first_caption_on(doc: &Model, lane: LaneId) -> Option<String> {
         .map(|(id, _)| id.to_string())
 }
 
-/// The inspector jump a new sole selection asks for: Text › Animate when
-/// the selection is a caption the inspector has not already opened on,
-/// and nothing when it is not a caption or is the one already opened on.
-pub(crate) fn caption_jump(
-    doc: &Model,
-    sole: Option<&str>,
-    last: Option<&str>,
-) -> Option<(&'static str, &'static str)> {
-    let id = sole?;
-    (is_caption(doc, id) && last != Some(id)).then_some(("Text", "Animate"))
+/// Whether a new sole selection asks for the Captions page's Animations
+/// tab: true when the selection is a caption the panel has not already
+/// been opened on, and false when it is not a caption or is the one
+/// already opened on.
+pub(crate) fn caption_jump(doc: &Model, sole: Option<&str>, last: Option<&str>) -> bool {
+    let Some(id) = sole else {
+        return false;
+    };
+    is_caption(doc, id) && last != Some(id)
 }
 
 impl CaptionsPane {
@@ -778,8 +777,8 @@ fn language_at(index: i32) -> Option<String> {
 }
 
 /// Applies the captions' edit, then opens the first caption placed on
-/// its Animate page: selected, and the inspector jumped to Text ›
-/// Animate. Nothing is selected or jumped when the edit placed no
+/// the Captions page's Animations tab: selected, and the library jumped
+/// there. Nothing is selected or jumped when the edit placed no
 /// caption - an empty batch, or a lane with no title on it.
 fn place_and_reveal(studio: &mut Studio, font: Option<Command>, commands: Vec<Command>) {
     let before = caption_lanes(studio.doc());
@@ -798,7 +797,7 @@ fn place_and_reveal(studio: &mut Studio, font: Option<Command>, commands: Vec<Co
     };
     studio.selection = vec![first.clone()];
     studio.animate_jump_selection = Some(first);
-    studio.inspector_jump = (studio.inspector_jump.0 + 1, "Text", "Animate");
+    studio.captions_anim_jump += 1;
 }
 
 /// Imported cues keep the file's timing, including captions shorter than
@@ -1765,20 +1764,21 @@ mod tests {
     }
 
     /// Placing captions makes a caption lane, and the jump a new selection
-    /// of one of them asks for is Text › Animate - once, not again while
-    /// the same caption stays selected, but again for the next caption; a
-    /// plain title or a video clip asks for nothing.
+    /// of one of them asks for is the Captions page's Animations tab -
+    /// once, not again while the same caption stays selected, but again
+    /// for the next caption; a plain title or a video clip asks for
+    /// nothing.
     #[test]
-    fn selecting_a_caption_asks_for_its_animate_page() {
+    fn selecting_a_caption_asks_for_its_animations_tab() {
         use concat_doc::commands::Command;
         let mut bench = crate::doc_view::bench::Bench::new();
         assert!(super::caption_lanes(bench.doc()).is_empty());
-        assert_eq!(super::caption_jump(bench.doc(), None, None), None);
+        assert!(!super::caption_jump(bench.doc(), None, None));
         // A video clip is not a caption.
         let media = bench.add_media("take.mov", concat_doc::model::MediaKind::Video, 10.0);
         let video = bench.add_clip(media, bench.main_lane(), 0.0).to_string();
         assert!(!super::is_caption(bench.doc(), &video));
-        assert_eq!(super::caption_jump(bench.doc(), Some(&video), None), None);
+        assert!(!super::caption_jump(bench.doc(), Some(&video), None));
         // A plain title, on a lane of its own, is not a caption either.
         bench.apply(&Command::AddTextClip {
             start: crate::doc_view::tick(0.0),
@@ -1798,10 +1798,7 @@ mod tests {
             .collect();
         assert_eq!(titles.len(), 1);
         assert!(!super::is_caption(bench.doc(), &titles[0]));
-        assert_eq!(
-            super::caption_jump(bench.doc(), Some(&titles[0]), None),
-            None
-        );
+        assert!(!super::caption_jump(bench.doc(), Some(&titles[0]), None));
         // Two captions placed: one new caption lane, two titles on it.
         let cues = crate::srt::parse(
             "1\n00:00:01,000 --> 00:00:01,100\nOlá\nAção\n\n2\n00:00:02,000 --> 00:00:03,000\nFim\n",
@@ -1827,19 +1824,18 @@ mod tests {
         );
         for id in &captions {
             assert!(super::is_caption(bench.doc(), id));
-            assert_eq!(
-                super::caption_jump(bench.doc(), Some(id), None),
-                Some(("Text", "Animate"))
-            );
+            assert!(super::caption_jump(bench.doc(), Some(id), None));
         }
         // The same caption held: no jump again; the next caption: a jump.
-        assert_eq!(
-            super::caption_jump(bench.doc(), Some(&captions[0]), Some(&captions[0])),
-            None
-        );
-        assert_eq!(
-            super::caption_jump(bench.doc(), Some(&captions[1]), Some(&captions[0])),
-            Some(("Text", "Animate"))
-        );
+        assert!(!super::caption_jump(
+            bench.doc(),
+            Some(&captions[0]),
+            Some(&captions[0])
+        ));
+        assert!(super::caption_jump(
+            bench.doc(),
+            Some(&captions[1]),
+            Some(&captions[0])
+        ));
     }
 }
