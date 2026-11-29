@@ -40,8 +40,8 @@ component Tab inherits Rectangle {
     property <length> furniture: root.closable ? 38px : 22px;
 
     width: renaming ? 112px : root.text-w + root.furniture;
-    height: 30px;
-    border-radius: Theme.r-sm;
+    height: Theme.h;
+    border-radius: Theme.r;
     // Bottom corners squared: the tab meets the strip's edge, it does not
     // float above it. Slint has no per-corner radius, so the two lower corners
     // are filled back in by the band below.
@@ -54,9 +54,9 @@ component Tab inherits Rectangle {
     // squares off the bottom corners the radius above rounded
     Rectangle {
         x: 0;
-        y: parent.height - Theme.r-sm;
+        y: parent.height - Theme.r;
         width: parent.width;
-        height: Theme.r-sm;
+        height: Theme.r;
         background: parent.background;
     }
 
