@@ -3,7 +3,8 @@
 
 import { I18n } from "../i18n.slint";
 import { Theme, Fmt, Glyph, Icon, Payload, Tip } from "../primitives/primitives.slint";
-import { Pane, PaneScroll } from "pane.slint";
+import { Pane } from "pane.slint";
+import { PaneScroll } from "pane-scroll.slint";
 import { HairlineSplitter } from "splitter.slint";
 import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
 import { ClipField, ClipKind, ClipTextField, SelectedClipData, TextAlignment } from "../timeline/model.slint";
@@ -23,8 +24,8 @@ import { CaptionAnimation, CaptionsForm, CaptionsSheetData, CaptionStyles } from
 
 export { SourcePreview }
 
-// The library pane: a strip of pages across the top, then a narrow category
-// sidebar and the browsing area beside it. Media is the bin; Audio keeps
+// The library pane: a rail of pages down the left edge, then a narrow
+// category sidebar and the browsing area beside it. Media is the bin; Audio
 // the user's own sounds across projects; Text adds a
 // title; Transitions, Effects and Filters each browse a catalogue;
 // Adjustments lays a layer that grades everything beneath it and keeps the
@@ -68,7 +69,7 @@ export struct MediaItemData {
     preparing: float,
 }
 
-// ── the page strip ───────────────────────────────────────────────────────────
+// ── the page rail ───────────────────────────────────────────────────────────
 
 component LibraryTab inherits Rectangle {
     in property <string> label;
@@ -76,6 +77,10 @@ component LibraryTab inherits Rectangle {
     /// lines and only ever needed one, so the second is where the mark goes.
     in property <Glyph> glyph;
     in property <bool> current;
+    /// The label's size: the rail's chips read at extra-small, so the
+    /// longest name still fits its chip; anywhere else they read at
+    /// body-small, which is the size they were drawn at.
+    in property <length> label-size: Theme.fs-sm;
 
     callback clicked();
 
@@ -100,9 +105,9 @@ component LibraryTab inherits Rectangle {
 
     animate tint { duration: 140ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
 
-    // Two lines in the 40px a chip gets inside the strip: 13px of mark, 2px of
-    // air, then the label at fs-sm, with 6px above and below so the two
-    // lines sit in the chip rather than against its edges. The strip is 52px
+    // Two lines in the 48px a chip gets in the rail: 13px of mark, 2px of
+    // air, then the label at label-size, with 6px above and below so the two
+    // lines sit in the chip rather than against its edges.
     // so the three pane headers keep one edge across the window (see
     // PaneHeader).
     VerticalLayout {
@@ -125,7 +130,7 @@ component LibraryTab inherits Rectangle {
         Text {
             text: root.label;
             color: root.tint;
-            font-size: Theme.fs-sm;
+            font-size: root.label-size;
             horizontal-alignment: center;
             vertical-alignment: center;
             overflow: elide;
@@ -150,42 +155,6 @@ component LibraryTab inherits Rectangle {
     }
 }
 
-// One end of the page strip: a slim button that moves the chips along by
-// most of a track, fading the chips out under itself so a chip half under
-// it reads as continuing rather than cut.
-component StripEnd inherits Rectangle {
-    in property <Glyph> glyph;
-    in property <brush> fade;
-
-    callback clicked();
-
-    y: 0;
-    width: 22px;
-    background: root.fade;
-
-    Rectangle {
-        x: root.glyph == Glyph.chevron-left ? 2px : parent.width - self.width - 2px;
-        y: (parent.height - self.height) / 2;
-        width: 16px;
-        height: 16px;
-        border-radius: Theme.r-xs;
-        background: touch.has-hover ? Theme.field-hover : Theme.field;
-
-        Icon {
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            glyph: root.glyph;
-            size: 10px;
-            weight: 2.4;
-            tint: touch.has-hover ? Theme.fg : Theme.fg-muted;
-        }
-    }
-
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
 
 // ── the category sidebar ─────────────────────────────────────────────────────
 
@@ -1966,7 +1935,7 @@ component CaptionsPanel inherits VerticalLayout {
                 width: parent.width;
                 height: parent.height;
                 padding-left: 10px;
-                padding-right: 56px;
+                padding-right: entry.highlight > 0 ? 112px : 56px;
                 spacing: 8px;
 
                 Text {
@@ -1997,6 +1966,28 @@ component CaptionsPanel inherits VerticalLayout {
                 opacity: anim-row.preview-pose.opacity;
                 transform-rotation: anim-row.preview-pose.rotation * 1deg;
                 transform-scale: anim-row.preview-pose.scale;
+            }
+
+            /// The read-along mode badge, so the new Travel/Fill
+            /// behaviour is visible on the row before picking: the
+            /// entry's highlight, not just its whole-line motion.
+            if entry.highlight > 0: Rectangle {
+                width: 52px;
+                height: 18px;
+                x: parent.width - 112px;
+                y: 9px;
+                border-radius: 9px;
+                background: #6366f1;
+                Text {
+                    text: entry.highlight == 1 ? "TRAVEL" : "FILL";
+                    color: #ffffff;
+                    font-size: 9px;
+                    font-weight: Theme.weight-title;
+                    width: parent.width;
+                    height: parent.height;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
             }
 
             TouchArea {
@@ -2230,9 +2221,6 @@ export component MediaPane inherits Rectangle {
     property <int> audio-category;
     property <bool> sounds-open: true;
     property <bool> voices-open: true;
-    /// How far left the page strip can be pushed: nothing, while its chips
-    /// fit. See `strip`.
-    property <length> strip-floor: Math.min(0px, strip.width - strip.content-width);
     property <bool> categories-open: true;
     property <bool> generated-open: true;
     property <bool> text-open: true;
@@ -2282,170 +2270,41 @@ export component MediaPane inherits Rectangle {
     }
 
     Pane {
-        // The page strip. Its bottom edge is the pane's full-width divider,
-        // which is why the hairline is a child of this row and not a border on
-        // the pill below it.
-        Rectangle {
-            height: 52px;
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 0;
 
+        // The page rail: the pages down the left edge, icon over label,
+        // instead of a strip across the top. Ten pages in a row across the
+        // top were ten labels elided to nothing in a narrow seat, and a
+        // strip that had to be scrolled sideways to be read at all; down
+        // the edge they are a column of buttons, each with room for its
+        // own name, and the browsing area beside them is wider for it.
+        // The switcher leads the rail, as it leads every other pane's
+        // header — this pane has no header of its own.
+        rail := Rectangle {
+            width: 80px;
+
+            // The rail's own right edge, so the pages read as a column
+            // apart from the browsing area and not as a wider sidebar.
             Rectangle {
-                y: parent.height - 1px;
-                height: 1px;
+                x: parent.width - 1px;
+                y: 0;
+                width: 1px;
+                height: parent.height;
                 background: Theme.line;
             }
 
-            HorizontalLayout {
-                // 4px above and below, not the 8px at the sides: the chips
-                // carry a mark over their label and their own air around
-                // both, and those need the room within the 52px the strip
-                // shares with the other panes' headers.
-                padding-top: 4px;
-                padding-bottom: 4px;
-                padding-left: 8px;
-                padding-right: 8px;
-                spacing: 8px;
+            VerticalLayout {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
 
-                // The chips sit straight on the header, in its own colour:
-                // no sunken track and no border, so the strip reads as the
-                // pane's top bar and not as a box set into it. The current
-                // page's chip is the only lift.
-                track := Rectangle {
-                    border-radius: Theme.r;
-                    clip: true;
-
-                    // The chips share the track's width while they fit, and
-                    // run past its end when they do not: seven pages in a
-                    // narrow seat would otherwise be seven labels elided to
-                    // nothing. What runs past is reached by the two end
-                    // buttons below, not a scrollbar - a bar under a row of
-                    // chips 40px tall is a second row where there is no room
-                    // for one.
-                    strip := Flickable {
-                        x: 0;
-                        y: 0;
-                        width: parent.width;
-                        height: parent.height;
-                        // A chip is clicked, not flicked: a Flickable that
-                        // took the drag would take it off the chips, and
-                        // the buttons do the moving.
-                        interactive: false;
-                        content-width: Math.max(self.width, chips.preferred-width);
-                        content-height: self.height;
-
-                        animate content-x { duration: 180ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
-
-                        // A seat widened while the strip was scrolled would
-                        // keep the chips pushed left of a track that now
-                        // has room for them.
-                        changed width => {
-                            self.content-x = Math.max(root.strip-floor, Math.min(0px, self.content-x));
-                        }
-
-                        chips := HorizontalLayout {
-                            x: 0;
-                            y: 0;
-                            width: strip.content-width;
-                            height: strip.height;
-                            padding: 2px;
-                            spacing: 2px;
-
-                        LibraryTab {
-                            glyph: Glyph.film;
-                            label: I18n.t("common.media");
-                            current: root.tab == 0;
-                            clicked => { root.tab = 0; }
-                        }
-                        // Beside Media: the page
-                        // number is the last one handed out, not the place.
-                        LibraryTab {
-                            glyph: Glyph.music;
-                            label: I18n.t("common.audio");
-                            current: root.tab == 8;
-                            clicked => { root.tab = 8; }
-                        }
-                        LibraryTab {
-                            glyph: Glyph.text-mark;
-                            label: I18n.t("common.text");
-                            current: root.tab == 1;
-                            clicked => { root.tab = 1; }
-                        }
-                        // Beside Text: the page
-                        // number is the last one handed out, not the place.
-                        LibraryTab {
-                            glyph: Glyph.captions;
-                            label: I18n.t("captions.captions");
-                            current: root.tab == 9;
-                            clicked => { root.tab = 9; }
-                        }
-                        LibraryTab {
-                            glyph: Glyph.sticker;
-                            label: I18n.t("mediaPane.stickers");
-                            current: root.tab == 2;
-                            clicked => { root.tab = 2; }
-                        }
-                        LibraryTab {
-                            glyph: Glyph.transition;
-                            label: I18n.t("mediaPane.transitions");
-                            current: root.tab == 3;
-                            clicked => { root.tab = 3; }
-                        }
-                        LibraryTab {
-                            glyph: Glyph.sparkle;
-                            label: I18n.t("common.effects");
-                            current: root.tab == 4;
-                            clicked => { root.tab = 4; }
-                        }
-                        LibraryTab {
-                            glyph: Glyph.filter;
-                            label: I18n.t("mediaPane.filters");
-                            current: root.tab == 5;
-                            clicked => { root.tab = 5; }
-                        }
-                        // Beside Filters: the page
-                        // number is the last one handed out, not the place.
-                        LibraryTab {
-                            glyph: Glyph.sun;
-                            label: I18n.t("mediaPane.adjustments");
-                            current: root.tab == 7;
-                            clicked => { root.tab = 7; }
-                        }
-                        LibraryTab {
-                            glyph: Glyph.slot;
-                            label: I18n.t("mediaPane.templates");
-                            current: root.tab == 6;
-                            clicked => { root.tab = 6; }
-                        }
-                        }
-                    }
-
-                    // The end buttons, over the strip, each there only while
-                    // there is something past its end to go to.
-                    if strip.content-x < 0px: StripEnd {
-                        x: 0;
-                        height: parent.height;
-                        glyph: Glyph.chevron-left;
-                        fade: @linear-gradient(90deg, Theme.panel 60%, transparent);
-                        clicked => {
-                            strip.content-x = Math.min(0px, strip.content-x + strip.width * 0.6);
-                        }
-                    }
-                    if strip.content-x > root.strip-floor: StripEnd {
-                        x: parent.width - self.width;
-                        height: parent.height;
-                        glyph: Glyph.chevron-right;
-                        fade: @linear-gradient(270deg, Theme.panel 60%, transparent);
-                        clicked => {
-                            strip.content-x = Math.max(root.strip-floor, strip.content-x - strip.width * 0.6);
-                        }
-                    }
-                }
-
-                // Outside the sunken track, not in it: the track holds the
-                // pages of *this* view and this button changes which view the
-                // pane is, which is a different question about a different
-                // thing.
-                VerticalLayout {
+                HorizontalLayout {
                     alignment: center;
+                    height: 44px;
+
                     PaneSwitcher {
                         kind: PaneKind.media;
                         seat: root.pane-seat;
@@ -2454,805 +2313,907 @@ export component MediaPane inherits Rectangle {
                         removed => { root.pane-removed(); }
                     }
                 }
+
+                Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+
+                PaneScroll {
+                    vertical-stretch: 1;
+
+                    VerticalLayout {
+                        padding-top: 6px;
+                        padding-bottom: 6px;
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        spacing: 2px;
+
+                        // The page number is the last one handed out, not
+                        // the place in the rail: Audio is 8, Captions 9,
+                        // Adjustments 7.
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.film;
+                            label: I18n.t("common.media");
+                            current: root.tab == 0;
+                            clicked => { root.tab = 0; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.music;
+                            label: I18n.t("common.audio");
+                            current: root.tab == 8;
+                            clicked => { root.tab = 8; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.text-mark;
+                            label: I18n.t("common.text");
+                            current: root.tab == 1;
+                            clicked => { root.tab = 1; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.captions;
+                            label: I18n.t("captions.captions");
+                            current: root.tab == 9;
+                            clicked => { root.tab = 9; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.sticker;
+                            label: I18n.t("mediaPane.stickers");
+                            current: root.tab == 2;
+                            clicked => { root.tab = 2; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.transition;
+                            label: I18n.t("mediaPane.transitions");
+                            current: root.tab == 3;
+                            clicked => { root.tab = 3; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.sparkle;
+                            label: I18n.t("common.effects");
+                            current: root.tab == 4;
+                            clicked => { root.tab = 4; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.filter;
+                            label: I18n.t("mediaPane.filters");
+                            current: root.tab == 5;
+                            clicked => { root.tab = 5; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.sun;
+                            label: I18n.t("mediaPane.adjustments");
+                            current: root.tab == 7;
+                            clicked => { root.tab = 7; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.slot;
+                            label: I18n.t("mediaPane.templates");
+                            current: root.tab == 6;
+                            clicked => { root.tab = 6; }
+                        }
+                    }
+                }
             }
         }
-
         // The page: category sidebar, hairline, browsing area. Positioned by
         // hand for the reason the workspace is — the sidebar is a fixed column
         // and the rest is the remainder, and saying that directly is shorter
         // than a layout plus the stretch factors that would express it.
-        body := Rectangle {
-            vertical-stretch: 1;
+            body := Rectangle {
+                horizontal-stretch: 1;
+                vertical-stretch: 1;
 
-            // The divider is the grab handle, exactly as it is between the
-            // track column and the lanes. The sidebar is the only fixed
-            // column in the window that could not be resized, and it is the
-            // one carrying the longest labels — "Transitions", a category
-            // name — so it was also the one most likely to be wrong for a
-            // given page at a given window width.
-            HairlineSplitter {
-                x: root.sidebar;
-                y: 0;
-                height: parent.height;
+                // The divider is the grab handle, exactly as it is between the
+                // track column and the lanes. The sidebar is the only fixed
+                // column in the window that could not be resized, and it is the
+                // one carrying the longest labels — "Transitions", a category
+                // name — so it was also the one most likely to be wrong for a
+                // given page at a given window width.
+                HairlineSplitter {
+                    x: root.sidebar;
+                    y: 0;
+                    height: parent.height;
 
-                pressed => { root.press-sidebar = root.sidebar-w; }
-                moved(delta) => {
-                    // Floored so the labels keep their room, and capped at
-                    // half the pane so the grid it is squeezing always has
-                    // more of the pane than the list of what to put in it.
-                    root.sidebar-w = Math.max(root.min-sidebar,
-                        Math.min(parent.width / 2, root.press-sidebar + delta));
+                    pressed => { root.press-sidebar = root.sidebar-w; }
+                    moved(delta) => {
+                        // Floored so the labels keep their room, and capped at
+                        // half the pane so the grid it is squeezing always has
+                        // more of the pane than the list of what to put in it.
+                        root.sidebar-w = Math.max(root.min-sidebar,
+                            Math.min(parent.width / 2, root.press-sidebar + delta));
+                    }
                 }
-            }
 
-            // Scrolled, like the grid beside it: Effects alone lists more
-            // shelves than a short pane is tall, and a clipped column hid
-            // Audio Effects below the fold with no way down to it.
-            PaneScroll {
-                // Pinned: an element with an explicit width but no x is
-                // CENTRED in its parent by Slint's default geometry, and this
-                // column spent two rounds of debugging drifting into the card
-                // grid because of exactly that. Every element in this file
-                // that sets one dimension must pin the other axis too.
-                x: 0;
-                width: root.sidebar;
-                height: parent.height;
+                // Scrolled, like the grid beside it: Effects alone lists more
+                // shelves than a short pane is tall, and a clipped column hid
+                // Audio Effects below the fold with no way down to it.
+                PaneScroll {
+                    // Pinned: an element with an explicit width but no x is
+                    // CENTRED in its parent by Slint's default geometry, and this
+                    // column spent two rounds of debugging drifting into the card
+                    // grid because of exactly that. Every element in this file
+                    // that sets one dimension must pin the other axis too.
+                    x: 0;
+                    width: root.sidebar;
+                    height: parent.height;
 
-                // One group per page, each behind its own `if`.
-                //
-                // These were plain children with a `visible` toggle and a
-                // height of zero when hidden, to keep a tab switch from
-                // re-instantiating anything. That was wrong in a way that only
-                // showed up on the later tabs: a zero-height child still takes
-                // its share of the layout's `spacing`, so every group started
-                // one pixel lower for each hidden row above it, and Templates
-                // sat a dozen pixels below Media. A conditional group costs a
-                // rebuild on a tab switch — which the pages themselves already
-                // pay, a few lines down — and cannot drift.
-                VerticalLayout {
-                    alignment: start;
-                    padding: 4px;
+                    // One group per page, each behind its own `if`.
+                    //
+                    // These were plain children with a `visible` toggle and a
+                    // height of zero when hidden, to keep a tab switch from
+                    // re-instantiating anything. That was wrong in a way that only
+                    // showed up on the later tabs: a zero-height child still takes
+                    // its share of the layout's `spacing`, so every group started
+                    // one pixel lower for each hidden row above it, and Templates
+                    // sat a dozen pixels below Media. A conditional group costs a
+                    // rebuild on a tab switch — which the pages themselves already
+                    // pay, a few lines down — and cannot drift.
+                    VerticalLayout {
+                        alignment: start;
+                        padding: 4px;
 
-                    if root.tab == 0: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("common.media");
-                            open: root.categories-open;
-                            toggled => { root.categories-open = !root.categories-open; }
-                        }
-                        if root.categories-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.allMedia");
-                            count: root.count-all;
-                            current: root.filter == MediaFilter.all;
-                            clicked => { root.narrow(MediaFilter.all); }
-                        }
-                        if root.categories-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("common.video");
-                            count: root.count-video;
-                            current: root.filter == MediaFilter.video;
-                            clicked => { root.narrow(MediaFilter.video); }
-                        }
-                        if root.categories-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("common.audio");
-                            count: root.count-audio;
-                            current: root.filter == MediaFilter.audio;
-                            clicked => { root.narrow(MediaFilter.audio); }
-                        }
-                        if root.categories-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.images");
-                            count: root.count-images;
-                            current: root.filter == MediaFilter.images;
-                            clicked => { root.narrow(MediaFilter.images); }
+                        if root.tab == 0: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("common.media");
+                                open: root.categories-open;
+                                toggled => { root.categories-open = !root.categories-open; }
+                            }
+                            if root.categories-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.allMedia");
+                                count: root.count-all;
+                                current: root.filter == MediaFilter.all;
+                                clicked => { root.narrow(MediaFilter.all); }
+                            }
+                            if root.categories-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("common.video");
+                                count: root.count-video;
+                                current: root.filter == MediaFilter.video;
+                                clicked => { root.narrow(MediaFilter.video); }
+                            }
+                            if root.categories-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("common.audio");
+                                count: root.count-audio;
+                                current: root.filter == MediaFilter.audio;
+                                clicked => { root.narrow(MediaFilter.audio); }
+                            }
+                            if root.categories-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.images");
+                                count: root.count-images;
+                                current: root.filter == MediaFilter.images;
+                                clicked => { root.narrow(MediaFilter.images); }
+                            }
+
+                            // What the editor made rather than the user
+                            // imported, one shelf per origin. A voice read
+                            // aloud is here and not under Audio, so the sound
+                            // the user brought stays tellable from the sound
+                            // the app wrote.
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("mediaPane.generated");
+                                open: root.generated-open;
+                                toggled => { root.generated-open = !root.generated-open; }
+                            }
+                            if root.generated-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("common.speech");
+                                count: root.count-speech;
+                                current: root.filter == MediaFilter.speech;
+                                clicked => { root.narrow(MediaFilter.speech); }
+                            }
+                            // A clip's sound written out as it played, from
+                            // the clip's own menu: a file of its own, apart
+                            // from the import it was cut from.
+                            if root.generated-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.processed");
+                                count: root.count-processed;
+                                current: root.filter == MediaFilter.processed;
+                                clicked => { root.narrow(MediaFilter.processed); }
+                            }
                         }
 
-                        // What the editor made rather than the user
-                        // imported, one shelf per origin. A voice read
-                        // aloud is here and not under Audio, so the sound
-                        // the user brought stays tellable from the sound
-                        // the app wrote.
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("mediaPane.generated");
-                            open: root.generated-open;
-                            toggled => { root.generated-open = !root.generated-open; }
+                        // Audio: the user's own sounds.
+                        if root.tab == 8: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("sounds.sounds");
+                                open: root.sounds-open;
+                                toggled => { root.sounds-open = !root.sounds-open; }
+                            }
+                            if root.sounds-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("sounds.mine");
+                                count: Sounds.mine.length;
+                                current: root.audio-category == 0;
+                                clicked => { root.audio-category = 0; }
+                            }
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("voices.voices");
+                                open: root.voices-open;
+                                toggled => { root.voices-open = !root.voices-open; }
+                            }
+                            if root.voices-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("voices.voices");
+                                count: Sounds.voices-saved.length;
+                                current: root.audio-category == 10;
+                                clicked => { root.audio-category = 10; }
+                            }
+                            if root.voices-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("voices.styles");
+                                current: root.audio-category == 11;
+                                clicked => { root.audio-category = 11; }
+                            }
                         }
-                        if root.generated-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("common.speech");
-                            count: root.count-speech;
-                            current: root.filter == MediaFilter.speech;
-                            clicked => { root.narrow(MediaFilter.speech); }
+
+                        if root.tab == 1: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("common.text");
+                                open: root.text-open;
+                                toggled => { root.text-open = !root.text-open; }
+                            }
+                            if root.text-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.styles");
+                                current: root.text-category == 0;
+                                clicked => { root.text-category = 0; }
+                            }
+                            // Beside Styles: the looks for other writing.
+                            if root.text-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.languages");
+                                current: root.text-category == 1;
+                                clicked => { root.text-category = 1; }
+                            }
                         }
-                        // A clip's sound written out as it played, from
-                        // the clip's own menu: a file of its own, apart
-                        // from the import it was cut from.
-                        if root.generated-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.processed");
-                            count: root.count-processed;
-                            current: root.filter == MediaFilter.processed;
-                            clicked => { root.narrow(MediaFilter.processed); }
+
+                        // Words from a clip's voice, or from a script, laid
+                        // down as titles; and SubRip in and out. The one shelf
+                        // there is, so its row is always the current one.
+                        if root.tab == 9: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("captions.captions");
+                                open: root.captions-open;
+                                toggled => { root.captions-open = !root.captions-open; }
+                            }
+                            if root.captions-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.autoCaptions");
+                                current: true;
+                                clicked => { }
+                            }
+                        }
+
+                        // Stickers: the one shelf there is, Shapes, so its row
+                        // is always the current one. Pictures and animated
+                        // stickers are shelves for another day.
+                        if root.tab == 2: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("mediaPane.stickers");
+                                open: root.stickers-open;
+                                toggled => { root.stickers-open = !root.stickers-open; }
+                            }
+                            if root.stickers-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.shapes");
+                                current: true;
+                            }
+                        }
+
+                        if root.tab == 3: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("mediaPane.transitions");
+                                open: root.transitions-open;
+                                toggled => { root.transitions-open = !root.transitions-open; }
+                            }
+                            if root.transitions-open: VerticalLayout {
+                                spacing: 1px;
+                                // Every shelf at once, first and the default.
+                                CategoryRow {
+                                    height: 24px;
+                                    label: I18n.t("common.all");
+                                    current: Library.view(3).group == -1;
+                                    clicked => { Library.group-changed(3, -1); }
+                                }
+                                for label[index] in root.transition-groups: CategoryRow {
+                                    height: 24px;
+                                    label: label;
+                                    current: Library.view(3).group == index;
+                                    clicked => { Library.group-changed(3, index); }
+                                }
+                            }
+                        }
+
+                        // The picture's shelves and the sound's, from the
+                        // catalogue's own groups, on one page called Effects.
+                        if root.tab == 4: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("mediaPane.videoEffects");
+                                open: root.effects-open;
+                                toggled => { root.effects-open = !root.effects-open; }
+                            }
+                            if root.effects-open: VerticalLayout {
+                                spacing: 1px;
+                                // Every shelf at once, first and the default.
+                                CategoryRow {
+                                    height: 24px;
+                                    label: I18n.t("common.all");
+                                    current: !root.audio-shelf && Library.view(1).group == -1;
+                                    clicked => { 
+                                        root.audio-shelf = false;
+                                        Library.group-changed(1, -1);
+                                     }
+                                }
+                                for label[index] in root.effect-groups: CategoryRow {
+                                    height: 24px;
+                                    label: label;
+                                    current: !root.audio-shelf && Library.view(1).group == index;
+                                    clicked => {
+                                        root.audio-shelf = false;
+                                        Library.group-changed(1, index);
+                                    }
+                                }
+                            }
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("mediaPane.audioEffects");
+                                open: root.audio-open;
+                                toggled => { root.audio-open = !root.audio-open; }
+                            }
+                            if root.audio-open: VerticalLayout {
+                                spacing: 1px;
+                                // Every shelf at once, first and the default.
+                                CategoryRow {
+                                    height: 24px;
+                                    label: I18n.t("common.all");
+                                    current: root.audio-shelf && Library.view(2).group == -1;
+                                    clicked => { 
+                                        root.audio-shelf = true;
+                                        Library.group-changed(2, -1);
+                                     }
+                                }
+                                for label[index] in root.audio-groups: CategoryRow {
+                                    height: 24px;
+                                    label: label;
+                                    current: root.audio-shelf && Library.view(2).group == index;
+                                    clicked => {
+                                        root.audio-shelf = true;
+                                        Library.group-changed(2, index);
+                                    }
+                                }
+                            }
+                        }
+
+                        // Filters are colour looks, the way every video editor's
+                        // users understand the word. What a voice or a room does
+                        // to the sound is on the Effects page.
+                        if root.tab == 5: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("mediaPane.filters");
+                                open: root.filters-open;
+                                toggled => { root.filters-open = !root.filters-open; }
+                            }
+                            if root.filters-open: VerticalLayout {
+                                spacing: 1px;
+                                // Every shelf at once, first and the default.
+                                CategoryRow {
+                                    height: 24px;
+                                    label: I18n.t("common.all");
+                                    current: Library.view(0).group == -1;
+                                    clicked => { Library.group-changed(0, -1); }
+                                }
+                                for label[index] in root.filter-groups: CategoryRow {
+                                    height: 24px;
+                                    label: label;
+                                    current: Library.view(0).group == index;
+                                    clicked => { Library.group-changed(0, index); }
+                                }
+                            }
+                        }
+
+                        // Adjustments: the layer that grades everything beneath
+                        // it, and the user's own tables beside it.
+                        if root.tab == 7: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("mediaPane.adjustments");
+                                open: root.adjustments-open;
+                                toggled => { root.adjustments-open = !root.adjustments-open; }
+                            }
+                            if root.adjustments-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.adjustmentLayer");
+                                current: root.adjustments-category == 0;
+                                clicked => { root.adjustments-category = 0; }
+                            }
+                            if root.adjustments-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.luts");
+                                count: root.catalogue-luts.length;
+                                current: root.adjustments-category == 1;
+                                clicked => { root.adjustments-category = 1; }
+                            }
+                        }
+
+                        if root.tab == 6: VerticalLayout {
+                            spacing: 1px;
+                            CategoryHeading {
+                                height: 26px;
+                                title: I18n.t("mediaPane.templates");
+                                open: root.templates-open;
+                                toggled => { root.templates-open = !root.templates-open; }
+                            }
+                            if root.templates-open: CategoryRow {
+                                height: 24px;
+                                label: I18n.t("mediaPane.myTemplates");
+                                current: true;
+                            }
+                        }
+                    }
+                }
+
+                pages := PaneScroll {
+                    x: root.sidebar + 1px;
+                    width: Math.max(0px, parent.width - root.sidebar - 1px);
+                    height: parent.height;
+
+                    if root.tab == 0: HorizontalLayout {
+                        padding: 8px;
+                        spacing: 8px;
+                        // Import holds the left edge at the width its own word
+                        // needs; sort and filter are pushed against the right by
+                        // the gap between, which is the only part of the row with
+                        // any give in it.
+                        ImportButton {
+                            // The row holds one other control, and two controls
+                            // side by side at two different heights read as two
+                            // rows that failed to line up.
+                            height: Theme.h;
+                            horizontal-stretch: 0;
+                            busy: root.importing;
+                            clicked => { root.import-media(); }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        // Sort, and sort only: narrowing the bin by kind is the
+                        // sidebar's, where each kind carries its count and the
+                        // current one stays lit. A second control saying the same
+                        // thing from the other side of the panel can only ever
+                        // agree with it or contradict it.
+                        //
+                        // Marked rather than worded: at the end of a row this
+                        // narrow, "Sort: Added" costs more room than it earns, and
+                        // the list behind it still spells all three out.
+                        Select {
+                            horizontal-stretch: 0;
+                            width: self.natural-width;
+                            options: [I18n.t("mediaPane.sortAdded"), I18n.t("mediaPane.sortName"),
+                                I18n.t("mediaPane.sortType")];
+                            icons: [Glyph.clock, Glyph.text-mark, Glyph.tag];
+                            current: 0;
+                            changed(index) => { root.sort-changed(index); }
                         }
                     }
 
-                    // Audio: the user's own sounds.
-                    if root.tab == 8: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("sounds.sounds");
-                            open: root.sounds-open;
-                            toggled => { root.sounds-open = !root.sounds-open; }
-                        }
-                        if root.sounds-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("sounds.mine");
-                            count: Sounds.mine.length;
-                            current: root.audio-category == 0;
-                            clicked => { root.audio-category = 0; }
-                        }
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("voices.voices");
-                            open: root.voices-open;
-                            toggled => { root.voices-open = !root.voices-open; }
-                        }
-                        if root.voices-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("voices.voices");
-                            count: Sounds.voices-saved.length;
-                            current: root.audio-category == 10;
-                            clicked => { root.audio-category = 10; }
-                        }
-                        if root.voices-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("voices.styles");
-                            current: root.audio-category == 11;
-                            clicked => { root.audio-category = 11; }
+                    // Only worth a row when a multiple selection exists — one
+                    // selected card is deleted from the card itself.
+                    if root.tab == 0 && root.selected-count > 1: HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        padding-bottom: 8px;
+
+                        Rectangle {
+                            height: Theme.h;
+                            background: Theme.well;
+                            border-radius: Theme.r;
+
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 4px;
+                                spacing: 8px;
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "\{root.selected-count} selected";
+                                    color: Theme.fg-muted;
+                                    font-size: Theme.fs-sm;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: wipe.width + 16px;
+                                        height: 20px;
+                                        border-radius: Theme.r-xs;
+                                        background: bin.has-hover ? Theme.danger-soft
+                                            : Colors.transparent;
+
+                                        wipe := Text {
+                                            x: (parent.width - self.width) / 2;
+                                            y: (parent.height - self.height) / 2;
+                                            text: I18n.t("common.delete");
+                                            color: Theme.danger;
+                                            font-size: Theme.fs-sm;
+                                        }
+
+                                        bin := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.remove-selected(); }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
-                    if root.tab == 1: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("common.text");
-                            open: root.text-open;
-                            toggled => { root.text-open = !root.text-open; }
-                        }
-                        if root.text-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.styles");
-                            current: root.text-category == 0;
-                            clicked => { root.text-category = 0; }
-                        }
-                        // Beside Styles: the looks for other writing.
-                        if root.text-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.languages");
-                            current: root.text-category == 1;
-                            clicked => { root.text-category = 1; }
+                    if root.tab == 0 && root.items.length == 0: Empty {
+                        glyph: Glyph.import;
+                        text: root.filter == MediaFilter.speech
+                            ? I18n.t("mediaPane.nothingReadAloudYet")
+                            : root.filter == MediaFilter.processed
+                            ? I18n.t("mediaPane.nothingRenderedYetRight")
+                            : root.count-all > 0
+                            ? I18n.t("mediaPane.nothingKindProject")
+                            : I18n.t("mediaPane.dropToImport");
+                    }
+
+                    if root.tab == 0 && root.items.length > 0: HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        padding-bottom: 8px;
+
+                        MediaGrid {
+                            horizontal-stretch: 1;
+                            items: root.items;
+                            // Whatever the page has left after the rows above it:
+                            // the import row is 8 + 36 + 8, the delete strip 28
+                            // and its own 8, and this row keeps 8 under itself.
+                            // Counted rather than measured, because reading a
+                            // sibling's laid-out height from inside the layout
+                            // that assigns it is a binding loop waiting to happen.
+                            page-floor: Math.max(0px, pages.height - 52px
+                                - (root.selected-count > 1 ? 36px : 0px) - 8px);
+
+                            menu-items: root.menu-items;
+                            menu-height: root.menu-height;
+                            menu-token: root.menu-token;
+
+                            pressed => { root.floor-pressed(); }
+                            clicked(id, toggle, range) => { root.select(id, toggle, range); }
+                            activated(id) => { root.activate(id); }
+                            removed(id) => { root.remove(id); }
+                            context(id) => { root.context(id); }
+                            menu-selected(id) => { root.menu-selected(id); }
+                            band-selected(columns, from-col, to-col, from-row, to-row, additive) => {
+                                root.band-selected(columns, from-col, to-col,
+                                    from-row, to-row, additive);
+                            }
                         }
                     }
 
-                    // Words from a clip's voice, or from a script, laid
-                    // down as titles; and SubRip in and out. The one shelf
-                    // there is, so its row is always the current one.
+                    // Mine: the user's own sounds, copied in and kept across
+                    // projects. The import is the page's head, and its rows
+                    // are the sounds, newest first.
+                    if root.tab == 8 && root.audio-category == 0: VerticalLayout {
+                        padding: 8px;
+                        spacing: 8px;
+
+                        ImportButton {
+                            label: I18n.t("sounds.importSounds");
+                            busy: Sounds.importing;
+                            clicked => { Sounds.import(); }
+                        }
+                        if Sounds.mine.length > 0: Text {
+                            text: I18n.t("sounds.mineHint");
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-prose;
+                            wrap: word-wrap;
+                        }
+                        SoundList {
+                            items: Sounds.mine;
+                        }
+                    }
+
+                    // Voices: the user's saved clones and the models' own
+                    // speakers, or the styles; a click opens Text to speech
+                    // on one.
+                    if root.tab == 8 && root.audio-category >= 10: VerticalLayout {
+                        padding: 8px;
+                        spacing: 8px;
+
+                        if root.audio-category == 10: Text {
+                            text: I18n.t("voices.hint");
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-prose;
+                            wrap: word-wrap;
+                        }
+                        VoiceList {
+                            styles: root.audio-category == 11;
+
+                            // A recording of the user's own kept as a voice,
+                            // brought in as Mine brings in a sound.
+                            if root.audio-category == 10: VerticalLayout {
+                                padding-top: 4px;
+                                padding-bottom: 6px;
+                                ImportButton {
+                                    label: I18n.t("voices.importVoice");
+                                    clicked => { Sounds.voice-import(); }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.tab == 8 && root.audio-category == 0 && Sounds.mine.length == 0: Empty {
+                        glyph: Glyph.music;
+                        text: I18n.t("sounds.noSoundsYet");
+                    }
+
+                    // The looks. Each card is a title in that look, placed at
+                    // the playhead on a click or dragged onto a lane; a preset
+                    // that brings a font installs it on the way.
                     if root.tab == 9: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("captions.captions");
-                            open: root.captions-open;
-                            toggled => { root.captions-open = !root.captions-open; }
+                        padding-top: 4px;
+                        CaptionsForm {
+                            horizontal-stretch: 1;
+                            data: root.captions;
+                            models: root.caption-models;
+                            languages: root.caption-languages;
+                            voice-toggled(on) => { root.captions-voice-toggled(on); }
+                            source-changed(index) => { root.captions-source-changed(index); }
+                            text-edited(text) => { root.captions-text-edited(text); }
+                            model-changed(index) => { root.captions-model-changed(index); }
+                            language-changed(index) => { root.captions-language-changed(index); }
+                            placement-changed(index) => { root.captions-placement-changed(index); }
+                            size-changed(index) => { root.captions-size-changed(index); }
+                            begin => { root.captions-begin(); }
+                            cancel => { root.captions-cancel(); }
+                            import-srt => { root.captions-import-srt(); }
+                            export-srt => { root.captions-export-srt(); }
                         }
-                        if root.captions-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.autoCaptions");
-                            current: true;
-                            clicked => { }
+                        CaptionsPanel {
+                            horizontal-stretch: 1;
+                            tab <=> root.captions-panel-tab;
+                            selected-clip: root.selected-clip;
+                            font-families: root.font-families;
+                            clip-set(field, value) => { root.clip-set(field, value); }
+                            clip-set-text(field, value) => { root.clip-set-text(field, value); }
+                            clip-set-words(text, caret) => { root.clip-set-words(text, caret); }
+                            clip-select-words(anchor, cursor) => { root.clip-select-words(anchor, cursor); }
+                            clip-reset-words => { root.clip-reset-words(); }
+                            clip-set-colour(field, value) => { root.clip-set-colour(field, value); }
+                            clip-commit => { root.clip-commit(); }
+                            import-font => { root.import-font(); }
+                            text-style-default => { root.text-style-default(); }
+                        }
+                    }
+                    if root.tab == 1: HorizontalLayout {
+                        padding: 8px;
+
+                        PresetGrid {
+                            horizontal-stretch: 1;
+                            items: root.text-category == 1 ? root.language-presets : root.presets;
+                            applied(id) => { root.add-text(id); }
                         }
                     }
 
-                    // Stickers: the one shelf there is, Shapes, so its row
-                    // is always the current one. Pictures and animated
-                    // stickers are shelves for another day.
-                    if root.tab == 2: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("mediaPane.stickers");
-                            open: root.stickers-open;
-                            toggled => { root.stickers-open = !root.stickers-open; }
-                        }
-                        if root.stickers-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.shapes");
-                            current: true;
+                    // The figures. Each card is one shape, placed at the
+                    // playhead on a click or dragged onto a lane.
+                    if root.tab == 2: HorizontalLayout {
+                        padding: 8px;
+
+                        ShapeGrid {
+                            horizontal-stretch: 1;
+                            placed(shape, label) => { root.add-shape(shape, label); }
                         }
                     }
 
                     if root.tab == 3: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("mediaPane.transitions");
-                            open: root.transitions-open;
-                            toggled => { root.transitions-open = !root.transitions-open; }
+                        padding: 8px;
+
+                        ShelfSearch {
+                            shelf: 3;
+                            placeholder: I18n.t1("common.searchKind", I18n.t("mediaPane.transition"));
                         }
-                        if root.transitions-open: VerticalLayout {
-                            spacing: 1px;
-                            // Every shelf at once, first and the default.
-                            CategoryRow {
-                                height: 24px;
-                                label: I18n.t("common.all");
-                                current: Library.view(3).group == -1;
-                                clicked => { Library.group-changed(3, -1); }
-                            }
-                            for label[index] in root.transition-groups: CategoryRow {
-                                height: 24px;
-                                label: label;
-                                current: Library.view(3).group == index;
-                                clicked => { Library.group-changed(3, index); }
-                            }
+                        ShelfGrid {
+                            entries: root.catalogue-transitions;
+                            glyph: Glyph.transition;
+                            // A card drags onto the timeline as a transition
+                            // clip (#621); a click lays one on the selected
+                            // cut, or at the playhead. No audition overlay.
+                            payload-kind: "transition";
+                            auditions: false;
+                            applied(id, label) => { root.apply-transition(id); }
                         }
                     }
 
-                    // The picture's shelves and the sound's, from the
-                    // catalogue's own groups, on one page called Effects.
                     if root.tab == 4: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("mediaPane.videoEffects");
-                            open: root.effects-open;
-                            toggled => { root.effects-open = !root.effects-open; }
+                        padding: 8px;
+
+                        // A package folder written while the app runs - the
+                        // user's own effect, or one shared with them - is read
+                        // in from the square before the search, without a
+                        // restart. No category pills: the search finds an
+                        // effect, and the room goes to the cards.
+                        ShelfSearch {
+                            shelf: root.effects-shelf;
+                            placeholder: root.audio-shelf
+                                ? I18n.t1("common.searchKind", I18n.t("common.audioEffect"))
+                                : I18n.t1("common.searchKind", I18n.t("common.effect"));
+                            reloads: true;
+                            reload => { root.reload-packages(); }
                         }
-                        if root.effects-open: VerticalLayout {
-                            spacing: 1px;
-                            // Every shelf at once, first and the default.
-                            CategoryRow {
-                                height: 24px;
-                                label: I18n.t("common.all");
-                                current: !root.audio-shelf && Library.view(1).group == -1;
-                                clicked => { 
-                                    root.audio-shelf = false;
-                                    Library.group-changed(1, -1);
-                                 }
-                            }
-                            for label[index] in root.effect-groups: CategoryRow {
-                                height: 24px;
-                                label: label;
-                                current: !root.audio-shelf && Library.view(1).group == index;
-                                clicked => {
-                                    root.audio-shelf = false;
-                                    Library.group-changed(1, index);
-                                }
-                            }
-                        }
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("mediaPane.audioEffects");
-                            open: root.audio-open;
-                            toggled => { root.audio-open = !root.audio-open; }
-                        }
-                        if root.audio-open: VerticalLayout {
-                            spacing: 1px;
-                            // Every shelf at once, first and the default.
-                            CategoryRow {
-                                height: 24px;
-                                label: I18n.t("common.all");
-                                current: root.audio-shelf && Library.view(2).group == -1;
-                                clicked => { 
-                                    root.audio-shelf = true;
-                                    Library.group-changed(2, -1);
-                                 }
-                            }
-                            for label[index] in root.audio-groups: CategoryRow {
-                                height: 24px;
-                                label: label;
-                                current: root.audio-shelf && Library.view(2).group == index;
-                                clicked => {
-                                    root.audio-shelf = true;
-                                    Library.group-changed(2, index);
+                        ShelfGrid {
+                            entries: root.audio-shelf ? root.catalogue-audio : root.catalogue-effects;
+                            glyph: root.audio-shelf ? Glyph.waveform : Glyph.sparkle;
+                            // A sound has no picture: its cards are the compact kind.
+                            compact: root.audio-shelf;
+                            // A picture effect is a layer on the timeline, as a
+                            // filter is: dragged onto the lanes, it works on
+                            // everything beneath it for as long as it runs. Short
+                            // of a drag, a click shows it over the monitor and a
+                            // double-click or the plus lays it at the playhead.
+                            // It is no longer put on the selected clip: that was
+                            // a second way to the same picture, found by
+                            // selecting a clip and then hunting for its tab.
+                            // A sound effect still goes on the selected clip - a
+                            // voice changed, not the music under it.
+                            auditions: !root.audio-shelf;
+                            auditioning: root.audio-shelf ? "" : root.audition;
+                            auditioned(id) => { root.audition-filter(id); }
+                            // A sound effect dragged onto the lanes is a sound
+                            // layer: it treats everything heard under it for as
+                            // long as it runs. A click still puts it on the
+                            // selected clip.
+                            payload-kind: root.audio-shelf ? "audio-filter" : "filter";
+                            applied(id, label) => {
+                                if (root.audio-shelf) {
+                                    root.apply-audio(id);
+                                } else {
+                                    root.apply-filter(id, label);
                                 }
                             }
                         }
                     }
 
-                    // Filters are colour looks, the way every video editor's
-                    // users understand the word. What a voice or a room does
-                    // to the sound is on the Effects page.
                     if root.tab == 5: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("mediaPane.filters");
-                            open: root.filters-open;
-                            toggled => { root.filters-open = !root.filters-open; }
-                        }
-                        if root.filters-open: VerticalLayout {
-                            spacing: 1px;
-                            // Every shelf at once, first and the default.
-                            CategoryRow {
-                                height: 24px;
-                                label: I18n.t("common.all");
-                                current: Library.view(0).group == -1;
-                                clicked => { Library.group-changed(0, -1); }
-                            }
-                            for label[index] in root.filter-groups: CategoryRow {
-                                height: 24px;
-                                label: label;
-                                current: Library.view(0).group == index;
-                                clicked => { Library.group-changed(0, index); }
-                            }
-                        }
-                    }
+                        padding: 8px;
 
-                    // Adjustments: the layer that grades everything beneath
-                    // it, and the user's own tables beside it.
-                    if root.tab == 7: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("mediaPane.adjustments");
-                            open: root.adjustments-open;
-                            toggled => { root.adjustments-open = !root.adjustments-open; }
+                        // A filter is a layer over a span of the timeline,
+                        // dragged onto the lanes like a piece of media - the
+                        // payload says so. Short of a drag, a click shows the
+                        // look over the monitor, and a double-click or the
+                        // card's plus lays it at the playhead.
+                        // A table of the user's own is not here: it is the
+                        // Adjustments page's, imported and listed there.
+                        ShelfSearch {
+                            shelf: 0;
+                            placeholder: I18n.t1("common.searchKind", I18n.t("mediaPane.filter"));
+                            reloads: true;
+                            reload => { root.reload-packages(); }
                         }
-                        if root.adjustments-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.adjustmentLayer");
-                            current: root.adjustments-category == 0;
-                            clicked => { root.adjustments-category = 0; }
-                        }
-                        if root.adjustments-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.luts");
-                            count: root.catalogue-luts.length;
-                            current: root.adjustments-category == 1;
-                            clicked => { root.adjustments-category = 1; }
+                        ShelfGrid {
+                            entries: root.catalogue-filters;
+                            payload-kind: "filter";
+                            auditions: true;
+                            auditioning: root.audition;
+                            auditioned(id) => { root.audition-filter(id); }
+                            applied(id, label) => { root.apply-filter(id, label); }
                         }
                     }
 
-                    if root.tab == 6: VerticalLayout {
-                        spacing: 1px;
-                        CategoryHeading {
-                            height: 26px;
-                            title: I18n.t("mediaPane.templates");
-                            open: root.templates-open;
-                            toggled => { root.templates-open = !root.templates-open; }
+                    // The adjustment layer: a look built by hand, over a span of
+                    // the timeline, treating everything beneath it.
+                    if root.tab == 7 && root.adjustments-category == 0: VerticalLayout {
+                        padding: 8px;
+                        spacing: 8px;
+
+                        Text {
+                            text: I18n.t("mediaPane.adjustmentLayerHint");
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-prose;
+                            wrap: word-wrap;
                         }
-                        if root.templates-open: CategoryRow {
-                            height: 24px;
-                            label: I18n.t("mediaPane.myTemplates");
-                            current: true;
-                        }
-                    }
-                }
-            }
-
-            pages := PaneScroll {
-                x: root.sidebar + 1px;
-                width: Math.max(0px, parent.width - root.sidebar - 1px);
-                height: parent.height;
-
-                if root.tab == 0: HorizontalLayout {
-                    padding: 8px;
-                    spacing: 8px;
-                    // Import holds the left edge at the width its own word
-                    // needs; sort and filter are pushed against the right by
-                    // the gap between, which is the only part of the row with
-                    // any give in it.
-                    ImportButton {
-                        // The row holds one other control, and two controls
-                        // side by side at two different heights read as two
-                        // rows that failed to line up.
-                        height: Theme.h;
-                        horizontal-stretch: 0;
-                        busy: root.importing;
-                        clicked => { root.import-media(); }
-                    }
-                    Rectangle { horizontal-stretch: 1; }
-                    // Sort, and sort only: narrowing the bin by kind is the
-                    // sidebar's, where each kind carries its count and the
-                    // current one stays lit. A second control saying the same
-                    // thing from the other side of the panel can only ever
-                    // agree with it or contradict it.
-                    //
-                    // Marked rather than worded: at the end of a row this
-                    // narrow, "Sort: Added" costs more room than it earns, and
-                    // the list behind it still spells all three out.
-                    Select {
-                        horizontal-stretch: 0;
-                        width: self.natural-width;
-                        options: [I18n.t("mediaPane.sortAdded"), I18n.t("mediaPane.sortName"),
-                            I18n.t("mediaPane.sortType")];
-                        icons: [Glyph.clock, Glyph.text-mark, Glyph.tag];
-                        current: 0;
-                        changed(index) => { root.sort-changed(index); }
-                    }
-                }
-
-                // Only worth a row when a multiple selection exists — one
-                // selected card is deleted from the card itself.
-                if root.tab == 0 && root.selected-count > 1: HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    padding-bottom: 8px;
-
-                    Rectangle {
-                        height: Theme.h;
-                        background: Theme.well;
-                        border-radius: Theme.r;
-
-                        HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 4px;
-                            spacing: 8px;
-
-                            Text {
-                                horizontal-stretch: 1;
-                                text: "\{root.selected-count} selected";
-                                color: Theme.fg-muted;
-                                font-size: Theme.fs-sm;
-                                vertical-alignment: center;
-                                overflow: elide;
-                            }
-
-                            VerticalLayout {
-                                alignment: center;
-                                Rectangle {
-                                    width: wipe.width + 16px;
-                                    height: 20px;
-                                    border-radius: Theme.r-xs;
-                                    background: bin.has-hover ? Theme.danger-soft
-                                        : Colors.transparent;
-
-                                    wipe := Text {
-                                        x: (parent.width - self.width) / 2;
-                                        y: (parent.height - self.height) / 2;
-                                        text: I18n.t("common.delete");
-                                        color: Theme.danger;
-                                        font-size: Theme.fs-sm;
-                                    }
-
-                                    bin := TouchArea {
-                                        mouse-cursor: pointer;
-                                        clicked => { root.remove-selected(); }
-                                    }
-                                }
-                            }
+                        AdjustmentShelf {
+                            art: root.adjustment-art;
+                            placed(label) => { root.add-adjustment(label); }
                         }
                     }
-                }
 
-                if root.tab == 0 && root.items.length == 0: Empty {
-                    glyph: Glyph.import;
-                    text: root.filter == MediaFilter.speech
-                        ? I18n.t("mediaPane.nothingReadAloudYet")
-                        : root.filter == MediaFilter.processed
-                        ? I18n.t("mediaPane.nothingRenderedYetRight")
-                        : root.count-all > 0
-                        ? I18n.t("mediaPane.nothingKindProject")
-                        : I18n.t("mediaPane.dropToImport");
-                }
+                    // The user's LUTs. A table from any grading tool comes in
+                    // here; a click puts it on the selected clip, as an effect
+                    // goes on, and a drag lays it on the lanes as a layer -
+                    // the payload says so.
+                    if root.tab == 7 && root.adjustments-category == 1: VerticalLayout {
+                        padding: 8px;
+                        spacing: 8px;
 
-                if root.tab == 0 && root.items.length > 0: HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    padding-bottom: 8px;
-
-                    MediaGrid {
-                        horizontal-stretch: 1;
-                        items: root.items;
-                        // Whatever the page has left after the rows above it:
-                        // the import row is 8 + 36 + 8, the delete strip 28
-                        // and its own 8, and this row keeps 8 under itself.
-                        // Counted rather than measured, because reading a
-                        // sibling's laid-out height from inside the layout
-                        // that assigns it is a binding loop waiting to happen.
-                        page-floor: Math.max(0px, pages.height - 52px
-                            - (root.selected-count > 1 ? 36px : 0px) - 8px);
-
-                        menu-items: root.menu-items;
-                        menu-height: root.menu-height;
-                        menu-token: root.menu-token;
-
-                        pressed => { root.floor-pressed(); }
-                        clicked(id, toggle, range) => { root.select(id, toggle, range); }
-                        activated(id) => { root.activate(id); }
-                        removed(id) => { root.remove(id); }
-                        context(id) => { root.context(id); }
-                        menu-selected(id) => { root.menu-selected(id); }
-                        band-selected(columns, from-col, to-col, from-row, to-row, additive) => {
-                            root.band-selected(columns, from-col, to-col,
-                                from-row, to-row, additive);
+                        ImportButton {
+                            label: I18n.t("mediaPane.importALut");
+                            glyph: Glyph.import;
+                            clicked => { root.import-lut(); }
+                        }
+                        if root.catalogue-luts.length > 0: Text {
+                            text: I18n.t("mediaPane.lutsHint");
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-prose;
+                            wrap: word-wrap;
+                        }
+                        ShelfGrid {
+                            entries: root.catalogue-luts;
+                            glyph: Glyph.sun;
+                            payload-kind: "filter";
+                            auditions: false;
+                            applied(id, label) => { root.apply-lut(id, label); }
                         }
                     }
-                }
 
-                // Mine: the user's own sounds, copied in and kept across
-                // projects. The import is the page's head, and its rows
-                // are the sounds, newest first.
-                if root.tab == 8 && root.audio-category == 0: VerticalLayout {
-                    padding: 8px;
-                    spacing: 8px;
-
-                    ImportButton {
-                        label: I18n.t("sounds.importSounds");
-                        busy: Sounds.importing;
-                        clicked => { Sounds.import(); }
-                    }
-                    if Sounds.mine.length > 0: Text {
-                        text: I18n.t("sounds.mineHint");
-                        color: Theme.fg-muted;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                    }
-                    SoundList {
-                        items: Sounds.mine;
-                    }
-                }
-
-                // Voices: the user's saved clones and the models' own
-                // speakers, or the styles; a click opens Text to speech
-                // on one.
-                if root.tab == 8 && root.audio-category >= 10: VerticalLayout {
-                    padding: 8px;
-                    spacing: 8px;
-
-                    if root.audio-category == 10: Text {
-                        text: I18n.t("voices.hint");
-                        color: Theme.fg-muted;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                    }
-                    VoiceList {
-                        styles: root.audio-category == 11;
-
-                        // A recording of the user's own kept as a voice,
-                        // brought in as Mine brings in a sound.
-                        if root.audio-category == 10: VerticalLayout {
-                            padding-top: 4px;
-                            padding-bottom: 6px;
-                            ImportButton {
-                                label: I18n.t("voices.importVoice");
-                                clicked => { Sounds.voice-import(); }
-                            }
-                        }
-                    }
-                }
-
-                if root.tab == 8 && root.audio-category == 0 && Sounds.mine.length == 0: Empty {
-                    glyph: Glyph.music;
-                    text: I18n.t("sounds.noSoundsYet");
-                }
-
-                // The looks. Each card is a title in that look, placed at
-                // the playhead on a click or dragged onto a lane; a preset
-                // that brings a font installs it on the way.
-                if root.tab == 9: VerticalLayout {
-                    padding-top: 4px;
-                    CaptionsForm {
-                        horizontal-stretch: 1;
-                        data: root.captions;
-                        models: root.caption-models;
-                        languages: root.caption-languages;
-                        voice-toggled(on) => { root.captions-voice-toggled(on); }
-                        source-changed(index) => { root.captions-source-changed(index); }
-                        text-edited(text) => { root.captions-text-edited(text); }
-                        model-changed(index) => { root.captions-model-changed(index); }
-                        language-changed(index) => { root.captions-language-changed(index); }
-                        placement-changed(index) => { root.captions-placement-changed(index); }
-                        size-changed(index) => { root.captions-size-changed(index); }
-                        begin => { root.captions-begin(); }
-                        cancel => { root.captions-cancel(); }
-                        import-srt => { root.captions-import-srt(); }
-                        export-srt => { root.captions-export-srt(); }
-                    }
-                    CaptionsPanel {
-                        horizontal-stretch: 1;
-                        tab <=> root.captions-panel-tab;
-                        selected-clip: root.selected-clip;
-                        font-families: root.font-families;
-                        clip-set(field, value) => { root.clip-set(field, value); }
-                        clip-set-text(field, value) => { root.clip-set-text(field, value); }
-                        clip-set-words(text, caret) => { root.clip-set-words(text, caret); }
-                        clip-select-words(anchor, cursor) => { root.clip-select-words(anchor, cursor); }
-                        clip-reset-words => { root.clip-reset-words(); }
-                        clip-set-colour(field, value) => { root.clip-set-colour(field, value); }
-                        clip-commit => { root.clip-commit(); }
-                        import-font => { root.import-font(); }
-                        text-style-default => { root.text-style-default(); }
-                    }
-                }
-                if root.tab == 1: HorizontalLayout {
-                    padding: 8px;
-
-                    PresetGrid {
-                        horizontal-stretch: 1;
-                        items: root.text-category == 1 ? root.language-presets : root.presets;
-                        applied(id) => { root.add-text(id); }
-                    }
-                }
-
-                // The figures. Each card is one shape, placed at the
-                // playhead on a click or dragged onto a lane.
-                if root.tab == 2: HorizontalLayout {
-                    padding: 8px;
-
-                    ShapeGrid {
-                        horizontal-stretch: 1;
-                        placed(shape, label) => { root.add-shape(shape, label); }
-                    }
-                }
-
-                if root.tab == 3: VerticalLayout {
-                    padding: 8px;
-
-                    ShelfSearch {
-                        shelf: 3;
-                        placeholder: I18n.t1("common.searchKind", I18n.t("mediaPane.transition"));
-                    }
-                    ShelfGrid {
-                        entries: root.catalogue-transitions;
-                        glyph: Glyph.transition;
-                        // A card drags onto the timeline as a transition
-                        // clip (#621); a click lays one on the selected
-                        // cut, or at the playhead. No audition overlay.
-                        payload-kind: "transition";
-                        auditions: false;
-                        applied(id, label) => { root.apply-transition(id); }
-                    }
-                }
-
-                if root.tab == 4: VerticalLayout {
-                    padding: 8px;
-
-                    // A package folder written while the app runs - the
-                    // user's own effect, or one shared with them - is read
-                    // in from the square before the search, without a
-                    // restart. No category pills: the search finds an
-                    // effect, and the room goes to the cards.
-                    ShelfSearch {
-                        shelf: root.effects-shelf;
-                        placeholder: root.audio-shelf
-                            ? I18n.t1("common.searchKind", I18n.t("common.audioEffect"))
-                            : I18n.t1("common.searchKind", I18n.t("common.effect"));
-                        reloads: true;
-                        reload => { root.reload-packages(); }
-                    }
-                    ShelfGrid {
-                        entries: root.audio-shelf ? root.catalogue-audio : root.catalogue-effects;
-                        glyph: root.audio-shelf ? Glyph.waveform : Glyph.sparkle;
-                        // A sound has no picture: its cards are the compact kind.
-                        compact: root.audio-shelf;
-                        // A picture effect is a layer on the timeline, as a
-                        // filter is: dragged onto the lanes, it works on
-                        // everything beneath it for as long as it runs. Short
-                        // of a drag, a click shows it over the monitor and a
-                        // double-click or the plus lays it at the playhead.
-                        // It is no longer put on the selected clip: that was
-                        // a second way to the same picture, found by
-                        // selecting a clip and then hunting for its tab.
-                        // A sound effect still goes on the selected clip - a
-                        // voice changed, not the music under it.
-                        auditions: !root.audio-shelf;
-                        auditioning: root.audio-shelf ? "" : root.audition;
-                        auditioned(id) => { root.audition-filter(id); }
-                        // A sound effect dragged onto the lanes is a sound
-                        // layer: it treats everything heard under it for as
-                        // long as it runs. A click still puts it on the
-                        // selected clip.
-                        payload-kind: root.audio-shelf ? "audio-filter" : "filter";
-                        applied(id, label) => {
-                            if (root.audio-shelf) {
-                                root.apply-audio(id);
-                            } else {
-                                root.apply-filter(id, label);
-                            }
-                        }
-                    }
-                }
-
-                if root.tab == 5: VerticalLayout {
-                    padding: 8px;
-
-                    // A filter is a layer over a span of the timeline,
-                    // dragged onto the lanes like a piece of media - the
-                    // payload says so. Short of a drag, a click shows the
-                    // look over the monitor, and a double-click or the
-                    // card's plus lays it at the playhead.
-                    // A table of the user's own is not here: it is the
-                    // Adjustments page's, imported and listed there.
-                    ShelfSearch {
-                        shelf: 0;
-                        placeholder: I18n.t1("common.searchKind", I18n.t("mediaPane.filter"));
-                        reloads: true;
-                        reload => { root.reload-packages(); }
-                    }
-                    ShelfGrid {
-                        entries: root.catalogue-filters;
-                        payload-kind: "filter";
-                        auditions: true;
-                        auditioning: root.audition;
-                        auditioned(id) => { root.audition-filter(id); }
-                        applied(id, label) => { root.apply-filter(id, label); }
-                    }
-                }
-
-                // The adjustment layer: a look built by hand, over a span of
-                // the timeline, treating everything beneath it.
-                if root.tab == 7 && root.adjustments-category == 0: VerticalLayout {
-                    padding: 8px;
-                    spacing: 8px;
-
-                    Text {
-                        text: I18n.t("mediaPane.adjustmentLayerHint");
-                        color: Theme.fg-muted;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                    }
-                    AdjustmentShelf {
-                        art: root.adjustment-art;
-                        placed(label) => { root.add-adjustment(label); }
-                    }
-                }
-
-                // The user's LUTs. A table from any grading tool comes in
-                // here; a click puts it on the selected clip, as an effect
-                // goes on, and a drag lays it on the lanes as a layer -
-                // the payload says so.
-                if root.tab == 7 && root.adjustments-category == 1: VerticalLayout {
-                    padding: 8px;
-                    spacing: 8px;
-
-                    ImportButton {
-                        label: I18n.t("mediaPane.importALut");
-                        glyph: Glyph.import;
-                        clicked => { root.import-lut(); }
-                    }
-                    if root.catalogue-luts.length > 0: Text {
-                        text: I18n.t("mediaPane.lutsHint");
-                        color: Theme.fg-muted;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                    }
-                    ShelfGrid {
-                        entries: root.catalogue-luts;
+                    if root.tab == 7 && root.adjustments-category == 1
+                        && root.catalogue-luts.length == 0: Empty {
                         glyph: Glyph.sun;
-                        payload-kind: "filter";
-                        auditions: false;
-                        applied(id, label) => { root.apply-lut(id, label); }
+                        text: I18n.t("mediaPane.noLutsYet");
                     }
-                }
 
-                if root.tab == 7 && root.adjustments-category == 1
-                    && root.catalogue-luts.length == 0: Empty {
-                    glyph: Glyph.sun;
-                    text: I18n.t("mediaPane.noLutsYet");
-                }
+                    // Templates: the save affordance, then the gallery of saved
+                    // templates, which shows its empty state until one is saved.
+                    if root.tab == 6: HorizontalLayout {
+                        padding: 8px;
 
-                // Templates: the save affordance, then the gallery of saved
-                // templates, which shows its empty state until one is saved.
-                if root.tab == 6: HorizontalLayout {
-                    padding: 8px;
+                        ImportButton {
+                            label: I18n.t("mediaPane.saveProjectTemplate");
+                            glyph: Glyph.slot;
+                            clicked => { root.save-template(); }
+                        }
+                    }
 
-                    ImportButton {
-                        label: I18n.t("mediaPane.saveProjectTemplate");
+                    if root.tab == 6: Empty {
                         glyph: Glyph.slot;
-                        clicked => { root.save-template(); }
+                        text: I18n.t("mediaPane.noTemplatesYetMark");
                     }
-                }
-
-                if root.tab == 6: Empty {
-                    glyph: Glyph.slot;
-                    text: I18n.t("mediaPane.noTemplatesYetMark");
                 }
             }
         }
