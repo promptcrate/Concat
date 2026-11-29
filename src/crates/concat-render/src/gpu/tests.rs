@@ -792,8 +792,8 @@ fn output_size_changes_are_handled() {
 
 /// A pass reads its title's reveal map through `reveal_order()`: the
 /// first word's half of the canvas reads 0, the second word's half
-/// reads 1, and a pass without one - the common case, any pass over
-/// anything that is not a title - reads the identity, 0 everywhere.
+/// reads 0.5, and a pass without one - the common case, any pass over
+/// anything that is not a title - reads the identity, 1.0 everywhere.
 #[test]
 fn a_pass_reads_its_reveal_map_and_the_identity_everywhere() {
     let Some(mut gpu) = gpu() else { return };
@@ -806,12 +806,15 @@ fn a_pass_reads_its_reveal_map_and_the_identity_everywhere() {
     let out = gpu.render(&plan(4, 4, vec![revealed]));
     let pixels = out.pixels();
     assert_eq!(pixels[0], 0, "{:?}", &pixels[..4]);
-    assert_eq!(pixels[2 * 4], 255, "{:?}", &pixels[8..12]);
+    // The second word's order is 0.5 in light, which BT.1886's 2.4
+    // gamma stores at 191 - the same 189..193 band the invert test
+    // pins for a half.
+    assert!((189..=193).contains(&pixels[2 * 4]), "{:?}", &pixels[8..12]);
 
     let mut plain = layer(solid(4, 4, [0, 0, 0, 255]));
     plain.effects = vec![package("test.reveal", body, "", &[], 1.0)];
     let out = gpu.render(&plan(4, 4, vec![plain]));
-    assert_eq!(&out.pixels()[..4], &[0, 0, 0, 255]);
+    assert_eq!(&out.pixels()[..4], &[255, 255, 255, 255]);
 }
 
 /// A transition combines its two inputs through its shader: a trivial
