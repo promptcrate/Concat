@@ -681,6 +681,38 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             .set_matches(ModelRc::from(models.font_matches.clone()));
         app.global::<crate::ui::CaptionStyles>()
             .set_matches(ModelRc::from(models.caption_styles.clone()));
+        // The caption-animation library: the table's entries, with each
+        // move and loop as its place in the pickers' lists, -1 for none.
+        // It never changes while the process runs, so it is set once.
+        app.global::<crate::ui::CaptionAnimation>()
+            .set_library(ModelRc::from(Rc::new(VecModel::from(
+                crate::panes::captions::CAPTION_ANIMATIONS
+                    .iter()
+                    .map(|entry| crate::ui::CaptionAnimationEntry {
+                        name: SharedString::from(entry.name),
+                        family: SharedString::from(entry.family),
+                        enter: entry.enter.map_or(-1, |kind| {
+                            concat_core::motion::Move::ALL
+                                .iter()
+                                .position(|candidate| *candidate == kind)
+                                .map_or(-1, |index| index as i32)
+                        }),
+                        exit: entry.exit.map_or(-1, |kind| {
+                            concat_core::motion::Move::ALL
+                                .iter()
+                                .position(|candidate| *candidate == kind)
+                                .map_or(-1, |index| index as i32)
+                        }),
+                        cycle: entry.repeat.map_or(-1, |kind| {
+                            concat_core::motion::Cycle::ALL
+                                .iter()
+                                .position(|candidate| *candidate == kind)
+                                .map_or(-1, |index| index as i32)
+                        }),
+                        reveal: entry.reveal,
+                    })
+                    .collect::<Vec<_>>(),
+            ))));
     }
 
     // Settings > About's block, gathered once: nothing in it changes while
@@ -1735,6 +1767,21 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         .on_picked(on_window!(|state, id: SharedString| {
             state.prefs.caption_style = Some(id.to_string());
             state.prefs.save(&state.host.dirs);
+            crate::panes::captions::restyle_caption_lanes_to_preset(state);
+        }));
+    // The Captions page's Animations tab: its pickers and its library
+    // write the lane look's motion and reveal, never the clip's.
+    app.global::<crate::ui::CaptionAnimation>()
+        .on_motion_changed(on_window!(|state, field: ClipField, value: f32| {
+            state.set_caption_motion(field, f64::from(value));
+        }));
+    app.global::<crate::ui::CaptionAnimation>()
+        .on_reveal_changed(on_window!(|state, on: bool| {
+            state.set_caption_reveal(on);
+        }));
+    app.global::<crate::ui::CaptionAnimation>()
+        .on_animation_picked(on_window!(|state, index: i32| {
+            state.apply_caption_animation(index);
         }));
     app.global::<Meters>().on_clip_cleared({
         let weak = app.as_weak();
