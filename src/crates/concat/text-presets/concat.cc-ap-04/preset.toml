@@ -1,0 +1,26 @@
+id = "concat.cc-ap-04"
+name = "Cursed Purple"
+language = "Latin"
+order = 575
+offsetY = 0.3
+sample = "CURSED"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.4 }
+cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Cursed Purple"
+fontFamily = "Space Grotesk"
+fontWeight = 800
+fontSize = 0.116
+color = "#f3e8ff"
+textCase = "upper"
+strokeWidth = 0.01
+strokeColor = "#1e1b4b"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#a855f7"
+fontWeight = 800
