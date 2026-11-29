@@ -1,0 +1,23 @@
+id = "concat.cc-pd-03"
+name = "Podcast Minimal"
+language = "Latin"
+order = 538
+offsetY = 0.3
+sample = "Podcast"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.32 }
+
+[style]
+content = "Podcast Minimal"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.089
+color = "#e2e8f0"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffffff"
+fontWeight = 700
