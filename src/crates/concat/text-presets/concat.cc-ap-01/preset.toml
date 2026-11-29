@@ -1,0 +1,26 @@
+id = "concat.cc-ap-01"
+name = "Phonk Rage Red"
+language = "Latin"
+order = 572
+offsetY = 0.3
+sample = "PHONK"
+
+[animation]
+enter = { move = "zoom-out", seconds = 0.3 }
+
+[style]
+content = "Phonk Rage Red"
+fontFamily = "Mystery Quest"
+fontWeight = 400
+fontSize = 0.132
+color = "#ffffff"
+textCase = "upper"
+tracking = 0.05
+strokeWidth = 0.014
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#dc2626"
+fontWeight = 400
