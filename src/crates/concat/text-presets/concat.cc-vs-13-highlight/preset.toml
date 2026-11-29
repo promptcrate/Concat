@@ -1,0 +1,30 @@
+id = "concat.cc-vs-13-highlight"
+name = "Leila Coral"
+language = "Latin"
+order = 504
+reveal = true
+offsetY = 0.3
+sample = "Leila"
+
+[animation]
+enter = { move = "drop", seconds = 0.42 }
+
+[style]
+content = "Leila Coral"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.1
+color = "#fff1f2"
+textCase = "original"
+strokeWidth = 0.008
+strokeColor = "#000000"
+background = "#fb7185"
+backgroundRadius = 0.05
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#ffffff"
+fontWeight = 800
