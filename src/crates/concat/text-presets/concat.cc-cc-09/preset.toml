@@ -1,0 +1,25 @@
+id = "concat.cc-cc-09"
+name = "Double Outline"
+language = "Latin"
+order = 520
+offsetY = 0.3
+sample = "DOUBLE"
+
+[animation]
+enter = { move = "pop", seconds = 0.36 }
+
+[style]
+content = "Double Outline"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.121
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.016
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#f43f5e"
+fontWeight = 400
