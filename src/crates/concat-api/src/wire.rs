@@ -955,6 +955,9 @@ impl TextStyle {
             plate_padding_y: self.background_padding_y,
             plate_radius: self.background_radius,
             runs,
+            // The wire carries no per-word times; a title from the API
+            // keeps none, and its reveal keys evenly.
+            word_timings: Vec::new(),
         })
     }
 }
@@ -2255,6 +2258,10 @@ fn caption_look(look: &CaptionLook) -> Result<m::CaptionLook, String> {
             None => m::Motion::default(),
         },
         reveal: look.reveal,
+        // The wire carries no highlight or word-effect choice yet, so
+        // a look from the API starts plain; the desktop sets them.
+        highlight: m::WordHighlight::default(),
+        word_fx: m::WordFx::default(),
     })
 }
 
