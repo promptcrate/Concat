@@ -57,7 +57,7 @@ export component Select inherits Rectangle {
     callback changed(index: int);
 
     property <bool> ring;
-    property <length> row-h: 26px;
+    property <length> row-h: Theme.h;
     /// What the rows need, and what the list is given: the rows, capped
     /// at nine or so. Past the cap the list scrolls, under a wheel or a
     /// finger - see `flick`.
@@ -93,7 +93,7 @@ export component Select inherits Rectangle {
     property <bool> marked: root.current >= 0 && root.current < root.icons.length;
     property <Glyph> mark: root.marked ? root.icons[root.current] : Glyph.none;
     /// the mark on the trigger, at the size of the glyph it replaces
-    property <length> mark-size: 14px;
+    property <length> mark-size: 15px;
     /// The current option has an avatar, which the trigger shows before
     /// its words.
     property <bool> pictured: root.current >= 0 && root.current < root.avatars.length;
@@ -214,7 +214,8 @@ export component Select inherits Rectangle {
         if !root.marked: Text {
             horizontal-stretch: 1;
             text: root.label;
-            color: root.current >= 0 ? (root.flat ? Theme.fg-muted : Theme.fg) : Theme.fg-dim;
+            color: !root.enabled ? Theme.fg-dim
+                : root.current >= 0 ? (root.flat ? Theme.fg-muted : Theme.fg) : Theme.fg-dim;
             font-size: Theme.fs;
             vertical-alignment: center;
             overflow: elide;
@@ -327,7 +328,7 @@ export component Select inherits Rectangle {
             background: Theme.raised;
             border-width: 1px;
             border-color: Theme.line-strong;
-            border-radius: Theme.r;
+            border-radius: Theme.r-lg;
             clip: true;
 
             keys := FocusScope {
