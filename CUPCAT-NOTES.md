@@ -1518,6 +1518,110 @@ line colours. See the per-track file lists in the redesign commit.
 - `PaneHeader` title (`workspace/pane.slint`): `fs-lg` → `fs-xl` (15px),
   still 600-weight in the 52px header.
 
+## Cupcat layout — "Rail" (layout-level redesign, 29 Nov 2026)
+
+User direction (29 Nov 2026): Aurora only re-skinned — the editor design
+did not change. This pass is a REAL layout change, not a re-skin: where it
+clashes with Aurora, this wins. It directly supersedes Aurora's honest-list
+item "The dock's seat arrangement (which pane sits where) is unchanged — it
+is Rust-owned and a visual-only pass cannot move it": the arrangement IS
+moved now, in layout Rust, which this stream owned.
+
+### What changed
+
+**1. Default dock — timeline full width (`src/dock.rs`, `default_dock`).**
+The tree was root-columns [top rows [media | preview, timeline] | inspector]
+— the timeline stopped at the inspector's left edge and the inspector owned
+the full height of the window. It is now root-rows [top columns [media |
+preview | inspector], timeline]: the inspector is a column over the top row
+only, and the timeline runs edge to edge underneath all three seats. Same
+proportions (library 0.22, inspector 0.22, timeline 0.35 of height).
+`the_default_dock_is_a_capcut_like_editor` updated to the new seat order
+(Media, Preview, Inspector, Timeline) and pins the timeline at x 0, full
+1600px width at the 1600×900 probe, one 8px gutter below the top row.
+Re-docking, splitting, drag-to-split and closing are untouched — this is
+only the opening arrangement.
+
+**2. Library — top page strip → left vertical rail
+(`ui/workspace/media-pane.slint`).** The ten page chips (Media, Audio, Text,
+Captions, Stickers, Transitions, Effects, Filters, Adjustments, Templates)
+were a 52px strip across the top that had to be scrolled sideways in a
+narrow seat, with labels elided to nothing. They are now an 80px rail down
+the pane's left edge: switcher on top, then the ten chips stacked (48px
+each, icon over label at `fs-xs`, wheel-scrolled via `PaneScroll` when the
+pane is short), hairline between rail and browsing area. Same ten pages, same
+order, same tab numbers, same click and drag behaviour (`LibraryTab`
+unchanged except a `label-size` property, default `fs-sm`); the strip's
+`Flickable` + `StripEnd` chevrons + `strip-floor` are deleted. The rail
+width is measured, not guessed: longest label "Adjustments" is 55.9px at
+10px Medium (bundled Hanken Grotesk), so a 72px chip leaves it room.
+The category sidebar and card grid are untouched, beside the rail.
+
+**3. Pane headers — 52px → 40px, switcher leads (`ui/workspace/pane.slint`,
+`preview-pane.slint`, `keyframes-pane.slint`, `speech-pane.slint`,
+`config-pane.slint`, `seat.slint`).** `PaneHeader` now owns the view
+switcher and renders it FIRST, then the title, then the pane's own actions
+— every pane's header reads switcher → name → actions. The inspector's
+three custom bars (Details / Transition / clip tabs) match: 40px, switcher
+first, tabs after it. The 52px existed only because the library's tab strip
+set the height for all headers; with the pages in a rail, the bars are the
+height of what they carry, and the panes gain 12px back. `Seat`'s drag
+grip follows: 40px for every pane but the timeline (33px tab strip).
+
+**4. Title bar — Cupcat mark (`ui/title-bar.slint`).** A 20px tile of the
+app icon (`cupcat_logo_256.png`, the same file the window icon is) before
+the File menu, on both screens. It takes no presses; the drag region
+underneath still drags. This retires Aurora's "No mark and no wordmark"
+comment.
+
+**Structural (not visual): `PaneScroll` moved out of `pane.slint` into new
+`ui/workspace/pane-scroll.slint`, verbatim, imports re-pointed in 6 files
+(`pane-switcher`, `media-pane`, `speech-pane`, `config-pane`,
+`dialogs/export`, `dialogs/settings`).** Required, not cosmetic: `PaneHeader`
+owning the switcher means `pane.slint` imports `pane-switcher.slint`, and
+the switcher's menus need `PaneScroll` — Slint 1.18 refuses the resulting
+recursive import (proven by a failed scratch compile before the move).
+No behaviour change; the component is byte-identical.
+
+### What was considered and NOT changed
+
+- **Timeline tray + tabs into one row:** rejected — the tray is a long row
+  of button groups and would overflow at the 900px minimum window width.
+  The tray, tabs, lanes, track headers and VU meters are otherwise
+  untouched; the timeline's layout change is its new full-width seat (1).
+- **Preview transport as a floating pill over the stage:** rejected — it
+  would cover the bottom 46px of the stage and steal its gestures. The
+  transport stays a bar under the viewport.
+- **Phone shell (`ui/phone/`):** untouched — no dock, no pane headers there.
+- **Glyphs, font family, Aurora palette/radii/spacing:** untouched — this
+  pass is arrangement, not identity.
+
+### Verification (this stream)
+
+- **Slint:** scratch `slint-build =1.18.1` project (repo's `build.rs`
+  shape: `EmbedFiles`, 512MB-stack thread) compiling `ui/app.slint` —
+  **PASS**, only the two pre-existing `viewport-height` deprecation
+  warnings in `primitives/modal.slint` (untouched file).
+- **Rust:** `cargo fmt -p concat -- --check` **clean**. The real
+  `src/dock.rs` compiled in a scratch crate via `#[path]` with stub
+  Slint-generated types: **all 6 `saved_tests` pass**, including the
+  updated default-dock test (one assertion first failed on the forgotten
+  8px gutter and was corrected to pin it).
+- **Diff re-read** before reporting; no other stream's files touched, no
+  forbidden files touched, nothing committed, no build triggered.
+
+### Caveats for the coordinator / user
+
+- **A saved layout beats the new default.** `Studio::new` restores the
+  saved dock when Settings says to remember the layout (default ON), so
+  any machine that already ran Cupcat keeps the OLD arrangement until the
+  layout is reset; the new dock shows on fresh installs, or when the saved
+  dock cannot be read. If the user is to SEE this change, that needs a
+  decision (reset affordance / one-time migration) — not taken here.
+- **No live screenshot** exists on this VM; the GitHub build is the final
+  typecheck and the built exe is the only live-behaviour check. The media
+  rail's chip labels were measured against the bundled font, not rendered.
+
 ## CaptionCraft studio port — 120 templates + 54 animations (29 Nov 2026)
 
 Source: the user's own HTML showcase file,
@@ -1682,3 +1786,60 @@ Karl, Noah, Ella, Tracy, Tayo, Kendrick) were kept.
   crate) and no live behaviour test — whether the cards visibly loop in the
   built app can only be seen in run #6. The GitHub build is the final
   typecheck.
+
+## Caption system redo — CapCut behaviour, real primitives + Rail migration (29 Nov 2026)
+
+Build #6 was rejected by the user: animations not right, editor design
+unchanged. This pass redid the caption system for real instead of
+re-combining old moves. Detail lives in three files at the repo root:
+`CAPCUT-CAPTION-SPEC.md` (CapCut behaviour spec, research stream),
+`CAPTION-PIPELINE-AUDIT.md` (what the old pipeline actually did),
+`CAPTION-PRIMITIVES-NOTES.md` (what changed, primitives, limits).
+
+### What changed
+- Word timings are persisted now (`Title.word_timings`); a restyle no
+  longer silently downgrades whisper-synced reveal to an even split.
+- Active-word highlight in the render path (caption-reveal shader):
+  Travel (spoken word brightens, the rest dim) and Fill (revealed words
+  stay lit — real karaoke fill). The Animations-tab rows now carry a
+  TRAVEL/FILL badge so the mode is visible before picking.
+- Per-word arrival effects in the same shader: Soft (fade), Pop
+  (fade + flash), Slide (pixel resample rise). Typewriter is word-level.
+- New whole-clip primitives: `Move::Bounce`, `Move::Elastic`,
+  `Move::Stomp`, `Cycle::Drift`, `Cycle::Shimmer` (17 moves, 11 cycles).
+- Proportional timing: enter/exit/loop scale with caption length and
+  word count; a sub-second caption still completes a loop lap.
+- Library 110 → 116 entries; honest renames everywhere a name promised
+  an undeliverable visual (Glow → Bright, 3D & Flip → Flip & Turn,
+  Premium → Showcase, "Typewriter Cursor" → "Word Typewriter", ~25 more
+  — full list in CAPTION-PRIMITIVES-NOTES.md §6).
+- Editor layout "Rail" (see section above) + a one-time layout
+  migration (`LAYOUT_VERSION = 1`): existing installs get the new Rail
+  default on first launch; custom arrangements after that are kept.
+
+### Still impossible (honest)
+Real blur, text glow, per-word accent colour, per-word independent
+transforms/scale, per-character animation, gradient text, true 3D,
+animated tracking/stroke/plate. Brighten is mostly visible on
+non-white text; on white captions the emphasis comes from dimming
+the other words. Slide is a pixel resample, not a glyph move.
+
+### Verification (coordinator, this pass)
+- Preset harness: **PASS** (0 font-coverage failures).
+- `cargo fmt --all -- --check`: exit 0.
+- `cargo test -p concat-doc`: all 13 suites pass. `cargo test -p
+  concat-core --lib`: 98 passed. `cargo test -p concat-effects
+  --lib`: 80 passed (WGSL compiles via naga).
+- Scratch slint-build (1.18.1, repo's `CompilerConfiguration` +
+  `EmbedFiles`, big-stack thread) compiling the real `ui/app.slint` on
+  the final merged tree: **PASS** — only the 2 pre-existing
+  `viewport-height` deprecation warnings in `modal.slint` (untouched
+  file). Generated `app.rs` confirms `CaptionAnimationEntry.highlight:
+  i32` and the row badge/padding bindings, plus the earlier
+  `captions_anim_jump_token` / `captions_panel_tab` fix intact.
+- NOT verified on this VM: the full `concat` GUI crate typecheck
+  (`ort-sys` download 403, OOM), `concat-host`/`concat-api` checks
+  (pre-existing `concat-media` ffmpeg errors, untouched code), and no
+  live behaviour test — the GitHub build is the final typecheck, and
+  whether the highlight reads on screen can only be seen in the
+  built exe.
