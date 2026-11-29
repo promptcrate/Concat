@@ -197,7 +197,9 @@ env blockers above) — **CI must verify**.
 0 font-coverage failures. HARNESS PASS.** Orders 0–491, no duplicate ids,
 no duplicate orders. 478 animated, 5 static (typewriter family only).
 53 presets carry `reveal = true` (31 karaoke/highlight family from Phase B
-+ 22 animation-library reveal presets).
++ 22 animation-library reveal presets). Superseded 29 Nov 2026 by the
+CaptionCraft studio port at the end of this file: 603 presets, 110
+animations, 99 reveal.
 
 Rules that bound every wave: every preset differs from every other in at
 least one visible parameter (font, weight, colour, stroke, box/pill/
@@ -1515,3 +1517,168 @@ line colours. See the per-track file lists in the redesign commit.
   tiles wear, so one active state reads the same everywhere. Comment updated.
 - `PaneHeader` title (`workspace/pane.slint`): `fs-lg` → `fs-xl` (15px),
   still 600-weight in the 52px header.
+
+## CaptionCraft studio port — 120 templates + 54 animations (29 Nov 2026)
+
+Source: the user's own HTML showcase file,
+`captioncraft_ultimate_studio_120_templates_54_animations.html`
+("CaptionCraft Ultimate Studio — 120 Templates & 54 Animations"). Only the
+template/animation DATA was ported (names, fonts, colours, keyframe
+behaviour) as original Cupcat implementations. No image or font asset was
+copied from the file; every preset uses a bundled face only.
+
+### What landed
+
+- **120 new presets** `concat.cc-<html-id>` (orders 492–611), one per HTML
+  template, in its 10 categories (Viral Shorts 20, CapCut Viral 12,
+  Storytelling 12, Podcast 12, Neon/Cyber 12, Luxury 12, Anime/Phonk 10,
+  Retro/VHS 10, Lyric 10, Educational 10). Library total now **603**.
+- **54 new animation entries** in `CAPTION_ANIMATIONS`
+  (`src/panes/captions.rs`), in the HTML's 6 families (Viral Pop & Bounce
+  12, Kinetic & Smooth 12, Karaoke & Highlight 8, 3D & Flip 7, Glitch & FX
+  8, Cinematic & Reveal 7). Library total now **110**. Every entry differs
+  from every other by name and by combo (generator-checked against the old
+  56 and within the 54; 12 first-draft collisions re-comboed).
+- **46 of the new presets carry `reveal = true`** (per-word active
+  highlight), so the harness's reveal total is now **99** (was 53).
+  Revealing presets carry a `-karaoke` / `-highlight` id suffix, which is
+  what the harness's reveal rule keys on. The preset harness's pinned
+  count was updated 53 → 99 in `~/workspace/preset-harness/src/main.rs`
+  (local verification tool only, not shipped code; the repo's own tests do
+  not pin the count).
+- **Harness: 603/603 files parse, 0 failed, 0 unknown animation names,
+  0 font-coverage failures. HARNESS PASS.**
+
+### Font mapping (HTML Google Font → bundled face)
+
+| HTML | Bundled | HTML | Bundled |
+|---|---|---|---|
+| Anton | Anton | Oswald | Staatliches (condensed) |
+| Bangers | Bangers | Permanent Marker | Permanent Marker |
+| Bebas Neue | Bebas Neue | Playfair Display | DM Serif Display |
+| Cinzel | DM Serif Display | Plus Jakarta Sans | Hanken Grotesk |
+| Creepster | Mystery Quest | Poppins | Montserrat (geometric) |
+| Inter | Inter | Rubik | Hanken Grotesk |
+| Montserrat | Montserrat | Space Mono | Google Sans Code |
+| Syne | Space Grotesk | | |
+
+### Porting rules (HTML field → preset)
+
+- `fontKey` → mapped face above; `fontWeight` as-is; `size` px → fontSize
+  `size/380` clamped 0.07–0.15; `primaryColor` → `color` (rgba alpha
+  becomes `opacity`); `highlightColor` → first-word run; `strokeWidth` px
+  → `/250` capped 0.02; `textCase` uppercase→upper, title→original with
+  Title-Case content; `italic`, `letterSpacing` → `tracking` as-is.
+- `containerBgHex` + opacity → `background` plate (`#rrggbbaa`) with
+  `backgroundRadius` (px/300, cap 0.05) and plate padding (px/400, cap 0.06).
+- `defaultAnim` → `[animation] enter` with the HTML duration, mapped onto
+  the 14 engine moves; looping HTML anims also get a `cycle` (heartbeat,
+  float, flicker, jitter, wiggle, pulse).
+- `content` = renamed template name; `sample` = its first word (the card
+  draws it); `offsetY = 0.3` like the other caption presets.
+
+### Honest approximations (what the renderer cannot do)
+
+- **No blur**: `blur-focus-in` (6 templates) enters with zoom-in instead.
+  No preset or animation name claims blur.
+- **No text-shadow/glow**: `bgStyle: glow` (13 templates) keeps the accent
+  as a highlight run; the glow itself is not drawn.
+- **No gradient fill**: 7 gradient templates split the content into
+  2–4 runs across the gradient stops (e.g. Gradient Glass cyan→violet→pink).
+- **Active-word box/pill/marker** (10 templates): the box is behind the
+  active word only in the HTML; Cupcat has no per-word background, so the
+  accent becomes the whole-text plate (like the existing hormozi-pill) and
+  the first word takes the active text colour. On a container plate the
+  run takes the highlight colour instead, or dark-on-dark text would vanish.
+- **No skew/tilt/scanlines/halftone/glass**: `cc-skew-neg`, `cc-tilt-neg`,
+  `cc-vhs-scan`, `cc-halftone`, `cc-glass` dropped (7 templates).
+- **No badges**: the HTML's badges (`GEO // ARCHIVE`, `SIDE A • 33 RPM`,
+  `▲ +24.8% MARKET`, `● PLAY 1994-11-29`, `💥 BOOM!`, `🎙 HOST`,
+  `</> CODE`, `CASE #404`) are not carried — presets have no badge field.
+- **No per-word stretch**: a pose's `sx`/`sy` (squash) has no Slint
+  equivalent — `transform-scale` is uniform — so a squash reads as a zoom
+  with its rise and fall, not a true squash. Same on cards and rows.
+- **VHS tracking / RGB split / chromatic aberration**: approximated with
+  the nearest move + jitter/flicker loop; no channel-split rendering exists.
+
+### Trademarked / brand names — replaced, not copied
+
+Hormozi → Viral, MrBeast → Beast Impact, CapCut prefix dropped, Netflix →
+Classic Sub, Vox → Explainer Yellow, Johnny Harris → Map Label,
+MagnatesMedia → Gold Serif, Joe Rogan → Podcast Bold, Diary of a CEO → CEO
+Serif, Chris Williamson → Podcast Minimal, Lex Fridman → Mono Talk,
+Huberman → Clean Lab, Impulsive → Yellow Bar, Valorant → Tactical Red,
+Twitch → Purple Glow, Vogue → High Fashion, Gstaad → Old Money, JJK →
+Cursed Purple, VHS 1994 → Retro 1994, MTV → 90s Yellow, Spotify → Lyric
+Fade, Duolingo → Fun Pill, Notion → Clean Note, BBC → Doc Clean, National
+Geo → Geo Frame. Animation names: Hormozi Pop → Viral Pop, CapCut Bounce In
+→ Reel Bounce In, Blur Focus In → Soft Focus In, VHS Tracking Jump →
+Tracking Jump. The file's own brand name "CaptionCraft" is used nowhere in
+the app; no tier badges (LOCAL/PRO), favourites, or search from the studio
+page were copied. First names that are generic (Sara, Luke, Leila, Maya,
+Karl, Noah, Ella, Tracy, Tayo, Kendrick) were kept.
+
+### Auto-playing previews (CapCut-style)
+
+- `TextPresetData` gained `enter-place` / `cycle-place` (Rust
+  `preset_card()` fills them with the existing `motion_place()` helper).
+- Every `PresetCard` loops its preset's own entrance from `MotionTiles`
+  (33ms `Timer`, frames already hold their rest at the end, so the card
+  plays, holds, and goes round again) — always, not only on hover. A
+  preset with no entrance falls back to its loop; a still preset stays
+  still. The plate travels with the sample so a slide never leaves its
+  plate behind.
+- Every Animations-tab row loops its entry's entrance the same way, on a
+  small "Aa" at the row's right end (small wander amplitudes so it stays
+  in its corner).
+- Limit: all cards/rows tick at 30fps whenever the panel exists, including
+  off-screen ones — Slint has no visibility gating (no IntersectionObserver
+  equivalent), and a layout's height always depends on its parent's height,
+  so a wrapper sized to the grid is a binding loop. Transforms are
+  GPU-composited (no text re-rasterisation per frame), so the cost is the
+  timer ticks, not redraws. If the panel ever feels heavy, the honest fix
+  is hover/selected-only playback like `MotionCard` does — not a fake
+  static preview.
+
+### Studio design restyle (Captions panel only)
+
+- Templates tab: `PresetGrid`/`PresetCard` take a `studio` flag (default
+  off — the Text page and phone editor are unchanged). Studio cards: dark
+  card `#181c29`, border `#252c40`, hover `#202638` with indigo `#6366f1`
+  border, 12px radius, white `#f1f5f9` name. Studio accent indigo
+  `#6366f1` (the HTML's accent) is used for selected/hover states here,
+  not the Aurora violet.
+- Animations tab: library rows restyled to studio cards (`#181c29`,
+  `#252c40` border, selected `#202638` + `#6366f1` border, 36px tall,
+  name `#f1f5f9`, family `#94a3b8`, heading `#f1f5f9`) with the "Aa"
+  auto-preview at the right.
+- Deliberately NOT copied: the full-bleed studio section background
+  (`#0b0d12`) — a wrapper Rectangle sized to its layout is a binding loop
+  in Slint 1.18 (proven with a minimal repro), so the studio identity is
+  carried by the cards/rows, not a section ground. The tab switcher and
+  the Style tab stay Aurora, and the In/Out/Loop pickers under the library
+  stay Aurora (shared controls, also used by the clip Animate panel).
+- Generator: `/tmp/cc-gen/gen.py` (deterministic; re-running it against the
+  landed state aborts on purpose — it sees its own output as collisions).
+
+### Verification (29 Nov 2026)
+
+- Preset harness: **PASS** (603/603, 0 failed, 0 unknown animation names,
+  99 reveal, 0 font-coverage failures). Generator checks: 0 exact visible
+  duplicates vs the old 483, 0 invisible-on-plate, ids unique, orders
+  492–611.
+- `cargo fmt -p concat -- --check`: exit 0.
+- Scratch slint-build (1.18.1, repo's `CompilerConfiguration` +
+  `EmbedFiles`, big-stack thread) compiling the real `ui/app.slint`:
+  **PASS** — only the 2 pre-existing `viewport-height` deprecation warnings
+  in `modal.slint` (also at HEAD). Generated `app.rs` confirms
+  `TextPresetData.enter-place/cycle-place: i32` and the card bindings
+  indexing `MotionTiles.enter/cycle` by them. The scratch project proved
+  two Slint facts the hard way: `scale`/`rotation` do not exist in 1.18
+  (use `transform-scale`/`transform-rotation`), and a `Rectangle` sized to
+  a child layout is always a binding loop.
+- NOT verified on this VM: the full Rust typecheck / `cargo test -p concat`
+  (same pre-existing blockers — `ort-sys` download 403, OOM on the full
+  crate) and no live behaviour test — whether the cards visibly loop in the
+  built app can only be seen in run #6. The GitHub build is the final
+  typecheck.
