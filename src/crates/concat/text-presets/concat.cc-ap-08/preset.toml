@@ -1,0 +1,25 @@
+id = "concat.cc-ap-08"
+name = "Aesthetic Vapor"
+language = "Latin"
+order = 579
+offsetY = 0.3
+sample = "AESTHETIC"
+
+[animation]
+enter = { move = "rise", seconds = 0.44 }
+cycle = { loop = "float", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Aesthetic Vapor"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.105
+color = "#fbcfe8"
+italic = true
+textCase = "upper"
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#67e8f9"
+fontWeight = 800
