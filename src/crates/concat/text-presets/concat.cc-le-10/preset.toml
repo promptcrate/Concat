@@ -1,0 +1,27 @@
+id = "concat.cc-le-10"
+name = "Obsidian Glass"
+language = "Latin"
+order = 569
+offsetY = 0.3
+sample = "Obsidian"
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "Obsidian Glass"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.084
+color = "#f8fafc"
+textCase = "original"
+background = "#09090ba6"
+backgroundRadius = 0.05
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 8
+color = "#fde68a"
+fontWeight = 700
