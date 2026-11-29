@@ -1,0 +1,27 @@
+id = "concat.cc-vs-08"
+name = "Dark Luxury"
+language = "Latin"
+order = 499
+offsetY = 0.3
+sample = "Dark"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.42 }
+
+[style]
+content = "Dark Luxury"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.095
+color = "#e2e8f0"
+textCase = "original"
+background = "#0a0a10d1"
+backgroundRadius = 0.047
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#fbbf24"
+fontWeight = 800
