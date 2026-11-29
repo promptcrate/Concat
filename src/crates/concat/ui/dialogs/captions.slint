@@ -322,7 +322,7 @@ export component CaptionsForm inherits VerticalLayout {
 
                 HorizontalLayout {
                     padding: 10px;
-                    spacing: 8px;
+                    spacing: Theme.gap;
 
                     VerticalLayout {
                         alignment: start;
@@ -345,10 +345,10 @@ export component CaptionsForm inherits VerticalLayout {
             }
 
             if root.data.running: VerticalLayout {
-                spacing: 8px;
+                spacing: Theme.gap;
 
                 row := HorizontalLayout {
-                    spacing: 8px;
+                    spacing: Theme.gap;
                     // The time left, once the work has been timed: counted down
                     // from the last report, and gone in the last second.
                     property <int> left: Math.ceil(Math.max(0, root.data.left - bar.since / 1s));
@@ -411,7 +411,7 @@ export component CaptionsForm inherits VerticalLayout {
             // written out: the selected title's lane, or with none
             // selected the lane with the most titles, the captions'.
             if !root.data.running: HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.gap;
 
                 Button {
                     horizontal-stretch: 1;
