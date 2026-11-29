@@ -469,6 +469,10 @@ export global Editor {
     /// Bumped when the library should turn to the Captions page:
     /// the tray's Captions button, or Generate captions on a clip's menu.
     in-out property <int> captions-jump-token;
+    /// Bumped when the library should turn to the Captions page with
+    /// the Captions panel on its Animations tab: captions just
+    /// generated, or a caption selected on the timeline.
+    in-out property <int> captions-anim-jump-token;
     /// The library's Captions page came into view, or went out of it.
     callback captions-shown(shown: bool);
     callback captions-voice-toggled(on: bool);
