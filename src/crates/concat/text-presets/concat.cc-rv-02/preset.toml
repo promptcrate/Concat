@@ -1,0 +1,28 @@
+id = "concat.cc-rv-02"
+name = "Polaroid Tape"
+language = "Latin"
+order = 583
+offsetY = 0.3
+sample = "Polaroid"
+
+[animation]
+enter = { move = "swing", seconds = 0.48 }
+
+[style]
+content = "Polaroid Tape"
+fontFamily = "Permanent Marker"
+fontWeight = 400
+fontSize = 0.084
+color = "#18181b"
+textCase = "original"
+shadow = false
+background = "#fffffffa"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 8
+color = "#ea580c"
+fontWeight = 400
