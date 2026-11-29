@@ -1,0 +1,24 @@
+id = "concat.cc-sd-10-karaoke"
+name = "Cold Open Mono"
+language = "Latin"
+order = 533
+reveal = true
+offsetY = 0.3
+sample = "COLD"
+
+[animation]
+enter = { move = "fade", seconds = 0.32 }
+
+[style]
+content = "Cold Open Mono"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.074
+color = "#e2e8f0"
+textCase = "upper"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#f87171"
+fontWeight = 700
