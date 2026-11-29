@@ -86,13 +86,13 @@ export component Seat inherits Rectangle {
     // The header strip as a handle. First of the children, so it lies under
     // every panel and the header's own buttons, tabs and chips keep their
     // presses; see `PaneGrip`. The timeline's header is its tab strip (a 1px
-    // rule and 32px of tabs); every other panel's is the shared 52px bar
-    // (see PaneHeader).
+    // rule and 32px of tabs); every other panel's is the shared 40px bar
+    // (see PaneHeader) — the library's is the top of its page rail.
     PaneGrip {
         x: 0;
         y: 0;
         width: root.width;
-        height: root.kind == PaneKind.timeline ? 33px : 52px;
+        height: root.kind == PaneKind.timeline ? 33px : 40px;
         kind: root.kind;
         seat: root.index;
     }
