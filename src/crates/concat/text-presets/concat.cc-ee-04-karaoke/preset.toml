@@ -1,0 +1,28 @@
+id = "concat.cc-ee-04-karaoke"
+name = "Code Block Dark"
+language = "Latin"
+order = 605
+reveal = true
+offsetY = 0.3
+sample = "Code"
+
+[animation]
+enter = { move = "fade", seconds = 0.32 }
+
+[style]
+content = "Code Block Dark"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.07
+color = "#e2e8f0"
+textCase = "original"
+background = "#0f172af2"
+backgroundRadius = 0.033
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#34d399"
+fontWeight = 700
