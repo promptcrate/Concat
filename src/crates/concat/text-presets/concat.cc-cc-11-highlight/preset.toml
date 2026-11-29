@@ -1,0 +1,29 @@
+id = "concat.cc-cc-11-highlight"
+name = "Pill Box"
+language = "Latin"
+order = 522
+reveal = true
+offsetY = 0.3
+sample = "Pill"
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "Pill Box"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.084
+color = "#111827"
+textCase = "original"
+shadow = false
+background = "#fffffff5"
+backgroundRadius = 0.047
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#fe2c55"
+fontWeight = 700
