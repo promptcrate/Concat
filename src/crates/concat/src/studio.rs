@@ -1181,8 +1181,8 @@ pub struct Studio {
     /// Where the inspector should go, and a count that changes every time
     /// something is applied from the library; see `Editor.inspector-jump-token`.
     pub inspector_jump: (i32, &'static str, &'static str),
-    /// The sole selection the inspector last opened a caption's Animate
-    /// page for, so the same caption held while its Text tab is worked
+    /// The sole selection the library last opened the Captions panel's
+    /// Animations tab for, so the same caption held while it is worked
     /// on does not re-open it; see [`Studio::note_caption_selection`].
     pub animate_jump_selection: Option<String>,
     /// Bumped when the library should show its Media page: a file the
@@ -1191,6 +1191,10 @@ pub struct Studio {
     /// Bumped to turn the library to the Captions page; see
     /// `Editor.captions-jump-token`.
     pub captions_jump: i32,
+    /// Bumped to turn the library to the Captions page with the
+    /// Captions panel on its Animations tab; see
+    /// `Editor.captions-anim-jump-token`.
+    pub captions_anim_jump: i32,
     /// A look being shown before it is laid down: the filter's id. It is
     /// drawn into the frames the monitor asks for as a layer over the whole
     /// picture, and nowhere else - the timeline does not have it until the
@@ -3019,6 +3023,7 @@ impl Studio {
             animate_jump_selection: None,
             media_jump: 0,
             captions_jump: 0,
+            captions_anim_jump: 0,
             audition: None,
             revision: 0,
             flat: None,
