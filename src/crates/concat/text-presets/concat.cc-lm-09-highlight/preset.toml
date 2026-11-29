@@ -1,0 +1,24 @@
+id = "concat.cc-lm-09-highlight"
+name = "EDM Festival Glow"
+language = "Latin"
+order = 600
+reveal = true
+offsetY = 0.3
+sample = "EDM"
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "EDM Festival Glow"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.116
+color = "#ffffff"
+textCase = "upper"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#22d3ee"
+fontWeight = 900
