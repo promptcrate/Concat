@@ -173,6 +173,17 @@ export component Seat inherits Rectangle {
             filter-groups: Editor.filter-groups;
             transition-groups: Editor.transition-groups;
             add-text(preset) => { Editor.library-add-text(preset); }
+            selected-clip: Editor.selected-clip;
+            font-families: Editor.font-families;
+            clip-set(field, value) => { Editor.clip-set(field, value); }
+            clip-set-text(field, value) => { Editor.clip-set-text(field, value); }
+            clip-set-words(text, caret) => { Editor.clip-set-words(text, caret); }
+            clip-select-words(anchor, cursor) => { Editor.clip-select-words(anchor, cursor); }
+            clip-reset-words => { Editor.clip-reset-words(); }
+            clip-set-colour(field, value) => { Editor.clip-set-colour(field, value); }
+            clip-commit => { Editor.clip-commit(); }
+            import-font => { Editor.import-font(); }
+            text-style-default => { Editor.text-style-default(); }
             add-shape(shape, label) => { Editor.library-add-shape(shape, label); }
             apply-effect(id) => { Editor.library-apply-effect(id); }
             apply-transition(id) => { Editor.library-apply-transition(id); }
