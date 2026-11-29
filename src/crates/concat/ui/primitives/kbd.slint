@@ -13,8 +13,8 @@ export component Kbd inherits Rectangle {
 
     width: Math.max(self.height, label.preferred-width + 12px);
     height: 20px;
-    border-radius: Theme.r-xs;
-    background: Theme.field;
+    border-radius: Theme.r-sm;
+    background: Theme.raised;
     border-width: 1px;
     border-color: Theme.line-strong;
 
@@ -25,8 +25,8 @@ export component Kbd inherits Rectangle {
         width: parent.width - 2px;
         height: 2px;
         background: Theme.line-strong;
-        border-bottom-left-radius: Theme.r-xs - 1px;
-        border-bottom-right-radius: Theme.r-xs - 1px;
+        border-bottom-left-radius: Theme.r-sm - 1px;
+        border-bottom-right-radius: Theme.r-sm - 1px;
     }
 
     label := Text {
