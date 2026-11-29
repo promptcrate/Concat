@@ -1,0 +1,23 @@
+id = "concat.cc-le-11-highlight"
+name = "Atelier Serif Box"
+language = "Latin"
+order = 570
+reveal = true
+offsetY = 0.3
+sample = "ATELIER"
+
+[animation]
+enter = { move = "flip", seconds = 0.46 }
+
+[style]
+content = "Atelier Serif Box"
+fontFamily = "DM Serif Display"
+fontWeight = 800
+fontSize = 0.084
+color = "#18181b"
+textCase = "upper"
+shadow = false
+background = "#f5f5f4f5"
+backgroundRadius = 0.007
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
