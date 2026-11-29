@@ -1,0 +1,25 @@
+id = "concat.cc-vs-01"
+name = "Viral Classic Yellow"
+language = "Latin"
+order = 492
+offsetY = 0.3
+sample = "VIRAL"
+
+[animation]
+enter = { move = "pop", seconds = 0.42 }
+
+[style]
+content = "Viral Classic Yellow"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.121
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.016
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#facc15"
+fontWeight = 900
