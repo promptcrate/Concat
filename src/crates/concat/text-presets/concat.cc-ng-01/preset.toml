@@ -1,0 +1,26 @@
+id = "concat.cc-ng-01"
+name = "Cyberpunk Glitch"
+language = "Latin"
+order = 548
+offsetY = 0.3
+sample = "CYBERPUNK"
+
+[animation]
+enter = { move = "fade", seconds = 0.34 }
+cycle = { loop = "jitter", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Cyberpunk Glitch"
+fontFamily = "Space Grotesk"
+fontWeight = 800
+fontSize = 0.111
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#22d3ee"
+fontWeight = 800
