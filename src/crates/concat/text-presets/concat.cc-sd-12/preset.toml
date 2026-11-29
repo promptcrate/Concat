@@ -1,0 +1,27 @@
+id = "concat.cc-sd-12"
+name = "Geo Frame"
+language = "Latin"
+order = 535
+offsetY = 0.3
+sample = "GEO"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.34 }
+
+[style]
+content = "Geo Frame"
+fontFamily = "Staatliches"
+fontWeight = 700
+fontSize = 0.095
+color = "#ffffff"
+textCase = "upper"
+background = "#09090bd9"
+backgroundRadius = 0.007
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#facc15"
+fontWeight = 700
