@@ -48,6 +48,7 @@
   "captions.transcribeClipVoice": "このクリップの声を文字起こし",
   "captions.transcribing": "文字起こし中",
   "captions.typeWordsPutScreen": "画面に表示する文字を入力…",
+  "captions.wordByWord": "Word by word",
   "clipInspector.add": "加算",
   "clipInspector.analysis": "解析",
   "clipInspector.audioTrack": "オーディオトラック",
