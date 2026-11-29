@@ -57,7 +57,7 @@ export global Theme {
     /// Settings > Appearance picks it (lib.rs, `on_settings_accent_changed`)
     /// the way it picks `dark`, and it retones the window the same way.
     /// Remembered by name rather than by number, so a list that grows or
-    /// reorders keeps everyone's choice; 0 is Sky, the default. One past
+    /// reorders keeps everyone's choice; 0 is Violet, the default. One past
     /// the last name is the custom colour, `accent-custom`.
     in-out property <int> accent-choice: 0;
     /// A colour picked by hand in place of any on the list. Read only while
@@ -74,7 +74,7 @@ export global Theme {
     /// name is the English word Settings shows for it, and the id it is
     /// remembered under in settings.json, lower-cased; the dialog holds the
     /// same list wrapped for translation, in this order.
-    out property <[string]> accent-names: ["Sky", "Lime", "Violet", "Rose", "Amber", "Mint"];
+    out property <[string]> accent-names: ["Violet", "Sky", "Lime", "Rose", "Amber", "Mint"];
     /// The playhead's colour when one was picked by hand in Settings >
     /// Appearance, in place of the palette's own. Read only while
     /// `playhead-is-custom`, and one colour under both palettes, for the
@@ -119,9 +119,9 @@ export global Theme {
     out property <length> fs-sm: 11px;
     out property <length> fs: 12px;
     out property <length> fs-lg: 13px;
-    out property <length> fs-xl: 14px;
+    out property <length> fs-xl: 15px;
     out property <length> fs-input: 15px;
-    out property <length> fs-display: 34px;
+    out property <length> fs-display: 40px;
     /// Sentences that wrap - a hint under a control, a note in a dialog.
     /// Larger than the one-line labels around them, which are read at a
     /// glance: a paragraph is read word by word, and at 11px, dim, on a
@@ -141,7 +141,7 @@ export global Theme {
     // touching a colour token, and every face is bundled, so it costs nothing
     // at runtime. Reach for it rather than nudging a surface to compensate.
     out property <int> weight-body: 400;
-    out property <int> weight-title: 500;
+    out property <int> weight-title: 600;
     /// The launch screen's heading, and the wordmark in the title bar. The one
     /// weight above `title`, and the only place the type gets to be loud. Bold
     /// is bundled, so this names it exactly.
@@ -150,19 +150,19 @@ export global Theme {
     // ── shape ────────────────────────────────────────────────────────────
     //
     // radii
-    out property <length> r-xs: 3px;
-    out property <length> r-sm: 5px;
-    out property <length> r: 7px;
-    out property <length> r-lg: 12px;
+    out property <length> r-xs: 4px;
+    out property <length> r-sm: 6px;
+    out property <length> r: 10px;
+    out property <length> r-lg: 16px;
     /// The dialog sheet, and nothing smaller. A modal is the largest rounded
     /// thing in the window and wants a corner to match.
-    out property <length> r-xl: 16px;
+    out property <length> r-xl: 20px;
 
     // metrics
-    out property <length> h: 28px;        // standard control height
-    out property <length> gap: 6px;
-    out property <length> pad: 14px;      // panel horizontal padding
-    out property <length> label-w: 62px;
+    out property <length> h: 30px;        // standard control height
+    out property <length> gap: 8px;
+    out property <length> pad: 16px;      // panel horizontal padding
+    out property <length> label-w: 68px;
 
     // ── surfaces ─────────────────────────────────────────────────────────
     out property <color> panel: dark ? Dark.panel : Light.panel;
