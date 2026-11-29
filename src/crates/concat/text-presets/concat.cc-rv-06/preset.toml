@@ -1,0 +1,25 @@
+id = "concat.cc-rv-06"
+name = "Graffiti Street"
+language = "Latin"
+order = 587
+offsetY = 0.3
+sample = "GRAFFITI"
+
+[animation]
+enter = { move = "pop", seconds = 0.36 }
+
+[style]
+content = "Graffiti Street"
+fontFamily = "Permanent Marker"
+fontWeight = 400
+fontSize = 0.105
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 8
+color = "#a3e635"
+fontWeight = 400
