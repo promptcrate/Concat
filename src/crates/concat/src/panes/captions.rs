@@ -20,8 +20,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use concat_core::Halt;
+use concat_core::motion::{Cycle as CycleKind, Move as MoveKind};
 use concat_doc::commands::{Command, Cue, WordTiming};
-use concat_doc::model::{LaneId, Model, Motion, Title};
+use concat_doc::model::{CaptionLook, LaneId, Loop, Model, Motion, Move, Title};
 use concat_host::captions::{CAPTION_OFFSETS, CAPTION_SIZES, place_captions};
 
 use crate::doc_view::{self, Kind};
@@ -988,6 +989,545 @@ pub fn caption_style_id(studio: &Studio) -> &str {
         .as_deref()
         .filter(|id| studio.text_presets.iter().any(|preset| preset.id == *id))
         .unwrap_or("default")
+}
+
+/// One named caption animation in the library: a combo of an entrance,
+/// an exit and a loop, with the word-by-word reveal, under its family.
+/// The motion is only what the renderer can do - moves and loops, no
+/// blur - so the names say what is visibly there, never a look the
+/// engine cannot draw.
+pub(crate) struct CaptionAnimationEntry {
+    pub name: &'static str,
+    pub family: &'static str,
+    pub enter: Option<MoveKind>,
+    pub exit: Option<MoveKind>,
+    pub repeat: Option<CycleKind>,
+    pub reveal: bool,
+}
+
+/// The library the Captions page's Animations tab browses: every entry
+/// differs from every other by name and by combo, so a pick always
+/// changes something. Families: Glow, Word by Word, Flow, Glitch and
+/// Premium, then Pop, Bounce, Slide, Zoom, Spin and Fade.
+pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
+    // Glow: the neon-outline looks, on gentle entrances and a pulse.
+    CaptionAnimationEntry {
+        name: "Neon Glow",
+        family: "Glow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Glow Pop",
+        family: "Glow",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Neon Rise",
+        family: "Glow",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Breathe),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Glow Flicker",
+        family: "Glow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flicker),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Soft Glow",
+        family: "Glow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Breathe),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Glow Spin",
+        family: "Glow",
+        enter: Some(MoveKind::Spin),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    // Word by Word: the reveal, on a different entrance each.
+    CaptionAnimationEntry {
+        name: "Word Pop",
+        family: "Word by Word",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Word Fade",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Word Slide",
+        family: "Word by Word",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::SlideLeft),
+        repeat: None,
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Word Rise",
+        family: "Word by Word",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Word Bounce",
+        family: "Word by Word",
+        enter: Some(MoveKind::Drop),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Word Zoom",
+        family: "Word by Word",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: None,
+        reveal: true,
+    },
+    // Flow: the slow loops - float, sway, breathe.
+    CaptionAnimationEntry {
+        name: "Gentle Float",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Float),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Slow Sway",
+        family: "Flow",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Sway),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Deep Breathe",
+        family: "Flow",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Rise),
+        repeat: Some(CycleKind::Breathe),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Floating Rise",
+        family: "Flow",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Rise),
+        repeat: Some(CycleKind::Float),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Ocean Sway",
+        family: "Flow",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::SlideRight),
+        repeat: Some(CycleKind::Sway),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Cloud Drift",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::SlideUp),
+        repeat: Some(CycleKind::Float),
+        reveal: false,
+    },
+    // Glitch: jitter and flicker, the failing-signal look.
+    CaptionAnimationEntry {
+        name: "Glitch Twitch",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Signal Flicker",
+        family: "Glitch",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flicker),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Static Burst",
+        family: "Glitch",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Glitch Slide",
+        family: "Glitch",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::SlideRight),
+        repeat: Some(CycleKind::Jitter),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Broken Signal",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flicker),
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Jitter Pop",
+        family: "Glitch",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Pop),
+        repeat: Some(CycleKind::Jitter),
+        reveal: false,
+    },
+    // Premium: the showcase combos, a label only - no paywall, no gating.
+    CaptionAnimationEntry {
+        name: "Spotlight",
+        family: "Premium",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Grand Entrance",
+        family: "Premium",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pulse),
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Cinematic Fade",
+        family: "Premium",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Breathe),
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Showstopper",
+        family: "Premium",
+        enter: Some(MoveKind::Spin),
+        exit: Some(MoveKind::Spin),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Golden Hour",
+        family: "Premium",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Breathe),
+        reveal: true,
+    },
+    CaptionAnimationEntry {
+        name: "Encore",
+        family: "Premium",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Drop),
+        repeat: Some(CycleKind::Heartbeat),
+        reveal: false,
+    },
+    // Pop.
+    CaptionAnimationEntry {
+        name: "Pop In",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Double Pop",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Pop),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Pop Drop",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Drop),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Pop Zoom",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Popcorn",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Pop),
+        repeat: Some(CycleKind::Heartbeat),
+        reveal: false,
+    },
+    // Bounce: drop and squash, the springy moves.
+    CaptionAnimationEntry {
+        name: "Bounce In",
+        family: "Bounce",
+        enter: Some(MoveKind::Drop),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Squash Bounce",
+        family: "Bounce",
+        enter: Some(MoveKind::Squash),
+        exit: Some(MoveKind::Squash),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Spring Up",
+        family: "Bounce",
+        enter: Some(MoveKind::Squash),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Rubber Band",
+        family: "Bounce",
+        enter: Some(MoveKind::Squash),
+        exit: Some(MoveKind::Drop),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Bouncy Pop",
+        family: "Bounce",
+        enter: Some(MoveKind::Drop),
+        exit: Some(MoveKind::Pop),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    // Slide.
+    CaptionAnimationEntry {
+        name: "Slide Left",
+        family: "Slide",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::SlideLeft),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Slide Right",
+        family: "Slide",
+        enter: Some(MoveKind::SlideRight),
+        exit: Some(MoveKind::SlideRight),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Slide Up",
+        family: "Slide",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::SlideUp),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Slide Down",
+        family: "Slide",
+        enter: Some(MoveKind::SlideDown),
+        exit: Some(MoveKind::SlideDown),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Cross Slide",
+        family: "Slide",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::SlideRight),
+        repeat: None,
+        reveal: false,
+    },
+    // Zoom.
+    CaptionAnimationEntry {
+        name: "Zoom In",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Zoom Pop",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Pop),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Zoom Spin",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Spin),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Deep Zoom",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::ZoomIn),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Zoom Fade",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Breathe),
+        reveal: false,
+    },
+    // Spin.
+    CaptionAnimationEntry {
+        name: "Spin In",
+        family: "Spin",
+        enter: Some(MoveKind::Spin),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Full Spin",
+        family: "Spin",
+        enter: Some(MoveKind::Spin),
+        exit: Some(MoveKind::Spin),
+        repeat: Some(CycleKind::Spin),
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Flip Spin",
+        family: "Spin",
+        enter: Some(MoveKind::Flip),
+        exit: Some(MoveKind::Spin),
+        repeat: None,
+        reveal: false,
+    },
+    // Fade.
+    CaptionAnimationEntry {
+        name: "Soft Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Fade Rise",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Rise),
+        repeat: None,
+        reveal: false,
+    },
+    CaptionAnimationEntry {
+        name: "Gentle Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pulse),
+        reveal: true,
+    },
+];
+
+/// The motion a library entry spells, at the pickers' own lengths: half
+/// a second in and out, a one-second lap at full strength.
+pub(crate) fn animation_motion(entry: &CaptionAnimationEntry) -> Motion {
+    Motion {
+        enter: entry.enter.map(|kind| Move {
+            name: kind.name().to_owned(),
+            len: doc_view::len(0.5),
+        }),
+        exit: entry.exit.map(|kind| Move {
+            name: kind.name().to_owned(),
+            len: doc_view::len(0.5),
+        }),
+        repeat: entry.repeat.map(|kind| Loop {
+            name: kind.name().to_owned(),
+            lap: doc_view::len(1.0),
+            amount: 1.0,
+        }),
+    }
+}
+
+/// The caption lanes and the look each keeps, bottom first.
+pub(crate) fn caption_lane_looks(studio: &Studio) -> Vec<(LaneId, CaptionLook)> {
+    caption_lanes(studio.doc())
+        .into_iter()
+        .filter_map(|lane| {
+            doc_view::lane(studio.doc(), lane)
+                .and_then(|lane| lane.captions.clone())
+                .map(|look| (lane, look))
+        })
+        .collect()
+}
+
+/// Restyles every caption lane in the picked preset's look: the preset's
+/// style, animation and reveal, keeping each lane's place, with the
+/// preset's font registered in the same undo step. A pick with no
+/// captions yet does nothing here - the preference alone is enough, and
+/// the next generation takes it.
+pub(crate) fn restyle_caption_lanes_to_preset(studio: &mut Studio) {
+    let (base, font, motion, reveal) = caption_base(studio);
+    let lanes = caption_lane_looks(studio);
+    if lanes.is_empty() {
+        return;
+    }
+    let mut commands: Vec<Command> = font.into_iter().collect();
+    for (lane, look) in lanes {
+        let title = base.clone().unwrap_or_else(|| look.title.clone());
+        commands.push(Command::SetCaptionLook {
+            lane,
+            look: Some(CaptionLook {
+                title,
+                offset_y: look.offset_y,
+                motion: motion.clone(),
+                reveal,
+            }),
+        });
+    }
+    studio.apply(Command::Batch { commands });
 }
 
 /// Longest a caption line gets before it is wrapped: about what two lines
