@@ -191,7 +191,7 @@ component PreviewSection inherits DialogSection {
             y: (parent.height - self.height) / 2;
             width: parent.width;
             height: 4px;
-            border-radius: 2px;
+            border-radius: Theme.r-sm;
             background: Theme.line-strong;
 
             Rectangle {
@@ -199,7 +199,7 @@ component PreviewSection inherits DialogSection {
                 y: 0;
                 width: parent.width * root.share;
                 height: parent.height;
-                border-radius: 2px;
+                border-radius: Theme.r-sm;
                 background: Theme.accent;
             }
         }
@@ -209,7 +209,7 @@ component PreviewSection inherits DialogSection {
             y: (parent.height - self.height) / 2;
             width: 12px;
             height: 12px;
-            border-radius: 6px;
+            border-radius: Theme.r-sm;
             background: Theme.accent;
         }
 
@@ -679,7 +679,7 @@ export component ExportDialog inherits Rectangle {
                             width: 32px;
                             height: 32px;
                             border-radius: Theme.r-sm;
-                            background: shut.has-hover ? Theme.field : Colors.transparent;
+                            background: shut.has-hover ? Theme.field-hover : Colors.transparent;
 
                             Icon {
                                 x: (parent.width - self.width) / 2;
