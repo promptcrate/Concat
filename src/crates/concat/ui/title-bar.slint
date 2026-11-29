@@ -210,9 +210,21 @@ export component TitleBar inherits Rectangle {
         padding-right: root.own-buttons ? 0px : 8px;
         spacing: 2px;
 
-        // No mark and no wordmark: the strip opens on the menus. A window
-        // does not need to say whose it is on every frame, and the launch
-        // screen's heading already carries the name where it means something.
+        // The mark, before the menus: the window says whose it is on every
+        // frame, which is what a renamed app needs its strip to do — the
+        // launch screen's heading carries the name where it means
+        // something, and this carries it everywhere else. A 20px tile of
+        // the same image the window icon is, with transparent corners, so
+        // it reads as the mark and not as a button; it takes no presses,
+        // and the drag region underneath still drags the window.
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: @image-url("../../../../assets/icons/cupcat_logo_256.png");
+                width: 20px;
+                height: 20px;
+            }
+        }
 
         // Each label reports its own position rather than a fixed one: they
         // are sized from their text, so where "View" starts depends on how
