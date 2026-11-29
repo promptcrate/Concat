@@ -1,0 +1,23 @@
+id = "concat.cc-sd-01"
+name = "Classic Sub"
+language = "Latin"
+order = 524
+offsetY = 0.3
+sample = "Classic"
+
+[animation]
+enter = { move = "fade", seconds = 0.48 }
+
+[style]
+content = "Classic Sub"
+fontFamily = "Inter"
+fontWeight = 600
+fontSize = 0.084
+color = "#f8fafc"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#fde047"
+fontWeight = 600
