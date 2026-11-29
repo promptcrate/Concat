@@ -11,7 +11,7 @@ component StepButton inherits Rectangle {
     callback pressed(shift: bool, alt: bool);
     callback released();
 
-    width: 30px;
+    width: Theme.h;
     opacity: root.enabled ? 1.0 : 0.4;
     background: !root.enabled ? Colors.transparent
         : touch.pressed ? Theme.field-active
@@ -25,7 +25,8 @@ component StepButton inherits Rectangle {
         y: (parent.height - self.height) / 2;
         glyph: root.glyph;
         size: 12px;
-        tint: (touch.has-hover && root.enabled) ? Theme.fg : Theme.fg-muted;
+        tint: !root.enabled ? Theme.fg-dim
+            : (touch.has-hover && root.enabled) ? Theme.fg : Theme.fg-muted;
     }
 
     touch := TouchArea {
