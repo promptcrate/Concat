@@ -1,0 +1,38 @@
+id = "concat.cc-ng-10"
+name = "Hologram Shift"
+language = "Latin"
+order = 557
+offsetY = 0.3
+sample = "HOLOGRAM"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.4 }
+cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Hologram Shift"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.1
+color = "#f8fafc"
+textCase = "upper"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#67e8f9"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#c084fc"
+
+[[style.runs]]
+start = 6
+end = 9
+color = "#f472b6"
+
+[[style.runs]]
+start = 9
+end = 14
+color = "#fde047"
