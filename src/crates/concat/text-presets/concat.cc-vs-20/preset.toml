@@ -1,0 +1,26 @@
+id = "concat.cc-vs-20"
+name = "Kendrick Street"
+language = "Latin"
+order = 511
+offsetY = 0.3
+sample = "KENDRICK"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.36 }
+cycle = { loop = "jitter", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Kendrick Street"
+fontFamily = "Staatliches"
+fontWeight = 700
+fontSize = 0.121
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 8
+color = "#ef4444"
+fontWeight = 700
