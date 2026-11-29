@@ -786,6 +786,82 @@ greps confirm zero remaining `open_link` / `ModelOpenLink` /
 (Documentation/GitHub/Discord/Cupcat Hub/Download in browser) in
 `start.slint` / `settings.slint`.
 
+## Caption style picks now reach the lane + dedicated Captions panel (done, 29 Nov 2026)
+
+**The bug (user-reported 29 Nov):** picking a caption style showed the
+style but no animation. Cause: the dialog's pick only saved the
+preference (`lib.rs`, `CaptionStyles on_picked`); the preset's animation
+and reveal were read only at generation time (`caption_base()`), so
+captions laid down first never took a later pick. A second gap: the
+batch restyle in `studio/text.rs` (`commit_now`) rebuilt the lane look
+with the OLD motion instead of the picked preset's.
+
+**Fix (gap A):**
+- `panes/captions.rs`: `restyle_caption_lanes_to_preset()` — reads the
+  picked preset through `caption_base()` (so its font installs in the
+  same undo step) and restyles every caption lane with the preset's
+  style, animation and reveal, keeping each lane's `offset_y`, via
+  `Command::SetCaptionLook`. Called from `on_picked` after the
+  preference save. No caption lanes yet → nothing (the preference alone
+  is enough; the next generation takes it).
+- `studio/text.rs` (`commit_now` lane-follow block): the restyled look
+  now takes motion/reveal from the picked template (excluding
+  "default"), falling back to the lane's own when no template is picked,
+  and the push guard compares the whole look (`next != *look`) so a
+  motion-only change is not skipped. Known interaction: a manual motion
+  picked on the Animations tab is reset to the picked template's motion
+  by the next batch title restyle (knob edit); re-picking the motion
+  restores it.
+
+**Fix (gap B) — dedicated Captions panel, NOT the clip AnimatePanel:**
+the clip AnimatePanel (`clip-inspector.slint`) is untouched; it stays the
+clip/visual motion panel. The Library Captions page (tab 9) now has a
+`CaptionsPanel` under the generation form (`ui/workspace/media-pane.slint`),
+with three tabs:
+- **Templates** — the 483 presets as cards (`PresetGrid` on
+  `CaptionStyles.matches`); a pick calls `CaptionStyles.picked`, so gap
+  A restyles the lanes.
+- **Style** — the existing `TextPanel` for the selected caption (guarded
+  to a selected title; otherwise "Select a clip on the timeline first"),
+  its nine callbacks forwarded `MediaPane` → `seat.slint` → the existing
+  `Editor.clip-*` callbacks. No new editor plumbing.
+- **Animations** — In/Out/Loop `MotionPicker` tiles (the same Move/Cycle
+  vocabulary) bound to the lane look's motion, plus a word-by-word reveal
+  `SwitchRow` bound to the lane look's reveal, plus the library below.
+  Picking writes via `Command::SetCaptionLook` (title/offset_y kept).
+  Plumbing: a `CaptionAnimation` global (`ui/dialogs/captions.slint`),
+  published in `studio/keyframes.rs` (`publish_chrome`, next to the
+  caption-styles sync) from the first caption lane's look, and three
+  `Studio` methods in `studio/inspector.rs` (`set_caption_motion`,
+  `set_caption_reveal`, `apply_caption_animation`) wired in `lib.rs`.
+  New i18n key `captions.wordByWord` added to all 27 locale files
+  (`scripts/locales.py --check` exit 0, 0 missing, 0 stale).
+
+**Animation library — 56 named combos** (`panes/captions.rs`,
+`CAPTION_ANIMATIONS`; surfaced as rows in the Animations tab, each with
+its family tag; the row matching the lane's combo is highlighted via
+`library-current`). Each entry is enter + exit + loop + reveal; every
+name and every combo is distinct (verified by script). Count by family:
+Glow 6, Word by Word 6, Flow 6, Glitch 6, Premium 6, Pop 5, Bounce 5,
+Slide 5, Zoom 5, Spin 3, Fade 3 = 56. Picking a row applies ONLY its
+motion + reveal to the lane (style/title/place untouched). Motion
+lengths are the pickers' own defaults (0.5s in/out, 1.0s lap).
+- Glow is the neon-outline look on gentle entrances and a pulse — the
+  name is honest: there is NO blur in the renderer, so no entry claims
+  one (the closest is "Soft Fade", a fade, never "Blur In").
+- Glitch is jitter/flicker only — no RGB-split exists in the engine.
+- Premium is a category label only — no paywall, no gating.
+- Skipped, not faked: Blur, Evaporate, Particle, Handwriting and Color
+  Shift — none of them can be built from the Move/Cycle vocabulary, so
+  no entry pretends to be one.
+
+**Verification (29 Nov):** `cargo fmt --check -p concat` exit 0 (run
+below); `scripts/locales.py --check` exit 0; library count/distinctness
+checked by script (56 entries, 56 distinct names, 56 distinct combos);
+preset harness re-run, 483/483 parse. NOT verified on this VM: the full
+`cargo test -p concat` (OOM at ~6 GB) and a live app run — CI must
+typecheck the new Slint/Rust wiring via the GitHub build.
+
 ## Push plan (parent handles — coordinator does NOT push)
 
 - Target: fork under **muhammadrehanasghar786-arch** (the OLD account —
