@@ -1,0 +1,34 @@
+id = "concat.cc-lm-03"
+name = "Hip-Hop Gold Chain"
+language = "Latin"
+order = 594
+offsetY = 0.3
+sample = "HIP-HOP"
+
+[animation]
+enter = { move = "squash", seconds = 0.48 }
+
+[style]
+content = "Hip-Hop Gold Chain"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.126
+color = "#fef08a"
+textCase = "upper"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#fef9c3"
+
+[[style.runs]]
+start = 6
+end = 12
+color = "#eab308"
+
+[[style.runs]]
+start = 12
+end = 18
+color = "#a16207"
