@@ -1,0 +1,25 @@
+id = "concat.cc-ap-05"
+name = "Shonen Impact"
+language = "Latin"
+order = 576
+offsetY = 0.3
+sample = "SHONEN"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
+
+[style]
+content = "Shonen Impact"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.126
+color = "#fde047"
+textCase = "upper"
+strokeWidth = 0.016
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#f97316"
+fontWeight = 400
