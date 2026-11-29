@@ -104,7 +104,7 @@ component RatioPicker inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 8px;
+        padding-left: Theme.gap;
         padding-right: 6px;
         spacing: 6px;
 
@@ -158,8 +158,8 @@ component RatioPicker inherits Rectangle {
 
                     HorizontalLayout {
                         padding-left: 6px;
-                        padding-right: 8px;
-                        spacing: 8px;
+                        padding-right: Theme.gap;
+                        spacing: Theme.gap;
 
                         VerticalLayout {
                             alignment: center;
@@ -208,7 +208,7 @@ component RatioPicker inherits Rectangle {
 //
 // The selected pictures, outlined where the compositor put them, with a grip
 // at each corner to scale by and one above to turn by. The outline is the
-// accent — lime — because it is a selection, and a selection is the accent
+// accent, because it is a selection, and a selection is the accent
 // everywhere else in the window.
 //
 // The geometry is fractions of the frame all the way from Rust, so the same
@@ -244,7 +244,7 @@ component Grip inherits Rectangle {
     height: root.size;
     border-radius: root.turn ? self.width / 2 : 1.5px;
     background: touch.has-hover || touch.pressed ? Theme.accent-hover : Theme.accent;
-    // A dark ring, because the grip lands on footage that may be lime itself.
+    // A dark ring, because the grip lands on footage that may be the accent itself.
     border-width: 1px;
     border-color: Theme.stage;
 
@@ -496,7 +496,7 @@ component MaskItem inherits Rectangle {
         viewbox-width: 1000;
         viewbox-height: 1000;
         commands: root.item.mask-path;
-        stroke: #ffffff;
+        stroke: Theme.clip-ink;
         stroke-width: 1.25px;
     }
 
@@ -696,7 +696,7 @@ component StageOverlay inherits Rectangle {
         viewbox-width: 1000;
         viewbox-height: 1000;
         commands: root.stroke-path;
-        stroke: root.stroke-erase ? #ff5a5a99 : Theme.accent.with-alpha(0.6);
+        stroke: root.stroke-erase ? Theme.danger.with-alpha(0.6) : Theme.accent.with-alpha(0.6);
         stroke-width: Math.max(2px, root.stroke-width * root.width);
         stroke-line-cap: round;
     }
@@ -889,7 +889,7 @@ export component PreviewPane inherits Rectangle {
 
             // Less air on a phone, where the pane is the screen's width and
             // every pixel of margin is a pixel the picture does not get.
-            property <length> pad: root.bare ? 8px : 16px;
+            property <length> pad: root.bare ? Theme.gap : Theme.pad;
             property <length> room-w: Math.max(1px, self.width - 2 * self.pad);
             property <length> room-h: Math.max(1px, self.height - 2 * self.pad);
 
@@ -1125,7 +1125,7 @@ export component PreviewPane inherits Rectangle {
                 y: stage.y + 8px;
                 width: look-row.preferred-width;
                 height: 24px;
-                border-radius: 12px;
+                border-radius: self.height / 2;
                 background: Theme.scrim;
 
                 look-row := HorizontalLayout {
@@ -1154,7 +1154,7 @@ export component PreviewPane inherits Rectangle {
                         Rectangle {
                             width: 18px;
                             height: 18px;
-                            border-radius: 9px;
+                            border-radius: self.height / 2;
                             background: end-touch.has-hover ? Theme.on-scrim.with-alpha(0.2) : transparent;
 
                             Icon {
@@ -1181,7 +1181,7 @@ export component PreviewPane inherits Rectangle {
                 y: stage.y + 8px;
                 width: chip-row.preferred-width;
                 height: 24px;
-                border-radius: 12px;
+                border-radius: self.height / 2;
                 background: Theme.scrim;
 
                 chip-row := HorizontalLayout {
@@ -1202,7 +1202,7 @@ export component PreviewPane inherits Rectangle {
                         Rectangle {
                             width: 18px;
                             height: 18px;
-                            border-radius: 9px;
+                            border-radius: self.height / 2;
                             background: close-touch.has-hover ? Theme.on-scrim.with-alpha(0.2) : transparent;
 
                             Icon {
@@ -1248,7 +1248,7 @@ export component PreviewPane inherits Rectangle {
                 // Leading: where the playhead is, and how far it has to go.
                 HorizontalLayout {
                     horizontal-stretch: 1;
-                    spacing: 8px;
+                    spacing: Theme.gap;
                     alignment: start;
 
                     VerticalLayout {
