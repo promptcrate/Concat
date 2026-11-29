@@ -1,0 +1,26 @@
+id = "concat.cc-vs-06"
+name = "Beast Impact"
+language = "Latin"
+order = 497
+offsetY = 0.3
+sample = "BEAST"
+
+[animation]
+enter = { move = "zoom-out", seconds = 0.3 }
+
+[style]
+content = "Beast Impact"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.126
+color = "#ffffff"
+italic = true
+textCase = "upper"
+strokeWidth = 0.02
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#38bdf8"
+fontWeight = 900
