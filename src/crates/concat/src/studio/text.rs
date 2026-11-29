@@ -403,14 +403,30 @@ impl Studio {
             // were laid down still has to reach the lane, and a knob edit
             // after that must not put the old motion back. With no
             // template picked, the lane keeps what it has.
-            let (motion, reveal) = self
+            let (motion, reveal, highlight, word_fx) = self
                 .prefs
                 .caption_style
                 .as_deref()
                 .filter(|id| *id != "default")
                 .and_then(|id| self.text_presets.iter().find(|preset| preset.id == id))
-                .map(|preset| (preset.animation.clone().unwrap_or_default(), preset.reveal))
-                .unwrap_or_else(|| (look.motion.clone(), look.reveal));
+                .map(|preset| {
+                    let (highlight, word_fx) =
+                        crate::panes::captions::preset_word_behaviour(&preset.id, preset.reveal);
+                    (
+                        preset.animation.clone().unwrap_or_default(),
+                        preset.reveal,
+                        highlight,
+                        word_fx,
+                    )
+                })
+                .unwrap_or_else(|| {
+                    (
+                        look.motion.clone(),
+                        look.reveal,
+                        look.highlight.clone(),
+                        look.word_fx.clone(),
+                    )
+                });
             let next = model::CaptionLook {
                 title: Title {
                     content: String::new(),
@@ -420,6 +436,8 @@ impl Studio {
                 offset_y: look.offset_y,
                 motion,
                 reveal,
+                highlight,
+                word_fx,
             };
             if next != *look {
                 commands.push(Command::SetCaptionLook {
