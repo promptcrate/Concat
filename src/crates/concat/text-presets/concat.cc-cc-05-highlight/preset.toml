@@ -1,0 +1,26 @@
+id = "concat.cc-cc-05-highlight"
+name = "Outline Reveal"
+language = "Latin"
+order = 516
+reveal = true
+offsetY = 0.3
+sample = "OUTLINE"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.36 }
+
+[style]
+content = "Outline Reveal"
+fontFamily = "Space Grotesk"
+fontWeight = 800
+fontSize = 0.111
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#22d3ee"
+fontWeight = 800
