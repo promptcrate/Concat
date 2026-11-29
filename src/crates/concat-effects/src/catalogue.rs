@@ -1523,7 +1523,7 @@ mod tests {
                 },
             ],
         );
-        // Two words, side by side: the first reveals at 0, the second at 1.
+        // Two words, side by side: the first reveals at 0, the second at 0.5.
         let map = Arc::new(RevealMap::from_rects(2, 1, &[(0, 0, 1, 1), (1, 0, 1, 1)]));
         let passes = catalogue.shader_passes_at(&[link], 0.5, Some(Arc::clone(&map)));
         assert_eq!(passes.len(), 1, "one pass for the one effect");
@@ -1532,7 +1532,7 @@ mod tests {
         assert_eq!(pass.intensity, 1.0, "an effect is always whole");
         let carried = pass.reveal_map.as_ref().expect("the pass carries the map");
         assert_eq!(carried.width, 2, "the title's map, not the identity");
-        assert_eq!(carried.gray.as_ref(), &[0, 255][..]);
+        assert_eq!(carried.gray.as_ref(), &[0, 128][..]);
         // Without a map the same link still passes, on the identity: the
         // export hands None for anything that is not a title.
         let plain =
