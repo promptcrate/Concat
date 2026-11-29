@@ -1,0 +1,28 @@
+id = "concat.cc-ee-02"
+name = "Whiteboard Sketch"
+language = "Latin"
+order = 603
+offsetY = 0.3
+sample = "Whiteboard"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.34 }
+
+[style]
+content = "Whiteboard Sketch"
+fontFamily = "Permanent Marker"
+fontWeight = 400
+fontSize = 0.084
+color = "#0f172a"
+textCase = "original"
+shadow = false
+background = "#fffffffa"
+backgroundRadius = 0.033
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 10
+color = "#2563eb"
+fontWeight = 400
