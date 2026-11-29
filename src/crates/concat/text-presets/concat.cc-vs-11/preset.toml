@@ -1,0 +1,25 @@
+id = "concat.cc-vs-11"
+name = "Sara Viral Default"
+language = "Latin"
+order = 502
+offsetY = 0.3
+sample = "SARA"
+
+[animation]
+enter = { move = "pop", seconds = 0.36 }
+
+[style]
+content = "Sara Viral Default"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.105
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.01
+strokeColor = "#111827"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#f472b6"
+fontWeight = 800
