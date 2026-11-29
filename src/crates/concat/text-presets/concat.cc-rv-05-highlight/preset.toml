@@ -1,0 +1,32 @@
+id = "concat.cc-rv-05-highlight"
+name = "Comic Boom Pop"
+language = "Latin"
+order = 586
+reveal = true
+offsetY = 0.3
+sample = "COMIC"
+
+[animation]
+enter = { move = "squash", seconds = 0.44 }
+cycle = { loop = "wiggle", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Comic Boom Pop"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.132
+color = "#fde047"
+textCase = "upper"
+tracking = 0.06
+strokeWidth = 0.014
+strokeColor = "#000000"
+background = "#ef4444"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#ffffff"
+fontWeight = 400
