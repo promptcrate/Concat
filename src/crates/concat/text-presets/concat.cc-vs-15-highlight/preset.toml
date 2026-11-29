@@ -1,0 +1,26 @@
+id = "concat.cc-vs-15-highlight"
+name = "Karl Pop"
+language = "Latin"
+order = 506
+reveal = true
+offsetY = 0.3
+sample = "KARL"
+
+[animation]
+enter = { move = "pop", seconds = 0.34 }
+
+[style]
+content = "Karl Pop"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.105
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.012
+strokeColor = "#0f172a"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#2dd4bf"
+fontWeight = 800
