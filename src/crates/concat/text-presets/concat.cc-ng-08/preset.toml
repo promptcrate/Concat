@@ -1,0 +1,26 @@
+id = "concat.cc-ng-08"
+name = "Arcade Pixel"
+language = "Latin"
+order = 555
+offsetY = 0.3
+sample = "ARCADE"
+
+[animation]
+enter = { move = "fade", seconds = 0.28 }
+cycle = { loop = "jitter", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Arcade Pixel"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.084
+color = "#fde047"
+textCase = "upper"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#38bdf8"
+fontWeight = 700
