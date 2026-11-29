@@ -1,0 +1,28 @@
+id = "concat.cc-ee-03-highlight"
+name = "Tech Review Blue"
+language = "Latin"
+order = 604
+reveal = true
+offsetY = 0.3
+sample = "Tech"
+
+[animation]
+enter = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "Tech Review Blue"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.089
+color = "#f8fafc"
+textCase = "original"
+background = "#0f172ae6"
+backgroundRadius = 0.04
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#38bdf8"
+fontWeight = 800
