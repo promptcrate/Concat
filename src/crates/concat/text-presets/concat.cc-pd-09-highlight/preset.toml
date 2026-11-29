@@ -1,0 +1,26 @@
+id = "concat.cc-pd-09-highlight"
+name = "Dual-Tone Speaker"
+language = "Latin"
+order = 544
+reveal = true
+offsetY = 0.3
+sample = "Dual-Tone"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Dual-Tone Speaker"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.095
+color = "#94a3b8"
+textCase = "original"
+strokeWidth = 0.006
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#ffffff"
+fontWeight = 800
