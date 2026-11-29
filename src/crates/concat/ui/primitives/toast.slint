@@ -57,7 +57,7 @@ component NoticeAction inherits Rectangle {
     width: word.preferred-width + 16px;
     height: 24px;
     border-radius: Theme.r-sm;
-    background: touch.has-hover ? Theme.field : transparent;
+    background: touch.has-hover ? Theme.field-hover : transparent;
     animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
 
     word := Text {
