@@ -172,8 +172,8 @@ export component ColorWheel inherits VerticalLayout {
             height: 12px;
             border-radius: 6px;
             border-width: 2px;
-            border-color: #ffffff;
-            background: #00000040;
+            border-color: Theme.clip-ink;
+            background: Theme.clip-chip;
         }
 
         touch := TouchArea {
@@ -310,7 +310,7 @@ export component CurveEditor inherits VerticalLayout {
             height: 22px;
             horizontal-stretch: 1;
             border-radius: Theme.r-xs;
-            background: i == root.current ? Theme.field-active : tab.has-hover ? Theme.field-hover : Theme.field;
+            background: i == root.current ? Theme.accent-soft : tab.has-hover ? Theme.field-hover : Theme.field;
 
             Text {
                 text: curve.label;
