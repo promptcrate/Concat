@@ -1,0 +1,24 @@
+id = "concat.cc-le-12-highlight"
+name = "Minimalist Underline"
+language = "Latin"
+order = 571
+reveal = true
+offsetY = 0.3
+sample = "Minimalist"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.28 }
+
+[style]
+content = "Minimalist Underline"
+fontFamily = "Inter"
+fontWeight = 600
+fontSize = 0.089
+color = "#f8fafc"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 10
+color = "#facc15"
+fontWeight = 600
