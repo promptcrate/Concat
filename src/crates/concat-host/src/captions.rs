@@ -11,7 +11,7 @@
 //! all is one `SetCaptionLook` rather than an edit to every caption.
 
 use concat_doc::commands::{Command, Cue};
-use concat_doc::model::{CaptionLook, Motion, Title};
+use concat_doc::model::{CaptionLook, Motion, Title, WordFx, WordHighlight};
 use concat_doc::{Tick, TickLen};
 
 /// Where a caption sits, by the sheet's row: a frame-height fraction from
@@ -99,12 +99,16 @@ pub fn heard_cues(heard: &[Heard], clip_start: f64, speed: f64) -> Vec<Cue> {
 /// weight, colours, stroke, shadow, background) at the sheet's size and
 /// place, the bundled face otherwise. `look` is (offset from the middle,
 /// size). `motion` is how the captions on the lane move; empty is still.
-/// `reveal` is whether they reveal word by word.
+/// `reveal` is whether they reveal word by word; `highlight` is how the
+/// word being spoken is emphasised, and `word_fx` what each word does
+/// as it arrives.
 pub fn caption_look(
     look: (f64, f64),
     base: Option<&Title>,
     motion: Motion,
     reveal: bool,
+    highlight: WordHighlight,
+    word_fx: WordFx,
 ) -> CaptionLook {
     let (offset_y, font_size) = look;
     let title = match base {
@@ -130,6 +134,8 @@ pub fn caption_look(
         offset_y,
         motion,
         reveal,
+        highlight,
+        word_fx,
     }
 }
 
@@ -143,6 +149,8 @@ pub fn place_captions(
     base: Option<&Title>,
     motion: Motion,
     reveal: bool,
+    highlight: WordHighlight,
+    word_fx: WordFx,
 ) -> Option<Command> {
     let cues: Vec<Cue> = cues
         .into_iter()
@@ -150,7 +158,7 @@ pub fn place_captions(
         .collect();
     (!cues.is_empty()).then(|| Command::PlaceCaptions {
         lane: None,
-        look: caption_look(look, base, motion, reveal),
+        look: caption_look(look, base, motion, reveal, highlight, word_fx),
         cues,
     })
 }
@@ -211,7 +219,18 @@ mod tests {
     #[test]
     fn a_stretch_with_no_words_is_left_out() {
         assert!(heard_cues(&[heard(0.0, 1.0, "   ")], 0.0, 1.0).is_empty());
-        assert!(place_captions(Vec::new(), (0.0, 0.05), None, Motion::default(), false).is_none());
+        assert!(
+            place_captions(
+                Vec::new(),
+                (0.0, 0.05),
+                None,
+                Motion::default(),
+                false,
+                WordHighlight::default(),
+                WordFx::default()
+            )
+            .is_none()
+        );
     }
 
     /// Timed words ride with their cue, at the clip's speed; timings
@@ -259,6 +278,8 @@ mod tests {
             None,
             Motion::default(),
             false,
+            WordHighlight::default(),
+            WordFx::default(),
         )
         .expect("words to place");
         let lane: LaneId = doc
