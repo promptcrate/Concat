@@ -1,0 +1,28 @@
+id = "concat.cc-le-06-highlight"
+name = "Architectural Swiss"
+language = "Latin"
+order = 565
+reveal = true
+offsetY = 0.3
+sample = "ARCHITECTURAL"
+
+[animation]
+enter = { move = "flip", seconds = 0.42 }
+
+[style]
+content = "Architectural Swiss"
+fontFamily = "Inter"
+fontWeight = 900
+fontSize = 0.089
+color = "#09090b"
+textCase = "upper"
+shadow = false
+background = "#fafafafa"
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 13
+color = "#dc2626"
+fontWeight = 900
