@@ -1,0 +1,29 @@
+id = "concat.cc-rv-04-highlight"
+name = "Newspaper Ransom"
+language = "Latin"
+order = 585
+reveal = true
+offsetY = 0.3
+sample = "NEWSPAPER"
+
+[animation]
+enter = { move = "flip", seconds = 0.42 }
+
+[style]
+content = "Newspaper Ransom"
+fontFamily = "DM Serif Display"
+fontWeight = 900
+fontSize = 0.084
+color = "#18181b"
+textCase = "upper"
+shadow = false
+background = "#e7e5e4fa"
+backgroundRadius = 0.007
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#b91c1c"
+fontWeight = 900
