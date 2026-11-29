@@ -242,6 +242,9 @@ impl TitleLook {
             plate_padding_x: finite(self.plate_padding_x, base.plate_padding_x).max(0.0),
             plate_padding_y: finite(self.plate_padding_y, base.plate_padding_y).max(0.0),
             plate_radius: finite(self.plate_radius, base.plate_radius).max(0.0),
+            // A kept look carries no per-word times; a caption in its
+            // look keeps none, and its reveal keys evenly.
+            word_timings: Vec::new(),
         }
     }
 }
@@ -259,6 +262,31 @@ pub struct SavedLayout {
     pub width: Option<f32>,
     pub height: Option<f32>,
     pub maximized: bool,
+    /// The version of the opening arrangement this layout was saved under;
+    /// see [`crate::dock::LAYOUT_VERSION`]. A file from before versions
+    /// were recorded has none, which reads as 0 and so predates every
+    /// versioned arrangement.
+    pub version: u32,
+}
+
+impl SavedLayout {
+    /// Brings a layout saved under an older opening arrangement up to the
+    /// current one, once: the wide dock is replaced with the current
+    /// default and the current version is stamped, so the next launch
+    /// leaves it alone. The narrow dock is not the opening arrangement —
+    /// the Rail change did not touch it — so a remembered narrow dock
+    /// stays as it was, and the window's size and maximised state stay
+    /// too. Returns whether anything was replaced: false when the layout
+    /// is already current, so a person who re-arranges after the
+    /// migration keeps their arrangement.
+    pub fn migrate(&mut self) -> bool {
+        if self.version >= crate::dock::LAYOUT_VERSION {
+            return false;
+        }
+        self.wide = Some(crate::dock::default_dock().to_saved());
+        self.version = crate::dock::LAYOUT_VERSION;
+        true
+    }
 }
 
 /// Remembered preferences.
@@ -1548,6 +1576,137 @@ mod tests {
             .filter(|entry| entry.file_name().to_string_lossy().ends_with(".part"))
             .count();
         assert_eq!(leftovers, 0);
+        let _ = std::fs::remove_dir_all(dirs.config.parent().expect("a root"));
+    }
+
+    /// The opening arrangement before the Rail change: the timeline under
+    /// the library and the monitor, stopping at the inspector's edge,
+    /// with the inspector the full height of the window.
+    fn pre_rail_dock() -> crate::dock::SavedDock {
+        use crate::dock::SavedDock::{Pane, Split};
+        let pane = |name: &str| Box::new(Pane(name.to_owned()));
+        Split {
+            columns: true,
+            ratio: 0.78,
+            first: Box::new(Split {
+                columns: false,
+                ratio: 0.65,
+                first: Box::new(Split {
+                    columns: true,
+                    ratio: 0.28,
+                    first: pane("media"),
+                    second: pane("preview"),
+                }),
+                second: pane("timeline"),
+            }),
+            second: pane("inspector"),
+        }
+    }
+
+    /// A layout saved before the Rail arrangement is replaced with the
+    /// new default once, and only once: the second call leaves the new
+    /// default — and, by the same token, a re-arrangement after it —
+    /// alone. The narrow dock, the window's size and its maximised state
+    /// are not the opening arrangement, so they stay as they were.
+    #[test]
+    fn an_unversioned_layout_is_replaced_by_the_rail_default_once() {
+        let compact = crate::dock::compact_dock().to_saved();
+        let mut layout = SavedLayout {
+            wide: Some(pre_rail_dock()),
+            compact: Some(compact.clone()),
+            width: Some(1600.0),
+            height: Some(900.0),
+            maximized: true,
+            ..SavedLayout::default()
+        };
+        assert_eq!(layout.version, 0, "a file from before versions has none");
+        assert!(layout.migrate());
+        assert_eq!(
+            layout.wide,
+            Some(crate::dock::default_dock().to_saved()),
+            "the wide dock is the Rail default now"
+        );
+        assert_eq!(
+            layout.compact,
+            Some(compact),
+            "the narrow dock is untouched"
+        );
+        assert_eq!(
+            (layout.width, layout.height, layout.maximized),
+            (Some(1600.0), Some(900.0), true)
+        );
+        assert_eq!(layout.version, crate::dock::LAYOUT_VERSION);
+        assert!(!layout.migrate(), "the migration runs once");
+        assert_eq!(layout.wide, Some(crate::dock::default_dock().to_saved()));
+    }
+
+    /// A layout already on the current version is left alone, whatever
+    /// arrangement it holds: the migration is for layouts saved under an
+    /// older opening arrangement, not a reset.
+    #[test]
+    fn a_current_layout_is_left_alone() {
+        let custom = crate::dock::SavedDock::Split {
+            columns: true,
+            ratio: 0.5,
+            first: Box::new(crate::dock::SavedDock::Pane("preview".into())),
+            second: Box::new(crate::dock::SavedDock::Pane("timeline".into())),
+        };
+        let mut layout = SavedLayout {
+            wide: Some(custom.clone()),
+            version: crate::dock::LAYOUT_VERSION,
+            ..SavedLayout::default()
+        };
+        assert!(!layout.migrate());
+        assert_eq!(layout.wide, Some(custom));
+    }
+
+    /// A settings file written before versions existed has no `version`
+    /// key, reads as 0, and after the migration saves stamped with the
+    /// current version — so the replacement does not happen again on the
+    /// next launch.
+    #[test]
+    fn a_file_from_before_versions_migrates_and_stays_migrated() {
+        let dirs = scratch("settings-layout-version");
+        let prefs = Preferences {
+            layout: Some(SavedLayout {
+                wide: Some(pre_rail_dock()),
+                ..SavedLayout::default()
+            }),
+            ..Preferences::default()
+        };
+        // The file as an older build wrote it: no version key at all.
+        let mut written = serde_json::to_value(&prefs).expect("written");
+        written
+            .get_mut("layout")
+            .expect("a layout")
+            .as_object_mut()
+            .expect("an object")
+            .remove("version");
+        std::fs::write(
+            dirs.config.join(FILE),
+            serde_json::to_vec(&written).expect("encoded"),
+        )
+        .expect("a settings file");
+        let mut loaded = Preferences::load(&dirs);
+        let layout = loaded.layout.as_mut().expect("a layout");
+        assert_eq!(layout.version, 0);
+        assert!(layout.migrate());
+        loaded.save(&dirs);
+        let again = Preferences::load(&dirs);
+        let layout = again.layout.as_ref().expect("a layout");
+        assert_eq!(layout.version, crate::dock::LAYOUT_VERSION);
+        assert_eq!(
+            layout.wide,
+            Some(crate::dock::default_dock().to_saved()),
+            "the Rail default, kept across the save and the reload"
+        );
+        assert!(
+            !Preferences::load(&dirs)
+                .layout
+                .as_mut()
+                .expect("a layout")
+                .migrate()
+        );
         let _ = std::fs::remove_dir_all(dirs.config.parent().expect("a root"));
     }
 }
