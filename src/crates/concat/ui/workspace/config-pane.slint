@@ -533,8 +533,8 @@ export component ConfigPane inherits Rectangle {
 
             HorizontalLayout {
                 padding-left: Theme.pad;
-                padding-right: 8px;
-                spacing: 8px;
+                padding-right: Theme.gap;
+                spacing: Theme.gap;
 
                 Text {
                     text: I18n.t("configPane.details");
@@ -619,7 +619,7 @@ export component ConfigPane inherits Rectangle {
                 x: parent.width - self.width - 10px;
                 y: (parent.height - self.height) / 2;
                 width: modify-label.width + 30px;
-                height: 30px;
+                height: Theme.h;
                 // The control radius, not the pane's. It was the roundest of
                 // the named radii on the theory that the one button in the
                 // panel should stand apart from the fields; at 30px tall that
@@ -660,8 +660,8 @@ export component ConfigPane inherits Rectangle {
 
             HorizontalLayout {
                 padding-left: Theme.pad;
-                padding-right: 8px;
-                spacing: 8px;
+                padding-right: Theme.gap;
+                spacing: Theme.gap;
 
                 Text {
                     text: I18n.t("clipInspector.transition");
@@ -718,9 +718,9 @@ export component ConfigPane inherits Rectangle {
             }
 
             HorizontalLayout {
-                padding-left: root.single ? Theme.pad : 8px;
-                padding-right: 8px;
-                spacing: 8px;
+                padding-left: root.single ? Theme.pad : Theme.gap;
+                padding-right: Theme.gap;
+                spacing: Theme.gap;
 
                 if root.single: Text {
                     text: root.tabs-shown[0];
