@@ -328,6 +328,15 @@ impl Studio {
                 let ease = concat_doc::model::Ease::default();
                 doc_view::set_param_key(&mut effect, "progress", Tick::ZERO, 0.0, ease.clone());
                 doc_view::set_param_key(&mut effect, "progress", Tick::new(len.get()), 1.0, ease);
+                // A plain title has no kept word timings, so its reveal
+                // keys evenly - but the per-word knobs still land: one
+                // over the word count, the travelling highlight, and a
+                // soft arrival, so the preset reads as word by word
+                // rather than as a whole line switching on.
+                let words = title.content.split_whitespace().count().max(1) as f64;
+                doc_view::set_param(&mut effect, "word_step", 1.0 / words);
+                doc_view::set_param(&mut effect, "highlight", 1.0);
+                doc_view::set_param(&mut effect, "soften", 0.5);
                 effects.push(effect);
                 if let Some(item) = doc_view::parse::<ItemId>(id) {
                     self.apply(Command::UpdateClip {
