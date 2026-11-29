@@ -1,0 +1,29 @@
+id = "concat.cc-ee-06-highlight"
+name = "Clean Note"
+language = "Latin"
+order = 607
+reveal = true
+offsetY = 0.3
+sample = "Clean"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.32 }
+
+[style]
+content = "Clean Note"
+fontFamily = "Inter"
+fontWeight = 600
+fontSize = 0.079
+color = "#18181b"
+textCase = "original"
+shadow = false
+background = "#fffffffa"
+backgroundRadius = 0.027
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#2563eb"
+fontWeight = 600
