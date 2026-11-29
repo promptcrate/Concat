@@ -1,0 +1,28 @@
+id = "concat.cc-sd-08"
+name = "Cinematic Letterbox"
+language = "Latin"
+order = 531
+offsetY = 0.3
+sample = "Cinematic"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.36 }
+
+[style]
+content = "Cinematic Letterbox"
+fontFamily = "Inter"
+fontWeight = 500
+fontSize = 0.074
+color = "#e2e8f0"
+textCase = "original"
+shadow = false
+background = "#000000f2"
+backgroundRadius = 0.007
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#ffffff"
+fontWeight = 500
