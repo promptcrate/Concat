@@ -1,0 +1,27 @@
+id = "concat.cc-ee-10"
+name = "Blueprint Grid"
+language = "Latin"
+order = 611
+offsetY = 0.3
+sample = "BLUEPRINT"
+
+[animation]
+enter = { move = "flip", seconds = 0.4 }
+
+[style]
+content = "Blueprint Grid"
+fontFamily = "Staatliches"
+fontWeight = 700
+fontSize = 0.089
+color = "#e0f2fe"
+textCase = "upper"
+background = "#0c4a6eeb"
+backgroundRadius = 0.013
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#38bdf8"
+fontWeight = 700
