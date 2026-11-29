@@ -1,0 +1,30 @@
+id = "concat.cc-vs-03-highlight"
+name = "Viral Box Highlight"
+language = "Latin"
+order = 494
+reveal = true
+offsetY = 0.3
+sample = "VIRAL"
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "Viral Box Highlight"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.116
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.012
+strokeColor = "#000000"
+background = "#4ade80"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#052e16"
+fontWeight = 900
