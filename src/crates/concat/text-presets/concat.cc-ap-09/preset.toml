@@ -1,0 +1,25 @@
+id = "concat.cc-ap-09"
+name = "Drift Neon"
+language = "Latin"
+order = 580
+offsetY = 0.3
+sample = "DRIFT"
+
+[animation]
+enter = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "Drift Neon"
+fontFamily = "Bebas Neue"
+fontWeight = 400
+fontSize = 0.137
+color = "#ffffff"
+italic = true
+textCase = "upper"
+tracking = 0.08
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#f43f5e"
+fontWeight = 400
