@@ -1,0 +1,24 @@
+id = "concat.cc-le-03"
+name = "Quiet Luxury Cream"
+language = "Latin"
+order = 562
+offsetY = 0.3
+sample = "QUIET"
+
+[animation]
+enter = { move = "fade", seconds = 0.48 }
+
+[style]
+content = "Quiet Luxury Cream"
+fontFamily = "DM Serif Display"
+fontWeight = 600
+fontSize = 0.089
+color = "#fef3c7"
+textCase = "upper"
+tracking = 0.1
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#ffffff"
+fontWeight = 600
