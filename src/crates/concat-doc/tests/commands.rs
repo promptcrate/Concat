@@ -13,7 +13,8 @@ use concat_doc::model::{
     Background, BeatMarks, CaptionLook, Color, ColorRange, Content, Cover, Crop, Cutout,
     CutoutMode, Ease, Effect, EffectId, Frame, Item, ItemId, LaneId, LinkKind, Mask, MaskId, Media,
     MediaId, MediaKind, Model, Motion, Move, SequenceId, ShapeStyle, Size, SpeedGraph, SpeedPoint,
-    Stabilize, Stroke, Subject, Take, TimeCurve, TimeMap, Title, VoiceKind, VoiceMix,
+    Stabilize, Stroke, Subject, Take, TimeCurve, TimeMap, Title, VoiceKind, VoiceMix, WordFx,
+    WordHighlight,
 };
 use concat_doc::{
     Budget, Document, Entry as Step, History, Origin, TICKS_PER_SECOND, Tick, TickDur, TickLen,
@@ -940,6 +941,105 @@ fn captions_with_word_timings_key_progress_per_word() {
         vec![(0, 0.0), (len(2.0).get(), 1.0)],
         "no timings, no timed keys"
     );
+}
+
+/// A restyle keeps the timed keys: the timings live on the caption's
+/// title now, so picking another look no longer silently downgrades a
+/// whisper-synced reveal to an even split - and the per-word knobs the
+/// new look spells land on the effect with them.
+#[test]
+fn a_restyle_keeps_the_timed_keys_and_lands_the_word_knobs() {
+    let mut h = project();
+    let timed = |text: &str, start: f64, end: f64| WordTiming {
+        text: text.to_owned(),
+        start,
+        end,
+    };
+    let mut look = CaptionLook::default();
+    look.reveal = true;
+    let lane: LaneId = created(&exec(
+        &mut h,
+        Command::PlaceCaptions {
+            cues: vec![Cue {
+                start: secs(0.0),
+                len: len(4.0),
+                words: "one two three".into(),
+                word_timings: vec![
+                    timed("one", 0.0, 0.25),
+                    timed("two", 0.3, 0.6),
+                    timed("three", 2.5, 3.0),
+                ],
+            }],
+            look: look.clone(),
+            lane: None,
+        },
+    ));
+    let id = m(&h)
+        .items
+        .index()
+        .on_lane(lane)
+        .map(|(id, _, _)| id)
+        .next()
+        .expect("one caption");
+    let effect_of = |h: &Hist| {
+        item(h, id)
+            .effects
+            .iter()
+            .filter_map(|entry| entry.known())
+            .find(|effect| effect.package == "concat.caption-reveal")
+            .expect("a reveal effect")
+            .clone()
+    };
+    // The placed caption keeps its timings on its title.
+    let title = match &item(&h, id).content {
+        Content::Title(title) => title.clone(),
+        _ => panic!("a title"),
+    };
+    assert_eq!(title.word_timings.len(), 3);
+    assert_eq!(title.word_timings[1].start, 0.3);
+
+    let mut restyled = CaptionLook::default();
+    restyled.reveal = true;
+    restyled.highlight = WordHighlight::Travel;
+    restyled.word_fx = WordFx::Pop;
+    exec(
+        &mut h,
+        Command::SetCaptionLook {
+            lane,
+            look: Some(restyled),
+        },
+    );
+    let effect = effect_of(&h);
+    let keys: Vec<(i64, f64)> = effect
+        .params
+        .get("progress")
+        .expect("a progress knob")
+        .keys
+        .iter()
+        .map(|key| (key.at.get(), key.value))
+        .collect();
+    assert_eq!(
+        keys,
+        vec![
+            (0, 0.0),
+            (dur(0.3).get(), 1.0 / 3.0),
+            (dur(2.5).get(), 2.0 / 3.0),
+            (len(4.0).get(), 1.0),
+        ],
+        "restyled, still timed to the words said"
+    );
+    let value = |key: &str| {
+        effect
+            .params
+            .get(key)
+            .and_then(|param| param.value)
+            .expect("a constant knob")
+    };
+    assert_eq!(value("word_step"), 1.0 / 3.0, "one over the word count");
+    assert_eq!(value("highlight"), 1.0, "travel");
+    assert_eq!(value("soften"), 0.5, "pop fades in");
+    assert_eq!(value("flash"), 1.0, "pop flashes on arrival");
+    assert_eq!(value("slide"), 0.0, "pop does not slide");
 }
 
 // ----- Moving and cutting -----
