@@ -1,0 +1,24 @@
+id = "concat.cc-pd-02-highlight"
+name = "CEO Serif"
+language = "Latin"
+order = 537
+reveal = true
+offsetY = 0.3
+sample = "CEO"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.4 }
+
+[style]
+content = "CEO Serif"
+fontFamily = "DM Serif Display"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#eab308"
+fontWeight = 900
