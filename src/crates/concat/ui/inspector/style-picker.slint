@@ -38,6 +38,12 @@ export struct TextPresetData {
     /// as a fraction of the frame; zero for none
     stroke-width: float,
     align: TextAlignment,
+    /// The preset's entrance, as its place in MotionTiles.enter; -1 for
+    /// none. The card loops it for its auto-playing preview.
+    enter-place: int,
+    /// The preset's loop, as its place in MotionTiles.cycle; -1 for none.
+    /// Used for the card preview only when there is no entrance.
+    cycle-place: int,
 }
 
 /// A preset's sample in its look, set straight on the field or the list it
