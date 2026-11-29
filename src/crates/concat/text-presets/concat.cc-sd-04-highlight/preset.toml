@@ -1,0 +1,25 @@
+id = "concat.cc-sd-04-highlight"
+name = "Gold Serif"
+language = "Latin"
+order = 527
+reveal = true
+offsetY = 0.3
+sample = "GOLD"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.4 }
+
+[style]
+content = "Gold Serif"
+fontFamily = "DM Serif Display"
+fontWeight = 800
+fontSize = 0.095
+color = "#f5f5f4"
+textCase = "upper"
+tracking = 0.08
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#eab308"
+fontWeight = 800
