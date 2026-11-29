@@ -48,11 +48,17 @@ pub enum Move {
     Swing,
     /// Squashed flat and wide, springing back to shape.
     Squash,
+    /// Grows with a bounce, landing on its size after a few hops.
+    Bounce,
+    /// Springs up ringing, overshooting and settling in waves.
+    Elastic,
+    /// Falls from above and lands with a squash, like a stamp.
+    Stomp,
 }
 
 impl Move {
     /// Every move, in the order the picker lists them.
-    pub const ALL: [Move; 14] = [
+    pub const ALL: [Move; 17] = [
         Move::Fade,
         Move::SlideLeft,
         Move::SlideRight,
@@ -67,6 +73,9 @@ impl Move {
         Move::Flip,
         Move::Swing,
         Move::Squash,
+        Move::Bounce,
+        Move::Elastic,
+        Move::Stomp,
     ];
 
     /// The move's name in documents and the API.
@@ -86,6 +95,9 @@ impl Move {
             Move::Flip => "flip",
             Move::Swing => "swing",
             Move::Squash => "squash",
+            Move::Bounce => "bounce",
+            Move::Elastic => "elastic",
+            Move::Stomp => "stomp",
         }
     }
 
@@ -169,6 +181,39 @@ impl Move {
                     pose.stretch_y = 1.0 - gone;
                 }
             }
+            Move::Bounce => {
+                if s < 0.0 {
+                    let p = 1.0 - gone;
+                    pose.scale = bounce_out(p).max(0.0);
+                    pose.opacity = (p * 5.0).min(1.0);
+                } else {
+                    pose.scale = (1.0 - bounce_out(gone)).max(0.0);
+                    pose.opacity = ((1.0 - gone) * 5.0).min(1.0);
+                }
+            }
+            Move::Elastic => {
+                if s < 0.0 {
+                    let p = 1.0 - gone;
+                    pose.scale = elastic_out(p).max(0.0);
+                    pose.opacity = (p * 5.0).min(1.0);
+                } else {
+                    pose.scale = (1.0 - elastic_out(gone)).max(0.0);
+                    pose.opacity = ((1.0 - gone) * 5.0).min(1.0);
+                }
+            }
+            Move::Stomp => {
+                if s < 0.0 {
+                    let p = bounce_out(1.0 - gone);
+                    pose.dy = -(1.0 - p) * 0.9;
+                    pose.stretch_y = 0.55 + 0.45 * p;
+                    pose.stretch_x = 1.15 - 0.15 * p;
+                    pose.opacity = ((1.0 - gone) * 4.0).min(1.0);
+                } else {
+                    pose.dy = gone * gone * 1.2;
+                    pose.stretch_y = 1.0 - gone * 0.4;
+                    pose.opacity = 1.0 - gone;
+                }
+            }
         }
         pose
     }
@@ -195,11 +240,15 @@ pub enum Cycle {
     Flicker,
     /// Fades a little and back, slowly.
     Breathe,
+    /// Drifts side to side, level, without turning.
+    Drift,
+    /// Shimmers: quick, shallow brightness ripples.
+    Shimmer,
 }
 
 impl Cycle {
     /// Every loop, in the order the picker lists them.
-    pub const ALL: [Cycle; 9] = [
+    pub const ALL: [Cycle; 11] = [
         Cycle::Pulse,
         Cycle::Heartbeat,
         Cycle::Float,
@@ -209,6 +258,8 @@ impl Cycle {
         Cycle::Spin,
         Cycle::Flicker,
         Cycle::Breathe,
+        Cycle::Drift,
+        Cycle::Shimmer,
     ];
 
     /// The loop's name in documents and the API.
@@ -223,6 +274,8 @@ impl Cycle {
             Cycle::Spin => "spin",
             Cycle::Flicker => "flicker",
             Cycle::Breathe => "breathe",
+            Cycle::Drift => "drift",
+            Cycle::Shimmer => "shimmer",
         }
     }
 
@@ -270,6 +323,14 @@ impl Cycle {
             }
             Cycle::Breathe => {
                 pose.opacity = (1.0 - 0.35 * a * (0.5 - 0.5 * turn.cos())).clamp(0.0, 1.0);
+            }
+            Cycle::Drift => {
+                pose.dx = 0.02 * a * turn.sin();
+            }
+            Cycle::Shimmer => {
+                let ripple = 0.5 - 0.5 * (turn * 3.0).cos();
+                pose.opacity = (1.0 - 0.12 * a * ripple).clamp(0.0, 1.0);
+                pose.scale = 1.0 + 0.01 * a * ripple;
             }
         }
         pose
@@ -578,6 +639,37 @@ mod tests {
         }
         for kind in Cycle::ALL {
             assert_eq!(Cycle::parse(kind.name()), Some(kind));
+        }
+    }
+
+    #[test]
+    fn bounce_grows_by_hops_and_elastic_rings_past_rest() {
+        // Bounce starts at nothing and lands on its size.
+        assert!(close(Move::Bounce.pose(-1.0).scale, 0.0));
+        assert!(close(Move::Bounce.pose(0.0).scale, 1.0));
+        // Elastic overshoots past resting size on the way in: the ring
+        // is what separates it from Pop's single overshoot.
+        let mid = Move::Elastic.pose(-0.7).scale;
+        assert!(mid > 1.0, "elastic rings past 1, got {mid}");
+        assert!(close(Move::Elastic.pose(0.0).scale, 1.0));
+    }
+
+    #[test]
+    fn stomp_lands_flat_and_drift_stays_level() {
+        let landing = Move::Stomp.pose(-0.05);
+        assert!(landing.dy.abs() < 0.05, "nearly home: {landing:?}");
+        assert!((landing.stretch_y - 1.0).abs() < 0.1);
+        // Drift moves across only: no turn, no rise, at any phase.
+        for phase in [0.0, 0.25, 0.5, 0.75] {
+            let pose = Cycle::Drift.pose(phase, 1.0);
+            assert_eq!(pose.rotation, 0.0);
+            assert_eq!(pose.dy, 0.0);
+            assert_eq!(pose.scale, 1.0);
+        }
+        // Shimmer is shallow: never more than a ripple of opacity.
+        for phase in [0.0, 0.125, 0.25, 0.5] {
+            let pose = Cycle::Shimmer.pose(phase, 1.0);
+            assert!(pose.opacity >= 0.85, "shimmer stays bright: {pose:?}");
         }
     }
 }
