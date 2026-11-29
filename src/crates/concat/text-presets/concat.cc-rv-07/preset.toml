@@ -1,0 +1,25 @@
+id = "concat.cc-rv-07"
+name = "90s Yellow"
+language = "Latin"
+order = 588
+offsetY = 0.3
+sample = "90s"
+
+[animation]
+enter = { move = "zoom-out", seconds = 0.34 }
+
+[style]
+content = "90s Yellow"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.089
+color = "#fde047"
+textCase = "original"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffffff"
+fontWeight = 800
