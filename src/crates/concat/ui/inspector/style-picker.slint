@@ -48,7 +48,7 @@ export struct TextPresetData {
 /// keeps a borderless dark ground.
 export component PresetSwatch inherits Rectangle {
     in property <TextPresetData> preset;
-    in property <length> size: 28px;
+    in property <length> size: Theme.h;
 
     width: root.size;
     height: root.size;
@@ -108,7 +108,7 @@ export component StylePicker inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
-            PresetSwatch { preset: root.current; size: 28px; }
+            PresetSwatch { preset: root.current; size: Theme.h; }
         }
 
         Text {
@@ -174,8 +174,11 @@ export component StylePicker inherits Rectangle {
                     vertical-stretch: 1;
                     for preset in root.matches: Rectangle {
                         height: root.row-h;
-                        border-radius: Theme.r-sm;
-                        background: row.has-hover ? Theme.field-hover : transparent;
+                        border-radius: Theme.r-lg;
+                        border-width: preset.id == root.current.id ? 1px : 0px;
+                        border-color: Theme.accent;
+                        background: preset.id == root.current.id ? Theme.accent-soft
+                            : row.has-hover ? Theme.field-hover : transparent;
 
                         HorizontalLayout {
                             padding-left: 4px;
