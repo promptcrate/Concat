@@ -1,0 +1,29 @@
+id = "concat.cc-sd-02-highlight"
+name = "Explainer Yellow"
+language = "Latin"
+order = 525
+reveal = true
+offsetY = 0.3
+sample = "Explainer"
+
+[animation]
+enter = { move = "slide-left", seconds = 0.32 }
+
+[style]
+content = "Explainer Yellow"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.084
+color = "#111827"
+textCase = "original"
+shadow = false
+background = "#f8fafcfa"
+backgroundRadius = 0.013
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#facc15"
+fontWeight = 800
