@@ -1,0 +1,27 @@
+id = "concat.cc-ap-02"
+name = "Anime Manga Stroke"
+language = "Latin"
+order = 573
+offsetY = 0.3
+sample = "ANIME"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.36 }
+cycle = { loop = "jitter", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Anime Manga Stroke"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.132
+color = "#ffffff"
+textCase = "upper"
+tracking = 0.06
+strokeWidth = 0.016
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#facc15"
+fontWeight = 400
