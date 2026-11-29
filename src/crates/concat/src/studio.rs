@@ -2921,7 +2921,20 @@ impl Studio {
     /// A window with nothing open: the launch screen, with the recents list
     /// read off disk.
     pub fn new(host: Host) -> Self {
-        let prefs = Preferences::load(&host.dirs);
+        let mut prefs = Preferences::load(&host.dirs);
+        // A layout saved before the Rail arrangement — the timeline full
+        // width under media, preview and inspector, instead of stopping
+        // at the inspector's edge — is replaced with the new default
+        // once, and the new version stamped and saved, so an install
+        // that already ran Cupcat sees the redesign on its first launch
+        // after the update and never has it replaced again. This runs
+        // whether or not the layout is remembered this launch, so the
+        // stamp is in place before the switch is ever turned back on.
+        // The window's size and maximised state are kept; see
+        // `SavedLayout::migrate`.
+        if prefs.layout.as_mut().is_some_and(|layout| layout.migrate()) {
+            prefs.save(&host.dirs);
+        }
         // The panels where the last session left them, while Settings says
         // to; a saved dock this build cannot read is the default instead.
         let saved = prefs.layout.as_ref().filter(|_| prefs.remembers_layout());
