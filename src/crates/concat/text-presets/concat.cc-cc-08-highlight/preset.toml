@@ -1,0 +1,28 @@
+id = "concat.cc-cc-08-highlight"
+name = "Highlight Sweep"
+language = "Latin"
+order = 519
+reveal = true
+offsetY = 0.3
+sample = "HIGHLIGHT"
+
+[animation]
+enter = { move = "slide-left", seconds = 0.32 }
+
+[style]
+content = "Highlight Sweep"
+fontFamily = "Inter"
+fontWeight = 800
+fontSize = 0.1
+color = "#ffffff"
+textCase = "upper"
+background = "#facc15"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#111827"
+fontWeight = 800
