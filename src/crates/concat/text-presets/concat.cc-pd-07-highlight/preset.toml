@@ -1,0 +1,28 @@
+id = "concat.cc-pd-07-highlight"
+name = "Modern Studio Pill"
+language = "Latin"
+order = 542
+reveal = true
+offsetY = 0.3
+sample = "Modern"
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+
+[style]
+content = "Modern Studio Pill"
+fontFamily = "Montserrat"
+fontWeight = 700
+fontSize = 0.079
+color = "#f8fafc"
+textCase = "original"
+background = "#111827db"
+backgroundRadius = 0.05
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#6366f1"
+fontWeight = 700
