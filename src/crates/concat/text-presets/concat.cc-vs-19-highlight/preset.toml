@@ -1,0 +1,31 @@
+id = "concat.cc-vs-19-highlight"
+name = "Tayo Punch"
+language = "Latin"
+order = 510
+reveal = true
+offsetY = 0.3
+sample = "TAYO"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Tayo Punch"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.126
+color = "#ffffff"
+textCase = "upper"
+tracking = 0.03
+strokeWidth = 0.012
+strokeColor = "#000000"
+background = "#facc15"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#09090b"
+fontWeight = 400
