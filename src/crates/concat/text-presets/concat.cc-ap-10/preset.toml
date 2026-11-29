@@ -1,0 +1,25 @@
+id = "concat.cc-ap-10"
+name = "Blood Moon"
+language = "Latin"
+order = 581
+offsetY = 0.3
+sample = "BLOOD"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.34 }
+
+[style]
+content = "Blood Moon"
+fontFamily = "DM Serif Display"
+fontWeight = 800
+fontSize = 0.105
+color = "#fecaca"
+textCase = "upper"
+strokeWidth = 0.008
+strokeColor = "#450a0a"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#ef4444"
+fontWeight = 800
