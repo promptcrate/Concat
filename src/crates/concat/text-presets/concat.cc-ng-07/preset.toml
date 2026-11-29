@@ -1,0 +1,25 @@
+id = "concat.cc-ng-07"
+name = "Esports Red Chrome"
+language = "Latin"
+order = 554
+offsetY = 0.3
+sample = "ESPORTS"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.34 }
+
+[style]
+content = "Esports Red Chrome"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.126
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.014
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ef4444"
+fontWeight = 400
