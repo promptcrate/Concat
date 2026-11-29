@@ -271,7 +271,7 @@ component ModelRow inherits Rectangle {
                 Rectangle {
                     width: 16px;
                     height: 16px;
-                    border-radius: 8px;
+                    border-radius: Theme.r-sm;
                     border-width: root.model.active ? 5px : 1.5px;
                     border-color: root.model.active ? Theme.accent
                         : root.model.installed ? Theme.line-strong
@@ -461,10 +461,10 @@ component PageTab inherits Rectangle {
 
     callback clicked();
 
-    height: 30px;
+    height: Theme.h;
     border-radius: Theme.r-sm;
     background: root.current ? Theme.field-active
-        : touch.has-hover ? Theme.field
+        : touch.has-hover ? Theme.field-hover
         : Colors.transparent;
 
     animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
@@ -556,10 +556,10 @@ component ShortcutRow inherits Rectangle {
     callback pressed();
     callback reset();
 
-    height: 30px;
+    height: Theme.h;
     border-radius: Theme.r-sm;
     background: root.capturing ? Theme.accent-soft
-        : touch.has-hover ? Theme.field
+        : touch.has-hover ? Theme.field-hover
         : Colors.transparent;
 
     animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
@@ -622,7 +622,7 @@ component ShortcutRow inherits Rectangle {
                 width: 24px;
                 height: 20px;
                 border-radius: Theme.r-sm;
-                background: reset-touch.has-hover ? Theme.field : Colors.transparent;
+                background: reset-touch.has-hover ? Theme.field-hover : Colors.transparent;
 
                 Icon {
                     glyph: Glyph.reset;
@@ -723,8 +723,8 @@ export component SettingsDialog inherits Sheet {
     /// that only ever reached `I18n.t` through a variable would never be
     /// offered to a translator.
     property <[string]> accent-labels: [
-        I18n.t("settings.lime"), I18n.t("settings.sky"),
-        I18n.t("settings.violet"), I18n.t("settings.rose"), I18n.t("settings.amber"),
+        I18n.t("settings.violet"), I18n.t("settings.sky"),
+        I18n.t("settings.lime"), I18n.t("settings.rose"), I18n.t("settings.amber"),
         I18n.t("settings.mint"),
     ];
 
@@ -1184,7 +1184,7 @@ export component SettingsDialog inherits Sheet {
                                     background: Theme.raised;
                                     border-width: 1px;
                                     border-color: Theme.line-strong;
-                                    border-radius: Theme.r;
+                                    border-radius: Theme.r-lg;
 
                                     ColorPicker {
                                         value: Theme.accent-is-custom ? Theme.accent-custom : Theme.accent;
@@ -1260,7 +1260,7 @@ export component SettingsDialog inherits Sheet {
                                     background: Theme.raised;
                                     border-width: 1px;
                                     border-color: Theme.line-strong;
-                                    border-radius: Theme.r;
+                                    border-radius: Theme.r-lg;
 
                                     ColorPicker {
                                         value: Theme.playhead;
@@ -1419,8 +1419,8 @@ export component SettingsDialog inherits Sheet {
                     // dim text rather than a band of its own, and the port
                     // as a number held to what a port can be.
                     Rectangle {
-                        min-height: 28px;
-                        max-height: 28px;
+                        min-height: Theme.h;
+                        max-height: Theme.h;
                         border-radius: Theme.r;
                         background: Theme.field;
                         clip: true;
@@ -1515,8 +1515,8 @@ export component SettingsDialog inherits Sheet {
                     // it for as long as the sheet is up; Copy takes it
                     // without showing it, and the arrow makes a new one.
                     Rectangle {
-                        min-height: 28px;
-                        max-height: 28px;
+                        min-height: Theme.h;
+                        max-height: Theme.h;
 
                         HorizontalLayout {
                             spacing: 6px;
@@ -1768,7 +1768,7 @@ export component SettingsDialog inherits Sheet {
                 }
 
                 Rectangle {
-                    height: 30px;
+                    height: Theme.h;
 
                     HorizontalLayout {
                         padding-left: 14px;
