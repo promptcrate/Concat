@@ -1,0 +1,25 @@
+id = "concat.cc-lm-06"
+name = "Cinematic Ballad"
+language = "Latin"
+order = 597
+offsetY = 0.3
+sample = "CINEMATIC"
+
+[animation]
+enter = { move = "rise", seconds = 0.55 }
+cycle = { loop = "float", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Cinematic Ballad"
+fontFamily = "DM Serif Display"
+fontWeight = 600
+fontSize = 0.089
+color = "#f8fafc"
+textCase = "upper"
+tracking = 0.12
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#fde68a"
+fontWeight = 600
