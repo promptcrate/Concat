@@ -1,0 +1,27 @@
+id = "concat.cc-pd-10"
+name = "Warm Editorial"
+language = "Latin"
+order = 545
+offsetY = 0.3
+sample = "Warm"
+
+[animation]
+enter = { move = "rise", seconds = 0.38 }
+
+[style]
+content = "Warm Editorial"
+fontFamily = "DM Serif Display"
+fontWeight = 700
+fontSize = 0.084
+color = "#fef3c7"
+textCase = "original"
+background = "#292524db"
+backgroundRadius = 0.04
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#fb923c"
+fontWeight = 700
