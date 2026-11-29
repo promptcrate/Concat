@@ -1,0 +1,25 @@
+id = "concat.cc-cc-02"
+name = "Yellow Stroke"
+language = "Latin"
+order = 513
+offsetY = 0.3
+sample = "YELLOW"
+
+[animation]
+enter = { move = "drop", seconds = 0.38 }
+
+[style]
+content = "Yellow Stroke"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.105
+color = "#fef08a"
+textCase = "upper"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#ffffff"
+fontWeight = 800
