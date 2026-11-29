@@ -26,7 +26,9 @@ export global CaptionStyles {
 
 /// One named caption animation in the library: a combo of an entrance,
 /// an exit and a loop, with the word-by-word reveal, under its family.
-/// The places are in the pickers' lists, -1 for none.
+/// The places are in the pickers' lists, -1 for none. `highlight` is the
+/// read-along mode the entry carries: 0 off, 1 Travel (one live word),
+/// 2 Fill (revealed words stay lit).
 export struct CaptionAnimationEntry {
     name: string,
     family: string,
@@ -34,6 +36,7 @@ export struct CaptionAnimationEntry {
     exit: int,
     cycle: int,
     reveal: bool,
+    highlight: int,
 }
 
 /// The caption lane's animation, on the Captions page's Animations tab.
