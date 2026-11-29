@@ -131,6 +131,12 @@ impl Studio {
             (&self.dock, &self.dock_aside)
         };
         let mut layout = self.prefs.layout.clone().unwrap_or_default();
+        // Every layout this build writes is stamped current: a fresh
+        // install's first save would otherwise carry version 0, and the
+        // next launch would mistake the arrangement it just saved — the
+        // person's own, after a re-arrange — for a pre-Rail one and
+        // replace it. See `SavedLayout::migrate`.
+        layout.version = crate::dock::LAYOUT_VERSION;
         layout.wide = Some(wide.to_saved());
         layout.compact = Some(compact.to_saved());
         let maximized = crate::platform::is_maximized(window);
