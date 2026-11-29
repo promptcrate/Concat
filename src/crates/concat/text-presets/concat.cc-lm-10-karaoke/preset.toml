@@ -1,0 +1,26 @@
+id = "concat.cc-lm-10-karaoke"
+name = "Karaoke Stage Clean"
+language = "Latin"
+order = 601
+reveal = true
+offsetY = 0.3
+sample = "Karaoke"
+
+[animation]
+enter = { move = "fade", seconds = 0.28 }
+
+[style]
+content = "Karaoke Stage Clean"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.1
+color = "#ffffff"
+textCase = "original"
+strokeWidth = 0.008
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#34d399"
+fontWeight = 800
