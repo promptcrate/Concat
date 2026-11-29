@@ -114,9 +114,9 @@ component SwitchRow inherits Rectangle {
         background: touch.has-hover ? Theme.field-hover : Colors.transparent;
 
         HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 8px;
-            spacing: 8px;
+            padding-left: Theme.gap;
+            padding-right: Theme.gap;
+            spacing: Theme.gap;
 
             VerticalLayout {
                 alignment: center;
@@ -193,9 +193,9 @@ component RemoveRow inherits Rectangle {
             : Theme.fg-muted;
 
         HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 8px;
-            spacing: 8px;
+            padding-left: Theme.gap;
+            padding-right: Theme.gap;
+            spacing: Theme.gap;
 
             VerticalLayout {
                 alignment: center;
