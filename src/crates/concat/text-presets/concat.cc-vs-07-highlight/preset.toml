@@ -1,0 +1,30 @@
+id = "concat.cc-vs-07-highlight"
+name = "Violet 3D Pill"
+language = "Latin"
+order = 498
+reveal = true
+offsetY = 0.3
+sample = "VIOLET"
+
+[animation]
+enter = { move = "squash", seconds = 0.48 }
+
+[style]
+content = "Violet 3D Pill"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.111
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.01
+strokeColor = "#000000"
+background = "#a855f7"
+backgroundRadius = 0.05
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#ffffff"
+fontWeight = 900
