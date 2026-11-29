@@ -116,7 +116,7 @@ component ChoiceRow inherits HorizontalLayout {
     callback toggled(on: bool);
 
     spacing: 8px;
-    min-height: 26px;
+    min-height: Theme.h;
 
     Text {
         horizontal-stretch: 1;
@@ -373,7 +373,7 @@ export component VoiceoverPanel inherits Rectangle {
 
                         Text {
                             text: I18n.t("voiceover.clip");
-                            color: root.clipped ? Theme.on-accent : Theme.fg-dim;
+                            color: root.clipped ? Theme.clip-ink : Theme.fg-dim;
                             font-size: Theme.fs-xs;
                             font-weight: Theme.weight-title;
                             horizontal-alignment: center;
