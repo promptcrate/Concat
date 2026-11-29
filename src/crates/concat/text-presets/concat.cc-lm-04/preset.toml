@@ -1,0 +1,32 @@
+id = "concat.cc-lm-04"
+name = "Trap Chrome"
+language = "Latin"
+order = 595
+offsetY = 0.3
+sample = "TRAP"
+
+[animation]
+enter = { move = "spin", seconds = 0.46 }
+
+[style]
+content = "Trap Chrome"
+fontFamily = "Space Grotesk"
+fontWeight = 800
+fontSize = 0.111
+color = "#e2e8f0"
+textCase = "upper"
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#ffffff"
+
+[[style.runs]]
+start = 3
+end = 6
+color = "#94a3b8"
+
+[[style.runs]]
+start = 6
+end = 11
+color = "#38bdf8"
