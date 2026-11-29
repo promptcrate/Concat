@@ -2557,7 +2557,7 @@ fn captions_in(fx: &mut Fixture, look: &CaptionLook, words: &[&str]) -> Vec<Item
                 fx.high,
                 at(n as f64),
                 len(1.0),
-                Content::Title(look.title_for(*said, Vec::new())),
+                Content::Title(look.title_for(*said, Vec::new(), Vec::new())),
             );
             caption.picture.offset_y = Animated::fixed(look.offset_y);
             let id: ItemId = draft.mint().unwrap();
@@ -2606,7 +2606,11 @@ fn a_caption_lane_restyled_is_one_step_and_each_caption_keeps_its_words() {
             .items
             .update(*id, |item| {
                 let title = title_of(item);
-                *title = bold.title_for(title.content.clone(), title.runs.clone());
+                *title = bold.title_for(
+                    title.content.clone(),
+                    title.runs.clone(),
+                    title.word_timings.clone(),
+                );
                 item.picture.offset_y = Animated::fixed(bold.offset_y);
             })
             .unwrap();
