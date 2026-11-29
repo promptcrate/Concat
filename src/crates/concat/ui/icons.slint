@@ -204,14 +204,15 @@ export enum Glyph {
 }
 
 component Stroked inherits Path {
-    in property <length> size: 14px;
+    in property <length> size: 15px;
     in property <brush> tint: Theme.fg-muted;
     /// Stroke width on the 24 grid, held as a ratio at any rendered size.
     ///
-    /// Lucide is authored at 2, and this is a hair under it: these render at
-    /// 11-15px, where a full 2 reads heavy next to 12px text. One number for
-    /// the whole set, because the whole set now comes from one library.
-    in property <float> weight: 1.9;
+    /// Lucide is authored at 2, and this is a hair over it: the Aurora
+    /// icon language is heavier, so the marks hold at 11-15px next to
+    /// 12px text. One number for the whole set, because the whole set
+    /// now comes from one library.
+    in property <float> weight: 2.05;
 
     width: root.size;
     height: root.size;
@@ -227,7 +228,7 @@ component Stroked inherits Path {
 // grid puts a 4-unit bar below 2.5px at the 14px size an inspector uses, and
 // the rail and blocks smear into one shape.
 component Solid inherits Path {
-    in property <length> size: 14px;
+    in property <length> size: 15px;
     in property <brush> tint: Theme.fg-muted;
     width: root.size;
     height: root.size;
@@ -238,7 +239,7 @@ component Solid inherits Path {
 }
 
 component Filled inherits Path {
-    in property <length> size: 14px;
+    in property <length> size: 15px;
     in property <brush> tint: Theme.fg-muted;
     width: root.size;
     height: root.size;
@@ -250,7 +251,7 @@ component Filled inherits Path {
 // An outline's band in a stroke-position glyph: a square ring, filled
 // part-way so the edge drawn over it reads as the shape's own.
 component Band inherits Path {
-    in property <length> size: 14px;
+    in property <length> size: 15px;
     in property <brush> tint: Theme.fg-muted;
     width: root.size;
     height: root.size;
@@ -263,16 +264,16 @@ component Band inherits Path {
 
 export component Icon inherits Rectangle {
     in property <Glyph> glyph;
-    in property <length> size: 14px;
+    in property <length> size: 15px;
     in property <brush> tint: Theme.fg-muted;
     /// solidifies the keyframe diamond, the way `filled` does on KeyframeIcon
     in property <bool> filled;
-    /// Stroke weight on the 24 grid, for the stroked glyphs. Lucide's own is
-    /// the default; raise it where a glyph is drawn small enough that the
-    /// stroke falls under a device pixel and the mark greys out — a 9px
-    /// chevron at 1.9 is a 0.7px line. Ignored by the filled and solid ones,
-    /// which have no stroke to weigh.
-    in property <float> weight: 1.9;
+    /// Stroke weight on the 24 grid, for the stroked glyphs. The Aurora
+    /// weight is the default; raise it where a glyph is drawn small enough
+    /// that the stroke falls under a device pixel and the mark greys out —
+    /// a 9px chevron at 2.05 is a 0.77px line. Ignored by the filled and
+    /// solid ones, which have no stroke to weigh.
+    in property <float> weight: 2.05;
 
     width: root.size;
     height: root.size;
