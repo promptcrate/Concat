@@ -68,9 +68,9 @@ component MotionCard inherits Rectangle {
         y: 0;
         width: root.size;
         height: root.size;
-        border-radius: 8px;
+        border-radius: Theme.r-lg;
         clip: true;
-        background: root.none ? Theme.well : #0c0c0e;
+        background: root.none ? Theme.well : Theme.stage;
 
         if !root.none: Image {
             source: @image-url("../assets/motion-still.jpg");
@@ -92,13 +92,23 @@ component MotionCard inherits Rectangle {
         }
     }
 
+    // The selected wash, over the picture and under the ring: the accent
+    // at wash strength, so the picked move reads as picked at a glance.
+    if root.selected: Rectangle {
+        y: 0;
+        width: root.size;
+        height: root.size;
+        border-radius: Theme.r-lg;
+        background: Theme.accent-soft;
+    }
+
     // The ring sits over the picture, not under it, so a picture moving
     // past the edge never covers it.
     Rectangle {
         y: 0;
         width: root.size;
         height: root.size;
-        border-radius: 8px;
+        border-radius: Theme.r-lg;
         border-width: root.selected ? 2px : (touch.has-hover ? 1px : 0px);
         border-color: root.selected ? Theme.accent : Theme.line-strong;
     }
@@ -132,7 +142,7 @@ export component MotionPicker inherits Rectangle {
 
     callback picked(index: int);
 
-    property <length> gap: 10px;
+    property <length> gap: Theme.gap;
     property <int> columns: Math.max(3, Math.floor((root.width + root.gap) / (72px + root.gap)));
     property <length> size: (root.width - (root.columns - 1) * root.gap) / root.columns;
     property <int> count: root.tiles.length + 1;
