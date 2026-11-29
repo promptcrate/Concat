@@ -1,0 +1,28 @@
+id = "concat.cc-le-08"
+name = "Monogram Black"
+language = "Latin"
+order = 567
+offsetY = 0.3
+sample = "MONOGRAM"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.36 }
+
+[style]
+content = "Monogram Black"
+fontFamily = "Montserrat"
+fontWeight = 700
+fontSize = 0.079
+color = "#ffffff"
+textCase = "upper"
+tracking = 0.12
+background = "#09090beb"
+backgroundRadius = 0.013
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 8
+color = "#d4af37"
+fontWeight = 700
