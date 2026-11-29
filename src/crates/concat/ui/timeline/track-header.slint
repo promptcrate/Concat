@@ -105,6 +105,9 @@ component SizeMenu inherits Rectangle {
                             text: label;
                             color: pick.has-hover ? Theme.fg : Theme.fg-muted;
                             font-size: Theme.fs;
+                            // The size the lane is on reads as the row's
+                            // title: 600-weight, like every section title.
+                            font-weight: index == root.chosen() ? Theme.weight-title : 400;
                             vertical-alignment: center;
                         }
 
