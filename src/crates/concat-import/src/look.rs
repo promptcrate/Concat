@@ -5,7 +5,7 @@
 
 use concat_doc::model::{
     CaptionLook, Color, Gradient, LineHead, Motion, ShapeKind, ShapeShadow, ShapeStyle,
-    StrokeAlign, StrokeDash, TextAlign, TextCase, TextRun, Title,
+    StrokeAlign, StrokeDash, TextAlign, TextCase, TextRun, Title, WordFx, WordHighlight,
 };
 use serde_json::Value;
 
@@ -177,6 +177,8 @@ pub(crate) fn title(
         plate_padding_y,
         plate_radius,
         runs,
+        // The format this reads carries no per-word times.
+        word_timings: Vec::new(),
     }
 }
 
@@ -226,6 +228,8 @@ pub(crate) fn caption_look(
         motion: Motion::default(),
         // The format this reads has no word-by-word reveal to carry.
         reveal: false,
+        highlight: WordHighlight::default(),
+        word_fx: WordFx::default(),
     }
 }
 
