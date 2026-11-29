@@ -21,7 +21,7 @@ import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { InspectorFmt, Param, ParamFormat } from "../inspector/controls.slint";
 import { ClipField, ClipKeyData, Keyframes, SelectedClipData } from "../timeline/model.slint";
 import { Pane, PaneHeader } from "pane.slint";
-import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
+import { PaneKind } from "pane-switcher.slint";
 
 /// One key on a row: where in the clip, its value as a fraction of the
 /// knob's range, and the ease into it from the key behind.
@@ -293,23 +293,17 @@ export component KeyframesPane inherits Pane {
         // ── header ──────────────────────────────────────────────────────
         //
         // The same bar as the other panes, and only what they carry in it:
-        // the name, and the switcher at the end. Everything that works the
+        // the switcher first, then the name. Everything that works the
         // keys used to sit here too, and a row of seven things had a minimum
         // width most seats fall under - the pane clips, and the first thing
         // to go off the end was the switcher.
         PaneHeader {
             title: I18n.t("common.keyframes");
-
-            VerticalLayout {
-                alignment: center;
-                PaneSwitcher {
-                    kind: PaneKind.keyframes;
-                    seat: root.pane-seat;
-                    removable: root.pane-removable;
-                    picked(kind) => { root.pane-picked(kind); }
-                    removed => { root.pane-removed(); }
-                }
-            }
+            kind: PaneKind.keyframes;
+            seat: root.pane-seat;
+            removable: root.pane-removable;
+            picked(kind) => { root.pane-picked(kind); }
+            removed => { root.pane-removed(); }
         }
 
         // ── the tools ───────────────────────────────────────────────────
