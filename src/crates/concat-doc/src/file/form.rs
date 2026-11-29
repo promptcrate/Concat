@@ -37,6 +37,7 @@ use crate::model::{
     Residual, Sequence, SequenceId, ShapeKind, ShapeShadow, ShapeStyle, Size, Sound, SoundStream,
     Speed, SpeedGraph, SpeedPoint, Stabilize, Stroke, StrokeAlign, StrokeDash, Subject, Take,
     TextAlign, TextCase, TextRun, TimeCurve, TimeMap, TimePoint, Title, VoiceKind, VoiceMix,
+    WordFx, WordHighlight, WordTime,
 };
 use crate::time::{Rate, Tick, TickDur, TickLen};
 
@@ -487,6 +488,8 @@ names!(MaskShape {
 });
 names!(TextAlign { Left = "left", Center = "center", Right = "right" });
 names!(TextCase { Upper = "upper", Lower = "lower", Sentence = "sentence", Original = "original" });
+names!(WordHighlight { Off = "off", Travel = "travel", Fill = "fill" });
+names!(WordFx { None = "none", Soft = "soft", Pop = "pop", Slide = "slide" });
 names!(ShapeKind {
     Square = "square",
     Circle = "circle",
@@ -1056,6 +1059,7 @@ macro_rules! over {
 }
 
 part!(Size { width, height });
+part!(WordTime { start, end });
 part!(Crop {
     left,
     top,
@@ -1129,7 +1133,8 @@ over!(Picture = Picture::default();
 over!(Title = Title::default();
     content, font_family, font_size, font_weight, italic, underline, strikethrough, color,
     opacity, align, case, line_height, tracking, max_width, max_height, stroke_color,
-    stroke_width, shadow, plate, plate_padding_x, plate_padding_y, plate_radius, runs);
+    stroke_width, shadow, plate, plate_padding_x, plate_padding_y, plate_radius, runs,
+    word_timings);
 over!(ShapeStyle = ShapeStyle::default();
     kind, width, height, corner_radius, sides, points, inner_radius, fill, gradient, stroke,
     stroke_width, stroke_align, dash, trim_start, trim_end, start_head, end_head, shadow);
@@ -1155,6 +1160,8 @@ impl Form for CaptionLook {
         field(out, &mut obj, "offset_y", &self.offset_y, &base.offset_y);
         field(out, &mut obj, "motion", &self.motion, &base.motion);
         field(out, &mut obj, "reveal", &self.reveal, &base.reveal);
+        field(out, &mut obj, "highlight", &self.highlight, &base.highlight);
+        field(out, &mut obj, "word_fx", &self.word_fx, &base.word_fx);
         out.close(obj);
     }
     fn get(node: &Node<'_>, cx: &mut Cx) -> R<Self> {
@@ -1165,6 +1172,8 @@ impl Form for CaptionLook {
                 "offset_y" => look.offset_y = f64::get(node, cx)?,
                 "motion" => look.motion = Motion::get(node, cx)?,
                 "reveal" => look.reveal = bool::get(node, cx)?,
+                "highlight" => look.highlight = WordHighlight::get(node, cx)?,
+                "word_fx" => look.word_fx = WordFx::get(node, cx)?,
                 _ => return Ok(false),
             }
             Ok(true)
