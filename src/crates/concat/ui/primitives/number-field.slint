@@ -114,7 +114,7 @@ export component NumberField inherits Rectangle {
         ti := TextInput {
             horizontal-stretch: 1;
             text: root.display;
-            color: Theme.fg;
+            color: root.enabled ? Theme.fg : Theme.fg-dim;
             // A number, so the technical face — this is the control the rest
             // of the app reaches for whenever it needs a dimension typed.
             font-family: Theme.font-technical;
