@@ -1,0 +1,24 @@
+id = "concat.cc-le-02"
+name = "High Fashion"
+language = "Latin"
+order = 561
+offsetY = 0.3
+sample = "HIGH"
+
+[animation]
+enter = { move = "slide-down", seconds = 0.36 }
+
+[style]
+content = "High Fashion"
+fontFamily = "DM Serif Display"
+fontWeight = 900
+fontSize = 0.105
+color = "#ffffff"
+textCase = "upper"
+tracking = 0.14
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#f5f5f4"
+fontWeight = 900
