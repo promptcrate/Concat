@@ -285,7 +285,7 @@ component Clip inherits Rectangle {
     // themselves (square, so a scissor and not a layer); the outline is
     // drawn over the children below, and a locked lane dims through the
     // scrim after it.
-    border-radius: Theme.r-sm;
+    border-radius: Theme.r;
     background: root.well;
 
     // ── body ─────────────────────────────────────────────────────────────
@@ -506,10 +506,10 @@ component Clip inherits Rectangle {
         height: root.header-h;
         // The corners the clip's own rounding used to cut; an all-strip clip
         // is the whole bar, so it takes the foot's two as well.
-        border-top-left-radius: Theme.r-sm;
-        border-top-right-radius: Theme.r-sm;
-        border-bottom-left-radius: root.all-strip ? Theme.r-sm : 0px;
-        border-bottom-right-radius: root.all-strip ? Theme.r-sm : 0px;
+        border-top-left-radius: Theme.r;
+        border-top-right-radius: Theme.r;
+        border-bottom-left-radius: root.all-strip ? Theme.r : 0px;
+        border-bottom-right-radius: root.all-strip ? Theme.r : 0px;
         background: root.mark;
 
         if root.marked && root.width > 20px: Icon {
@@ -573,6 +573,20 @@ component Clip inherits Rectangle {
         }
     }
 
+    // ── selected wash ────────────────────────────────────────────────────
+    //
+    // Over the header and the body, under the outline: the accent at wash
+    // strength, so a selected clip reads as selected across its whole bar
+    // and not only at its edge.
+    if root.item.selected: Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        border-radius: Theme.r;
+        background: Theme.accent-soft;
+    }
+
     // ── outline ──────────────────────────────────────────────────────────
     //
     // Over the children, because they are over it: the header and the
@@ -583,7 +597,7 @@ component Clip inherits Rectangle {
         y: 0;
         width: parent.width;
         height: parent.height;
-        border-radius: Theme.r-sm;
+        border-radius: Theme.r;
         border-width: touch.lifted ? 3px : root.item.selected ? 2px : 1px;
         border-color: root.item.selected || touch.lifted ? Theme.accent : root.mark;
         // Picked up by a hold: it rises off the lane until it is let go.
@@ -604,7 +618,7 @@ component Clip inherits Rectangle {
         y: 0;
         width: parent.width;
         height: parent.height;
-        border-radius: Theme.r-sm;
+        border-radius: Theme.r;
         background: Theme.lane.with-alpha(0.45);
     }
 
@@ -830,14 +844,14 @@ component Clip inherits Rectangle {
         y: Math.max(root.header-h, root.volume-y - self.height - 4px);
         width: volume-label.preferred-width + 10px;
         height: 16px;
-        border-radius: Theme.r-sm;
-        background: Colors.white;
+        border-radius: Theme.r-xs;
+        background: Theme.raised;
 
         volume-label := Text {
             x: 5px;
             height: parent.height;
             text: "\{Math.round(root.shown-gain * 100)} %";
-            color: Colors.black;
+            color: Theme.fg;
             font-family: Theme.font-technical;
             font-size: Theme.fs-sm;
             vertical-alignment: center;
@@ -897,7 +911,7 @@ component Clip inherits Rectangle {
             // over a light waveform too.
             background: Colors.white;
             border-width: 1px;
-            border-color: #00000080;
+            border-color: Theme.grip-edge;
             animate width, height { duration: 90ms; easing: ease-out; }
         }
 
@@ -952,14 +966,14 @@ component Clip inherits Rectangle {
         y: Math.max(0px, root.knob-y - root.knob-r - self.height - 3px);
         width: fade-label.preferred-width + 10px;
         height: 16px;
-        border-radius: Theme.r-sm;
-        background: Colors.white;
+        border-radius: Theme.r-xs;
+        background: Theme.raised;
 
         fade-label := Text {
             x: 5px;
             height: parent.height;
             text: fade-tip.seconds > 0 ? root.format-seconds(fade-tip.seconds) : "0s";
-            color: Colors.black;
+            color: Theme.fg;
             font-family: Theme.font-technical;
             font-size: Theme.fs-sm;
             vertical-alignment: center;
@@ -1211,8 +1225,8 @@ component Clip inherits Rectangle {
         y: -20px;
         width: dur-text.preferred-width + 12px;
         height: 18px;
-        border-radius: 4px;
-        background: #18181c;
+        border-radius: Theme.r-xs;
+        background: Theme.raised;
         border-width: 1px;
         border-color: (root.right-handle-drag || root.left-handle-drag || root.trans-btn-drag)
             ? Theme.accent
@@ -1225,7 +1239,7 @@ component Clip inherits Rectangle {
             color: (root.right-handle-drag || root.left-handle-drag || root.trans-btn-drag)
                 ? Theme.accent
                 : Theme.fg;
-            font-size: 10px;
+            font-size: Theme.fs-xs;
             font-weight: 600;
         }
     }
@@ -1243,7 +1257,7 @@ component Clip inherits Rectangle {
             y: 0;
             width: parent.width;
             height: parent.height;
-            border-radius: 5px;
+            border-radius: Theme.r-sm;
             background: Theme.accent.with-alpha(0.25);
         }
 
@@ -1252,10 +1266,10 @@ component Clip inherits Rectangle {
             y: 2px;
             width: 18px;
             height: 18px;
-            border-radius: 3px;
+            border-radius: Theme.r-xs;
             background: (root.trans-btn-hover || root.item.transition-selected)
                 ? Theme.field-hover
-                : #1e1e24;
+                : Theme.field;
             border-width: (root.trans-btn-hover || root.item.transition-selected) ? 2px : 1px;
             border-color: (root.trans-btn-hover || root.item.transition-selected)
                 ? Theme.accent
@@ -1939,7 +1953,7 @@ export component Lanes inherits Rectangle {
             y: root.row-y(root.drop.row) + 4px;
             width: Math.max(2px, root.drop.duration * root.px-per-second);
             height: Math.max(2px, root.tracks[root.drop.row].height - 10px);
-            border-radius: Theme.r-sm;
+            border-radius: Theme.r;
             // Alpha in the paints, not `opacity`: it makes Slint flatten
             // this element into an offscreen layer (as a rounded `clip` did
             // under FemtoVG, before the app was Skia only), and a
@@ -1960,8 +1974,8 @@ export component Lanes inherits Rectangle {
                 width: parent.width;
                 height: 17px;
                 // The corners the ghost's own rounding used to cut.
-                border-top-left-radius: Theme.r-sm;
-                border-top-right-radius: Theme.r-sm;
+                border-top-left-radius: Theme.r;
+                border-top-right-radius: Theme.r;
                 background: Paint.mark(root.drop.kind).with-alpha(0.85);
 
                 if parent.width > 30px: Text {
@@ -2207,20 +2221,23 @@ export component Lanes inherits Rectangle {
         // ── the playhead ─────────────────────────────────────────────────
         //
         // Over everything, ruler included: it is the one thing that must never
-        // be behind a clip.
+        // be behind a clip. Two pixels, not one, and a solid violet tab at
+        // the ruler, so the marker reads at a glance rather than as a hair.
         Rectangle {
-            x: root.at(root.playhead);
+            x: root.at(root.playhead) - 1px;
             y: 0;
-            width: 1px;
+            width: 2px;
             height: root.height;
             background: Theme.playhead;
             visible: self.x >= -1px && self.x <= root.width;
 
             Rectangle {
-                x: -5px;
+                x: -6px;
                 y: 0;
-                width: 11px;
-                height: 9px;
+                width: 14px;
+                height: 13px;
+                border-radius: Theme.r-xs;
+                background: Theme.playhead;
 
                 Path {
                     width: parent.width;
@@ -2279,7 +2296,7 @@ export component Lanes inherits Rectangle {
             y: root.ruler-height + 6px;
             width: 18px;
             height: 18px;
-            border-radius: 4px;
+            border-radius: Theme.r-xs;
             background: quick-split.has-hover ? Theme.field-hover : Theme.raised;
             border-width: 1px;
             border-color: quick-split.has-hover ? Theme.playhead : Theme.line-strong;
