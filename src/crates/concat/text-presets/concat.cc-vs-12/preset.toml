@@ -1,0 +1,25 @@
+id = "concat.cc-vs-12"
+name = "Luke Bold"
+language = "Latin"
+order = 503
+offsetY = 0.3
+sample = "LUKE"
+
+[animation]
+enter = { move = "drop", seconds = 0.4 }
+
+[style]
+content = "Luke Bold"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.111
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.014
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#fb923c"
+fontWeight = 900
