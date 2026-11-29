@@ -1,0 +1,24 @@
+id = "concat.cc-le-09"
+name = "Silk Rose"
+language = "Latin"
+order = 568
+offsetY = 0.3
+sample = "Silk"
+
+[animation]
+enter = { move = "rise", seconds = 0.55 }
+cycle = { loop = "float", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Silk Rose"
+fontFamily = "DM Serif Display"
+fontWeight = 700
+fontSize = 0.095
+color = "#fff1f2"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#fda4af"
+fontWeight = 700
