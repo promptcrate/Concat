@@ -9,7 +9,7 @@ import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
 import { ClipField, ClipKind, ClipTextField, SelectedClipData, TextAlignment } from "../timeline/model.slint";
 import { CatalogueEntryData, Library } from "../inspector/clip-inspector.slint";
 import { SearchField, SwitchRow } from "../inspector/controls.slint";
-import { MotionPicker, MotionTiles } from "../inspector/motion-picker.slint";
+import { MotionPicker, MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
 import { TextPanel } from "../inspector/text-panel.slint";
 import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { TextPresetData } from "../inspector/style-picker.slint";
@@ -1135,6 +1135,10 @@ component CatalogueCard inherits Rectangle {
 // names being underneath.
 component PresetCard inherits Rectangle {
     in property <TextPresetData> preset;
+    /// The studio look, for the Captions panel's Templates tab: the dark
+    /// studio card, its border and its white name. Everywhere else the
+    /// card keeps the Aurora look.
+    in property <bool> studio;
 
     callback applied();
 
@@ -1143,6 +1147,30 @@ component PresetCard inherits Rectangle {
     /// One size for every sample, a good third of the tile: large enough
     /// that a stroke and a face are told apart at a glance.
     property <length> sample-size: root.width * 0.36;
+
+    /// The auto-playing preview: the preset's own entrance, looped, the
+    /// way CapCut's template cards keep playing. MotionTiles.enter frames
+    /// already hold their rest at the end, so the card plays its entrance,
+    /// holds, and goes round again - always, not only while hovered. A
+    /// preset with no entrance falls back to its loop; a still preset
+    /// stays still. The stretch in a pose (sx, sy) has no Slint
+    /// equivalent - transform-scale is uniform - so a squash reads as a
+    /// zoom with its rise and fall, not a true squash.
+    property <[MotionPose]> preview-frames: root.preset.enter-place >= 0
+        ? MotionTiles.enter[root.preset.enter-place].frames
+        : root.preset.cycle-place >= 0 ? MotionTiles.cycle[root.preset.cycle-place].frames : [];
+    property <int> preview-frame: 0;
+    property <MotionPose> preview-pose: root.preview-frames.length > 0
+        ? root.preview-frames[Math.mod(root.preview-frame, root.preview-frames.length)]
+        : { dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1, sx: 1, sy: 1 };
+
+    Timer {
+        interval: 33ms;
+        running: root.preview-frames.length > 0;
+        triggered => {
+            root.preview-frame = Math.mod(root.preview-frame + 1, Math.max(1, root.preview-frames.length));
+        }
+    }
 
     drag := DragArea {
         data: Payload.of("text:\{root.preset.id}:\{root.preset.name}");
@@ -1159,35 +1187,51 @@ component PresetCard inherits Rectangle {
             tile := Rectangle {
                 y: 0;
                 height: root.width;
-                border-radius: Theme.r;
-                background: Theme.sample-ground;
+                border-radius: root.studio ? 12px : Theme.r;
+                background: root.studio
+                    ? (touch.has-hover ? #202638 : #181c29)
+                    : Theme.sample-ground;
                 border-width: 1px;
-                border-color: touch.has-hover ? Theme.line-strong : Theme.line;
+                border-color: root.studio
+                    ? (touch.has-hover ? #6366f1 : #252c40)
+                    : (touch.has-hover ? Theme.line-strong : Theme.line);
                 clip: true;
 
-                if root.preset.plated: Rectangle {
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    width: Math.min(parent.width - 8px, sample.preferred-width + 14px);
-                    height: sample.preferred-height + 6px;
-                    border-radius: Theme.r-xs;
-                    background: root.preset.plate;
-                }
+                // The preview moves as one: the plate behind the sample
+                // travels with it, so a slide never leaves its plate behind.
+                preview := Rectangle {
+                    x: parent.width * root.preview-pose.dx;
+                    y: parent.height * root.preview-pose.dy;
+                    width: parent.width;
+                    height: parent.height;
+                    opacity: root.preview-pose.opacity;
+                    transform-rotation: root.preview-pose.rotation * 1deg;
+                    transform-scale: root.preview-pose.scale;
 
-                sample := Text {
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    width: Math.min(parent.width - 12px, self.preferred-width);
-                    text: root.preset.sample;
-                    color: root.preset.fill;
-                    font-family: root.preset.family;
-                    font-weight: root.preset.weight;
-                    font-italic: root.preset.italic;
-                    font-size: root.sample-size;
-                    stroke: root.preset.stroke;
-                    stroke-width: root.preset.stroke-width > 0 ? 1px : 0px;
-                    horizontal-alignment: center;
-                    overflow: elide;
+                    if root.preset.plated: Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        width: Math.min(parent.width - 8px, sample.preferred-width + 14px);
+                        height: sample.preferred-height + 6px;
+                        border-radius: Theme.r-xs;
+                        background: root.preset.plate;
+                    }
+
+                    sample := Text {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        width: Math.min(parent.width - 12px, self.preferred-width);
+                        text: root.preset.sample;
+                        color: root.preset.fill;
+                        font-family: root.preset.family;
+                        font-weight: root.preset.weight;
+                        font-italic: root.preset.italic;
+                        font-size: root.sample-size;
+                        stroke: root.preset.stroke;
+                        stroke-width: root.preset.stroke-width > 0 ? 1px : 0px;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
                 }
 
                 if touch.has-hover: Rectangle {
@@ -1214,7 +1258,7 @@ component PresetCard inherits Rectangle {
                 width: root.width;
                 height: 14px;
                 text: root.preset.name;
-                color: Theme.fg-muted;
+                color: root.studio ? #f1f5f9 : Theme.fg-muted;
                 font-size: Theme.fs-sm;
                 vertical-alignment: center;
                 overflow: elide;
@@ -1570,6 +1614,9 @@ export component GroupPillBar inherits Rectangle {
 // The Presets shelf: the same auto-fill arithmetic as the other grids.
 export component PresetGrid inherits Rectangle {
     in property <[TextPresetData]> items;
+    /// The studio look, for the Captions panel's Templates tab. Every
+    /// other shelf keeps the Aurora look.
+    in property <bool> studio;
 
     callback applied(id: string);
 
@@ -1590,6 +1637,7 @@ export component PresetGrid inherits Rectangle {
         width: root.card-w;
         height: root.card-h;
         preset: entry;
+        studio: root.studio;
 
         applied => { root.applied(entry.id); }
     }
@@ -1835,7 +1883,13 @@ component CaptionsPanel inherits VerticalLayout {
         current <=> root.tab;
     }
 
+    // The studio look for the Templates tab: the studio cards. A
+    // full-bleed studio ground behind the grid is not possible in Slint
+    // 1.18 - a layout's height always depends on its parent's height, so
+    // a wrapper Rectangle sized to the grid is a binding loop - so the
+    // studio identity is carried by the cards themselves.
     if root.tab == 0: PresetGrid {
+        studio: true;
         items: CaptionStyles.matches;
         applied(id) => { CaptionStyles.picked(id); }
     }
@@ -1860,6 +1914,12 @@ component CaptionsPanel inherits VerticalLayout {
         wrap: word-wrap;
     }
 
+    // The studio look for the Animations tab: studio cards for the
+    // library rows, with an auto-playing preview on every row. (No
+    // full-bleed studio ground: see the Templates tab - a wrapper
+    // Rectangle sized to its layout is a binding loop in Slint 1.18.)
+    // The pickers below stay Aurora: they are the editing controls,
+    // shared in shape with the clip's Animate panel.
     if root.tab == 2: VerticalLayout {
         spacing: Theme.gap;
 
@@ -1869,16 +1929,36 @@ component CaptionsPanel inherits VerticalLayout {
         // row left behind.
         Text {
             text: I18n.t("captions.animations");
-            color: Theme.fg;
+            color: #f1f5f9;
             font-size: Theme.fs;
             font-weight: Theme.weight-title;
         }
-        for entry[index] in CaptionAnimation.library: Rectangle {
-            height: 32px;
-            border-radius: Theme.r-lg;
-            border-width: index == CaptionAnimation.library-current ? 1px : 0px;
-            border-color: Theme.accent;
-            background: index == CaptionAnimation.library-current ? Theme.accent-soft : transparent;
+        for entry[index] in CaptionAnimation.library: anim-row := Rectangle {
+            height: 36px;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: index == CaptionAnimation.library-current ? #6366f1 : #252c40;
+            background: index == CaptionAnimation.library-current ? #202638 : #181c29;
+
+            /// The row's auto-playing preview: the entry's own
+            /// entrance, looped at a small wander so the "Aa" stays
+            /// in its corner while it moves. The stretch in a pose
+            /// (sx, sy) has no Slint equivalent, as on the cards.
+            property <[MotionPose]> preview-frames: entry.enter >= 0
+                ? MotionTiles.enter[entry.enter].frames
+                : entry.cycle >= 0 ? MotionTiles.cycle[entry.cycle].frames : [];
+            property <int> preview-frame: 0;
+            property <MotionPose> preview-pose: anim-row.preview-frames.length > 0
+                ? anim-row.preview-frames[Math.mod(anim-row.preview-frame, anim-row.preview-frames.length)]
+                : { dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1, sx: 1, sy: 1 };
+
+            Timer {
+                interval: 33ms;
+                running: anim-row.preview-frames.length > 0;
+                triggered => {
+                    anim-row.preview-frame = Math.mod(anim-row.preview-frame + 1, Math.max(1, anim-row.preview-frames.length));
+                }
+            }
 
             HorizontalLayout {
                 x: 0;
@@ -1886,22 +1966,37 @@ component CaptionsPanel inherits VerticalLayout {
                 width: parent.width;
                 height: parent.height;
                 padding-left: 10px;
-                padding-right: 10px;
+                padding-right: 56px;
                 spacing: 8px;
 
                 Text {
                     text: entry.name;
-                    color: Theme.fg;
+                    color: #f1f5f9;
                     font-size: Theme.fs;
                     vertical-alignment: center;
                 }
 
                 Text {
                     text: entry.family;
-                    color: Theme.fg-muted;
+                    color: #94a3b8;
                     font-size: Theme.fs-sm;
                     vertical-alignment: center;
                 }
+            }
+
+            Text {
+                text: "Aa";
+                color: #818cf8;
+                font-size: 16px;
+                width: 44px;
+                height: parent.height;
+                x: parent.width - 56px + 24px * anim-row.preview-pose.dx;
+                y: 10px * anim-row.preview-pose.dy;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                opacity: anim-row.preview-pose.opacity;
+                transform-rotation: anim-row.preview-pose.rotation * 1deg;
+                transform-scale: anim-row.preview-pose.scale;
             }
 
             TouchArea {
