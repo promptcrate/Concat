@@ -1903,6 +1903,7 @@ impl Studio {
         editor.set_media_filter(self.media.filter);
         editor.set_media_jump_token(self.media_jump);
         editor.set_captions_jump_token(self.captions_jump);
+        editor.set_captions_anim_jump_token(self.captions_anim_jump);
         editor.set_importing(false);
 
         let (width, height) = self.output_size();
