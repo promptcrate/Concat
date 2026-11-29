@@ -1,0 +1,24 @@
+id = "concat.cc-rv-01"
+name = "Retro 1994 Timestamp"
+language = "Latin"
+order = 582
+offsetY = 0.3
+sample = "RETRO"
+
+[animation]
+enter = { move = "slide-left", seconds = 0.34 }
+cycle = { loop = "jitter", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Retro 1994 Timestamp"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.079
+color = "#f8fafc"
+textCase = "upper"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#fde047"
+fontWeight = 700
