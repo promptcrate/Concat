@@ -166,7 +166,7 @@ export component Modal inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 14px;
                     padding-right: 12px;
-                    spacing: 8px;
+                    spacing: Theme.gap;
 
                     if root.note != "": Text {
                         text: root.note;
@@ -188,7 +188,7 @@ export component Modal inherits Rectangle {
                             width: 26px;
                             height: 26px;
                             border-radius: Theme.r-sm;
-                            background: shut.has-hover ? Theme.field : Colors.transparent;
+                            background: shut.has-hover ? Theme.field-hover : Colors.transparent;
 
                             Icon {
                                 x: (parent.width - self.width) / 2;
@@ -215,7 +215,7 @@ export component Modal inherits Rectangle {
                     y: 0;
                     width: self.preferred-width;
                     height: parent.height;
-                    spacing: 8px;
+                    spacing: Theme.gap;
 
                     VerticalLayout {
                         alignment: center;
@@ -327,7 +327,7 @@ export component Sheet inherits Rectangle {
                             width: 32px;
                             height: 32px;
                             border-radius: Theme.r-sm;
-                            background: shut.has-hover ? Theme.field : Colors.transparent;
+                            background: shut.has-hover ? Theme.field-hover : Colors.transparent;
 
                             Icon {
                                 x: (parent.width - self.width) / 2;
@@ -350,7 +350,7 @@ export component Sheet inherits Rectangle {
                     y: 0;
                     width: self.preferred-width;
                     height: parent.height;
-                    spacing: 8px;
+                    spacing: Theme.gap;
 
                     VerticalLayout {
                         alignment: center;
@@ -389,7 +389,7 @@ export component Button inherits Rectangle {
     in property <bool> enabled: true;
     /// fill the width it is given, for a footer's single action
     in property <bool> block;
-    /// 34px instead of 28px, for the action a sheet is built around
+    /// 34px instead of Theme.h, for the action a sheet is built around
     in property <bool> large;
     /// A glyph alone on a square the height of the row, for a toggle that
     /// sits beside a field and says what it does with its mark: the eye
@@ -399,22 +399,22 @@ export component Button inherits Rectangle {
     callback clicked();
 
     property <length> gap: (root.glyph == Glyph.none || root.square) ? 0px : 6px;
-    property <length> mark: root.glyph == Glyph.none ? 0px : 14px;
+    property <length> mark: root.glyph == Glyph.none ? 0px : 15px;
     property <bool> lit: touch.has-hover && root.enabled;
     /// the red the danger tone hovers into — a dark wash, not a fill
     property <color> danger-wash: Theme.danger-wash;
     property <color> danger-edge: Theme.danger-edge;
 
-    min-height: root.large ? 34px : 28px;
-    max-height: root.large ? 34px : 28px;
+    min-height: root.large ? 34px : Theme.h;
+    max-height: root.large ? 34px : Theme.h;
     horizontal-stretch: root.block ? 1 : 0;
     // From the label's *preferred* width, never its actual one: the layout
     // below sizes the label from this button's width, so reading back the
     // result is a loop.
     min-width: root.block ? 0px
-        : root.square ? (root.large ? 34px : 28px)
+        : root.square ? (root.large ? 34px : Theme.h)
         : text.preferred-width + root.mark + root.gap + (root.large ? 32px : 24px);
-    max-width: root.square ? (root.large ? 34px : 28px) : 100000px;
+    max-width: root.square ? (root.large ? 34px : Theme.h) : 100000px;
     border-radius: Theme.r;
     opacity: root.enabled ? 1.0 : 0.45;
     border-width: root.ghost ? 0px : 1px;
@@ -422,15 +422,17 @@ export component Button inherits Rectangle {
         : (root.danger && root.lit) ? root.danger-edge
         : root.lit ? Theme.line-strong
         : Theme.line;
-    background: root.primary ? (root.lit ? Theme.accent-hover : Theme.accent)
-        : root.ghost ? (root.lit ? Theme.field : Colors.transparent)
+    background: root.primary ? (touch.pressed ? Theme.accent-hover : root.lit ? Theme.accent-hover : Theme.accent)
+        : root.ghost ? (touch.pressed ? Theme.field-active : root.lit ? Theme.field-hover : Colors.transparent)
         : (root.danger && root.lit) ? root.danger-wash
+        : touch.pressed ? Theme.field-active
         : root.lit ? Theme.field-hover
         : Theme.field;
 
     animate background, border-color { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
 
-    property <brush> ink: root.primary ? Theme.on-accent
+    property <brush> ink: !root.enabled ? Theme.fg-dim
+        : root.primary ? Theme.on-accent
         : root.ghost ? (root.lit ? Theme.fg : Theme.fg-muted)
         : Theme.fg;
 
@@ -442,7 +444,7 @@ export component Button inherits Rectangle {
             alignment: center;
             Icon {
                 glyph: root.glyph;
-                size: 14px;
+                size: 15px;
                 tint: root.ink;
             }
         }
@@ -486,7 +488,7 @@ export component ActionPair inherits HorizontalLayout {
     callback act();
 
     alignment: end;
-    spacing: 8px;
+    spacing: Theme.gap;
 
     if Theme.ok-first: Button {
         primary: !root.danger;
@@ -698,9 +700,9 @@ export component DialogSection inherits VerticalLayout {
     // together were reading as a break between groups rather than as a title
     // sitting on the thing it names.
     Rectangle {
-        height: 30px;
+        height: Theme.h;
         background: !root.collapsible ? Colors.transparent
-            : head.has-hover ? Theme.field
+            : head.has-hover ? Theme.field-hover
             : Theme.raised;
 
         animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
@@ -841,11 +843,11 @@ export component DialogSection inherits VerticalLayout {
 export component DialogRow inherits HorizontalLayout {
     in property <string> label;
 
-    min-height: 28px;
+    min-height: Theme.h;
     spacing: 10px;
 
     if root.label != "": Text {
-        width: 78px;
+        width: Theme.label-w;
         text: root.label;
         color: Theme.fg-muted;
         font-size: Theme.fs;
@@ -887,8 +889,8 @@ export component Field inherits Rectangle {
     // and max, and a bare `height` is none of those. Without a max the row
     // stretches this to whatever the tallest thing beside it made it, which is
     // exactly what left the field taller than the Browse button next to it.
-    min-height: 28px;
-    max-height: 28px;
+    min-height: Theme.h;
+    max-height: Theme.h;
     horizontal-stretch: 1;
     border-top-left-radius: root.radius-left;
     border-bottom-left-radius: root.radius-left;
