@@ -1,0 +1,26 @@
+id = "concat.cc-ng-09-highlight"
+name = "Toxic Lime Neon"
+language = "Latin"
+order = 556
+reveal = true
+offsetY = 0.3
+sample = "TOXIC"
+
+[animation]
+enter = { move = "fade", seconds = 0.4 }
+
+[style]
+content = "Toxic Lime Neon"
+fontFamily = "Space Grotesk"
+fontWeight = 800
+fontSize = 0.105
+color = "#ecfccb"
+textCase = "upper"
+strokeWidth = 0.008
+strokeColor = "#1a2e05"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#a3e635"
+fontWeight = 800
