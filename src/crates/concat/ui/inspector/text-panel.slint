@@ -318,7 +318,7 @@ export component TextPanel inherits VerticalLayout {
             // have to guess whether the colour goes on it or on the lot.
             HorizontalLayout {
                 padding-top: 6px;
-                spacing: 6px;
+                spacing: Theme.gap;
                 Text {
                     text: root.selected.styling-words
                         ? I18n.t("textPanel.stylingWords")
@@ -361,7 +361,7 @@ export component TextPanel inherits VerticalLayout {
         // the controls here still style those words, and lets them go.
         if root.selected.styling-words: HorizontalLayout {
             padding-bottom: 4px;
-            spacing: 6px;
+            spacing: Theme.gap;
             Text {
                 text: I18n.t("textPanel.stylingWords");
                 color: Theme.accent;
