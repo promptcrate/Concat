@@ -47,7 +47,7 @@ export struct MenuItemData {
 
 /// Row heights, so the caller can add them up without guessing.
 export global MenuMetrics {
-    out property <length> action: 26px;
+    out property <length> action: Theme.h;
     out property <length> label: 24px;
     out property <length> separator: 9px;
     /// the surface's own padding, top and bottom together
@@ -243,11 +243,11 @@ export component ContextMenu inherits Rectangle {
                     }
 
                     if item.kind == MenuRow.action: row := Rectangle {
-                        border-radius: Theme.r-xs;
+                        border-radius: Theme.r-sm;
                         property <bool> lit: (touch.has-hover || root.hot == index) && item.enabled;
                         background: !row.lit ? Colors.transparent
                             : item.danger ? Theme.danger-soft
-                            : Theme.field;
+                            : Theme.field-hover;
 
                         property <brush> ink: !item.enabled ? Theme.fg-dim
                             : (item.danger && row.lit) ? Theme.danger
