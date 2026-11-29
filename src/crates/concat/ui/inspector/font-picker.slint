@@ -115,9 +115,10 @@ export component FontPicker inherits Rectangle {
                 if FontSearch.matches.length > 0: ListView {
                     vertical-stretch: 1;
                     for name in FontSearch.matches: Rectangle {
-                        height: 28px;
+                        height: Theme.h;
                         border-radius: Theme.r-sm;
-                        background: row.has-hover ? Theme.field-hover : transparent;
+                        background: name == root.family ? Theme.accent-soft
+                            : row.has-hover ? Theme.field-hover : transparent;
 
                         Text {
                             x: 8px;
