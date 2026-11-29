@@ -1,0 +1,23 @@
+id = "concat.cc-vs-10"
+name = "Minimal Grey"
+language = "Latin"
+order = 501
+offsetY = 0.3
+sample = "Minimal"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.32 }
+
+[style]
+content = "Minimal Grey"
+fontFamily = "Inter"
+fontWeight = 600
+fontSize = 0.089
+color = "#cbd5e1"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#ffffff"
+fontWeight = 600
