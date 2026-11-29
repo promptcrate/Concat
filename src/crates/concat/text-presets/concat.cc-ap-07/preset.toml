@@ -1,0 +1,32 @@
+id = "concat.cc-ap-07"
+name = "Dark Edit Chrome"
+language = "Latin"
+order = 578
+offsetY = 0.3
+sample = "DARK"
+
+[animation]
+enter = { move = "spin", seconds = 0.46 }
+
+[style]
+content = "Dark Edit Chrome"
+fontFamily = "DM Serif Display"
+fontWeight = 800
+fontSize = 0.105
+color = "#e2e8f0"
+textCase = "upper"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#ffffff"
+
+[[style.runs]]
+start = 5
+end = 10
+color = "#94a3b8"
+
+[[style.runs]]
+start = 10
+end = 16
+color = "#e2e8f0"
