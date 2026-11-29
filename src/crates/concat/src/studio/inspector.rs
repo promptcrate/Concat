@@ -534,10 +534,12 @@ impl Studio {
         self.apply(Command::Batch { commands });
     }
 
-    /// A library pick on the Captions page's Animations tab: only the
-    /// entry's motion and reveal land on the lane - its style, place and
-    /// words are untouched. Nothing when the pick names no entry, or
-    /// there is no caption lane yet.
+    /// A library pick on the Captions page's Animations tab: the
+    /// entry's motion, reveal and per-word behaviour land on the lane -
+    /// its style, place and words are untouched. The motion scales to
+    /// each lane's typical caption, so a short caption is not crushed
+    /// by fixed timings and a loop always completes a lap. Nothing when
+    /// the pick names no entry, or there is no caption lane yet.
     pub fn apply_caption_animation(&mut self, index: i32) {
         let Some(entry) = usize::try_from(index)
             .ok()
@@ -545,8 +547,9 @@ impl Studio {
         else {
             return;
         };
-        let motion = crate::panes::captions::animation_motion(entry);
         let reveal = entry.reveal;
+        let highlight = entry.highlight.clone();
+        let word_fx = entry.word_fx.clone();
         let lanes = crate::panes::captions::caption_lane_looks(self);
         if lanes.is_empty() {
             return;
@@ -555,8 +558,11 @@ impl Studio {
         let commands: Vec<Command> = lanes
             .into_iter()
             .map(|(lane, mut look)| {
-                look.motion = motion.clone();
+                let (len, words) = crate::panes::captions::caption_lane_typical(self.doc(), lane);
+                look.motion = crate::panes::captions::animation_motion_for(entry, len, words);
                 look.reveal = reveal;
+                look.highlight = highlight.clone();
+                look.word_fx = word_fx.clone();
                 Command::SetCaptionLook {
                     lane,
                     look: Some(look),
