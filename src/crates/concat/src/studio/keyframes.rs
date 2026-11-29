@@ -3019,6 +3019,22 @@ pub(crate) fn preset_card(preset: &TextPreset) -> TextPresetData {
         stroke: doc_view::to_slint(preset.style.stroke_color),
         stroke_width: preset.style.stroke_width as f32,
         align: align_of(&preset.style.align),
+        enter_place: motion_place(
+            preset
+                .animation
+                .as_ref()
+                .and_then(|motion| motion.enter.as_ref())
+                .map(|entry| entry.name.as_str()),
+            false,
+        ),
+        cycle_place: motion_place(
+            preset
+                .animation
+                .as_ref()
+                .and_then(|motion| motion.repeat.as_ref())
+                .map(|entry| entry.name.as_str()),
+            true,
+        ),
     }
 }
 
