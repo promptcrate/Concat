@@ -1,0 +1,23 @@
+id = "concat.cc-lm-05"
+name = "Lo-Fi Chill Blur"
+language = "Latin"
+order = 596
+offsetY = 0.3
+sample = "Lo-Fi"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.42 }
+
+[style]
+content = "Lo-Fi Chill Blur"
+fontFamily = "Montserrat"
+fontWeight = 600
+fontSize = 0.089
+color = "#e0e7ff"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#c084fc"
+fontWeight = 600
