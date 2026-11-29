@@ -1,0 +1,25 @@
+id = "concat.cc-vs-04"
+name = "Viral Clean White"
+language = "Latin"
+order = 495
+offsetY = 0.3
+sample = "VIRAL"
+
+[animation]
+enter = { move = "drop", seconds = 0.38 }
+
+[style]
+content = "Viral Clean White"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.111
+color = "#e2e8f0"
+textCase = "upper"
+strokeWidth = 0.012
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#ffffff"
+fontWeight = 800
