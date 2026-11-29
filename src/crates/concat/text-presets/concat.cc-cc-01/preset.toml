@@ -1,0 +1,25 @@
+id = "concat.cc-cc-01"
+name = "Spring Pop"
+language = "Latin"
+order = 512
+offsetY = 0.3
+sample = "SPRING"
+
+[animation]
+enter = { move = "squash", seconds = 0.44 }
+
+[style]
+content = "Spring Pop"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.111
+color = "#ffffff"
+textCase = "upper"
+strokeWidth = 0.014
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#fde047"
+fontWeight = 900
