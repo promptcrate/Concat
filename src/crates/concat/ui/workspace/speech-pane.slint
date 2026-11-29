@@ -12,8 +12,9 @@
 
 import { I18n } from "../i18n.slint";
 import { SpeechForm } from "../dialogs/speech.slint";
-import { Pane, PaneHeader, PaneScroll } from "pane.slint";
-import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
+import { Pane, PaneHeader } from "pane.slint";
+import { PaneScroll } from "pane-scroll.slint";
+import { PaneKind } from "pane-switcher.slint";
 
 export component SpeechPane inherits Pane {
     in property <int> pane-seat;
@@ -23,17 +24,11 @@ export component SpeechPane inherits Pane {
 
     PaneHeader {
         title: I18n.t("speech.textToSpeech");
-
-        VerticalLayout {
-            alignment: center;
-            PaneSwitcher {
-                kind: PaneKind.speech;
-                seat: root.pane-seat;
-                removable: root.pane-removable;
-                picked(kind) => { root.pane-picked(kind); }
-                removed => { root.pane-removed(); }
-            }
-        }
+        kind: PaneKind.speech;
+        seat: root.pane-seat;
+        removable: root.pane-removable;
+        picked(kind) => { root.pane-picked(kind); }
+        removed => { root.pane-removed(); }
     }
 
     PaneScroll {
