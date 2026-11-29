@@ -1,0 +1,23 @@
+id = "concat.cc-cc-10"
+name = "Soft Shadow"
+language = "Latin"
+order = 521
+offsetY = 0.3
+sample = "Soft"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.32 }
+
+[style]
+content = "Soft Shadow"
+fontFamily = "Montserrat"
+fontWeight = 700
+fontSize = 0.095
+color = "#ffffff"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#fde047"
+fontWeight = 700
