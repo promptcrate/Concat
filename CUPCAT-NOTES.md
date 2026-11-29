@@ -1388,3 +1388,130 @@ typecheck the new Slint/Rust wiring via the GitHub build.
 - `concat.karaoke-stomp` — Karaoke Stomp (order 489) · animated · reveal
 - `concat.highlight-float` — Highlight Float (order 490) · animated · reveal
 - `concat.highlight-zoom-rotate` — Highlight Zoom Rotate (order 491) · animated · reveal
+
+## Cupcat visual identity — "Aurora" (redesign, 29 Nov 2026)
+
+User direction (29 Nov 2026): the app must feel **0% Concat** — fully new to
+users, user-friendly, better-looking than CapCut, every element premium,
+nothing like Concat. Visual-only: no component/callback/property/global/
+struct/i18n name changed anywhere, no new user-facing strings, no locale
+edits, no Rust changes, no renamed files. Nothing of CapCut's actual UI,
+assets, logo or layout is copied — the identity below is original.
+
+### Identity
+
+**Aurora** — dark-first, deep ink-violet surfaces, one signature violet
+accent, warm amber as the single secondary signal (beats only). The old look
+was flat neutral greys + sky-blue accent (#5fb8ff dark / #1f66d1 light) +
+blue playhead + tight 7px corners + CapCut-proportioned dock (26 Nov); before
+that, Concat's lime accent. Aurora differs from both on every axis: violet
+undertones in every surface, violet accent + violet playhead, softer large
+radii, roomier spacing, bolder titles, heavier icon strokes.
+
+### Accent — reordered, not renamed
+
+Accent names and order are persisted by name in settings.json and read by
+Rust (`prefs.rs`, `lib.rs`), and the Settings dialog's labels are translated
+strings, so the six names stay exactly as they are. What changed is the
+ORDER and the VALUES: **Violet is now first (index 0) and therefore the
+default** for every fresh install (the prefs fallback is "first accent when
+nothing is remembered", and the theme file itself documents that reordering is
+supported). Sky/Lime/Rose/Amber/Mint keep their hues and follow after.
+`theme.slint` `accent-names`: `["Violet", "Sky", "Lime", "Rose", "Amber",
+"Mint"]`. Both palettes' `accents` arrays were reordered identically.
+`dialogs/settings.slint` `accent-labels` was reordered to match — this also
+fixes a pre-existing upstream bug where the labels list was
+[lime, sky, …] while the names were [sky, lime, …], so the first two dots
+showed each other's label.
+
+New Violet values — dark: accent `#8b7cff`, hover `#a394ff`, soft
+`#8b7cff33`, on `#160b3d`; light: accent `#6a2fe0`, hover `#5724c2`, soft
+`#6a2fe02e`, on `#ffffff`. The other five accents keep their old values.
+
+### Palette (dark-first)
+
+Dark — violet-tinted ink, never neutral grey:
+`page #0f0e15`, `panel #1e1c29`, `raised #2a2739`, `well #161422`,
+`field #342f47`, `field-hover #3e3856`, `field-active #4b4366`;
+launch ladder `page #0b0a11`, `panel #14121d`, `well #0f0d16`,
+`raised #1c1929`, `field #241f33`, `field-active #2f2942`;
+`line #ffffff14`, `line-strong #ffffff2e`;
+`fg #f6f5fb`, `fg-muted #aaa6c0`, `fg-dim #716d88`, `fg-hot #ffffff`;
+`grip #e6e3f2`;
+timeline `lane #171522`, `lane-alt #1c1929`, `ruler #141222`,
+`grid #ffffff1e`, **`playhead #a78bfa`** (was sky `#5fb8ff`);
+`wave-video #b9a8f5b3` (violet wash, was blue); `sample-ground #3b3550`;
+`danger-wash #2b1518`, `danger-edge #5c2a30`; `page-fg-muted #aaa6c0`.
+Media-kind marks keep their hues (they name what the engine names); their
+`-well` grounds moved to the new violet-tinted darks
+(video `#171b36`, audio `#122e22`, image `#2a1f38`, text `#331c2c`,
+filter `#221f4e`, effect `#3d1a14`, adjustment `#371a3e`,
+transition `#263213`, shape `#3b2e15`, sound-layer `#102f2e`).
+Everything else functional (meter ramp, green, warn, danger, beat-bar amber
+`#ffc53d`, stage black) is unchanged.
+
+Light — cool porcelain with a violet-grey ground:
+`page #d9d6e3`, `panel #f8f7fc`, `raised #ffffff`, `well #e4e1ee`,
+`field #f1f0f7`, `field-hover #eae8f3`, `field-active #dcd8ea`;
+launch ladder `page #c6c3d4`, `panel #efedf5`, `well #d9d6e4`,
+`raised #f8f7fc`, `field #e4e1ee`, `field-active #d0cddd`;
+`fg #17161f`, `fg-muted #5a5768`, `fg-dim #8b8798`;
+timeline `lane #eae8f2`, `lane-alt #e4e1ec`, `ruler #f8f7fc`,
+`grid #0000001e`, **`playhead #6a2fe0`** (was `#1f66d1`);
+`wave-video #5b3fb0b3`; video well `#e2e6fe`; `sample-ground #4a4459`;
+`page-fg-muted #5a5768`.
+
+### Type, shape, spacing (`theme.slint`)
+
+Still Hanken Grotesk (the only bundled face — five static instances; a new
+family would need new font files, out of scope for a visual-only pass).
+Scale: `fs-xs 10`, `fs-sm 11`, `fs 12`, `fs-lg 13`, **`fs-xl 14→15`**,
+`fs-input 15`, **`fs-display 34→40`**, `fs-prose 13`.
+Weights: body 400, **`title 500→600`** (SemiBold, bundled), display 700.
+Radii (softer, friendlier — the single biggest shape break from Concat):
+`r-xs 3→4`, `r-sm 5→6`, **`r 7→10`**, `r-lg 12→16`, `r-xl 16→20`.
+Metrics (roomier): **`h 28→30`**, **`gap 6→8`**, **`pad 14→16`**,
+`label-w 62→68`.
+
+### Icons (`icons.slint`)
+
+Lucide stroked set kept (same glyphs, same names — redrawing 200+ glyphs is
+out of scope) but the language is heavier and larger: `Stroked` weight
+`1.9→2.05`, `Icon` default size `14→15px`. Toolbar/dock glyphs one step
+larger where their owners set an explicit size.
+
+### Layout proportions (Slint side only)
+
+The dock tree itself lives in Rust (`dock.rs`, `default_dock`) and was NOT
+touched. What moved in Slint: **title bar 32→36px** (`title-bar.slint`,
+`app.slint` `sheets-top` + menu `request-y` follow), panel headers taller
+with 600-weight titles, media-grid cards at `r-lg` with `gap` spacing, clip
+corners at `Theme.r`, track headers wider, timeline playhead handle restyled
+in the new violet, dialog sheets at `r-xl`, scrollbars re-toned to the new
+line colours. See the per-track file lists in the redesign commit.
+
+### What still looks like the old Concat/CapCut (honest list)
+
+- The dock's seat arrangement (which pane sits where) is unchanged — it is
+  Rust-owned and a visual-only pass cannot move it. The panes look new; the
+  floor plan does not.
+- Glyph shapes are the same Lucide set (heavier stroke, larger size only).
+- Font family is still Hanken Grotesk (bundled; see above).
+- Media-kind hues, meter ramp, green/warn/danger and the amber beat marks
+  are unchanged on purpose — they are functional signals, not brand.
+- The phone shell (`ui/phone/`) got only a colour re-tone via the shared
+  tokens, not a layout redesign.
+- No live screenshot exists of the new look on this VM (no display/GPU
+  run); verification is the Slint compile + token review, not a visual
+  check — the user should judge the built app against this section.
+
+### Coordinator follow-ups (same pass)
+
+- `IconButton` checked state (`primitives/panel.slint`): checked chip was
+  `Theme.well` under an accent glyph — the old comment justified it for a
+  lime accent ("a 20% tint behind eight of them turns a tray into a row of
+  green slabs"). With the violet accent that reasoning no longer holds: the
+  checked chip is now `Theme.accent-soft`, the same wash selected rows and
+  tiles wear, so one active state reads the same everywhere. Comment updated.
+- `PaneHeader` title (`workspace/pane.slint`): `fs-lg` → `fs-xl` (15px),
+  still 600-weight in the 52px header.
