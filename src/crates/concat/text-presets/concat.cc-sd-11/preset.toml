@@ -1,0 +1,28 @@
+id = "concat.cc-sd-11"
+name = "Noir Detective"
+language = "Latin"
+order = 534
+offsetY = 0.3
+sample = "Noir"
+
+[animation]
+enter = { move = "slide-down", seconds = 0.36 }
+
+[style]
+content = "Noir Detective"
+fontFamily = "DM Serif Display"
+fontWeight = 900
+fontSize = 0.089
+color = "#d4d4d8"
+italic = true
+textCase = "original"
+background = "#09090be0"
+backgroundRadius = 0.007
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#ffffff"
+fontWeight = 900
