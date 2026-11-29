@@ -1767,7 +1767,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         .on_picked(on_window!(|state, id: SharedString| {
             state.prefs.caption_style = Some(id.to_string());
             state.prefs.save(&state.host.dirs);
-            crate::panes::captions::restyle_caption_lanes_to_preset(state);
+            crate::panes::captions::restyle_caption_lanes_to_preset(&mut *state);
         }));
     // The Captions page's Animations tab: its pickers and its library
     // write the lane look's motion and reveal, never the clip's.
