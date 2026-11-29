@@ -1317,6 +1317,8 @@ impl Api {
             None,
             concat_doc::model::Motion::default(),
             false,
+            concat_doc::model::WordHighlight::default(),
+            concat_doc::model::WordFx::default(),
         ) else {
             return Err(ApiError::invalid("there are no words to place"));
         };
