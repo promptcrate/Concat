@@ -6,9 +6,12 @@ import { Theme, Fmt, Glyph, Icon, Payload, Tip } from "../primitives/primitives.
 import { Pane, PaneScroll } from "pane.slint";
 import { HairlineSplitter } from "splitter.slint";
 import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
-import { TextAlignment } from "../timeline/model.slint";
+import { ClipField, ClipKind, ClipTextField, SelectedClipData, TextAlignment } from "../timeline/model.slint";
 import { CatalogueEntryData, Library } from "../inspector/clip-inspector.slint";
-import { SearchField } from "../inspector/controls.slint";
+import { SearchField, SwitchRow } from "../inspector/controls.slint";
+import { MotionPicker, MotionTiles } from "../inspector/motion-picker.slint";
+import { TextPanel } from "../inspector/text-panel.slint";
+import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { TextPresetData } from "../inspector/style-picker.slint";
 export { TextPresetData }
 import { Select } from "../primitives/select.slint";
@@ -16,7 +19,7 @@ import { Wave } from "../primitives/wave.slint";
 import { ContextMenu, MenuItemData } from "../primitives/context-menu.slint";
 import { SourcePreview } from "source-preview.slint";
 import { Sounds, SoundList, VoiceList } from "audio-page.slint";
-import { CaptionsForm, CaptionsSheetData } from "../dialogs/captions.slint";
+import { CaptionAnimation, CaptionsForm, CaptionsSheetData, CaptionStyles } from "../dialogs/captions.slint";
 
 export { SourcePreview }
 
@@ -1752,6 +1755,180 @@ component Empty inherits VerticalLayout {
     }
 }
 
+/// The Captions page's panel, under the generation form: three tabs for
+/// the captions already on the timeline. Templates lists the text
+/// presets as cards, and a pick restyles the caption lanes in that
+/// preset's look, motion and reveal. Style is the text inspector for the
+/// selected caption. Animations is the lane look's motion - in, out and
+/// loop pickers, the word-by-word reveal switch, and the library of
+/// named combos - all of which write the lane look, never the clip's
+/// own motion. The clip's Animate panel is untouched: it stays the
+/// visual motion panel for non-caption clips.
+component CaptionsPanel inherits VerticalLayout {
+    /// The selected clip, for the Style tab's text inspector.
+    in property <SelectedClipData> selected-clip;
+    /// The faces this build bundles, for the Style tab's font picker.
+    in property <[string]> font-families;
+
+    /// The Style tab's text inspector edits, carried to the editor.
+    callback clip-set(field: ClipField, value: float);
+    callback clip-set-text(field: ClipTextField, value: string);
+    callback clip-set-words(text: string, caret: int);
+    callback clip-select-words(anchor: int, cursor: int);
+    callback clip-reset-words();
+    callback clip-set-colour(field: ClipTextField, value: color);
+    callback clip-commit();
+    callback import-font();
+    callback text-style-default();
+
+    /// Which tab is up: 0 Templates, 1 Style, 2 Animations.
+    property <int> tab;
+    /// Which motion page is up: 0 In, 1 Out, 2 Loop.
+    property <int> anim-page;
+
+    /// The moves' names in concat_core::motion::Move::ALL's order.
+    property <[string]> moves: [
+        I18n.t("motion.fade"), I18n.t("motion.slideLeft"), I18n.t("motion.slideRight"),
+        I18n.t("motion.slideUp"), I18n.t("motion.slideDown"), I18n.t("motion.zoomIn"),
+        I18n.t("motion.zoomOut"), I18n.t("motion.pop"), I18n.t("motion.drop"),
+        I18n.t("motion.rise"), I18n.t("motion.spin"), I18n.t("motion.flip"),
+        I18n.t("motion.swing"), I18n.t("motion.squash"),
+    ];
+    /// The loops' names in Cycle::ALL's order.
+    property <[string]> loops: [
+        I18n.t("motion.pulse"), I18n.t("motion.heartbeat"), I18n.t("motion.float"),
+        I18n.t("motion.wiggle"), I18n.t("motion.sway"), I18n.t("motion.jitter"),
+        I18n.t("motion.spinLoop"), I18n.t("motion.flicker"), I18n.t("motion.breathe"),
+    ];
+
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    spacing: 8px;
+
+    SegmentedControl {
+        options: [I18n.t("mediaPane.templates"), I18n.t("textPanel.style"), I18n.t("motion.animate")];
+        current <=> root.tab;
+    }
+
+    if root.tab == 0: PresetGrid {
+        items: CaptionStyles.matches;
+        applied(id) => { CaptionStyles.picked(id); }
+    }
+
+    if root.tab == 1 && root.selected-clip.present && root.selected-clip.kind == ClipKind.text: TextPanel {
+        selected: root.selected-clip;
+        families: root.font-families;
+        set(field, value) => { root.clip-set(field, value); }
+        set-text(field, value) => { root.clip-set-text(field, value); }
+        set-words(text, caret) => { root.clip-set-words(text, caret); }
+        select-words(anchor, cursor) => { root.clip-select-words(anchor, cursor); }
+        reset-words => { root.clip-reset-words(); }
+        set-colour(field, value) => { root.clip-set-colour(field, value); }
+        commit => { root.clip-commit(); }
+        import-font => { root.import-font(); }
+        set-default => { root.text-style-default(); }
+    }
+    if root.tab == 1 && !(root.selected-clip.present && root.selected-clip.kind == ClipKind.text): Text {
+        text: I18n.t("studio.selectClipTimelineFirst");
+        color: Theme.fg-muted;
+        font-size: Theme.fs;
+        wrap: word-wrap;
+    }
+
+    if root.tab == 2: VerticalLayout {
+        spacing: 8px;
+
+        if CaptionAnimation.present: VerticalLayout {
+            spacing: 8px;
+
+            SegmentedControl {
+                options: [I18n.t("motion.in"), I18n.t("motion.out"), I18n.t("motion.loop")];
+                current <=> root.anim-page;
+            }
+
+            if root.anim-page == 0: MotionPicker {
+                tiles: MotionTiles.enter;
+                labels: root.moves;
+                none-label: I18n.t("common.none");
+                current: CaptionAnimation.motion-in;
+                picked(index) => { CaptionAnimation.motion-changed(ClipField.motion-in, index); }
+            }
+
+            if root.anim-page == 1: MotionPicker {
+                tiles: MotionTiles.exit;
+                labels: root.moves;
+                none-label: I18n.t("common.none");
+                current: CaptionAnimation.motion-out;
+                picked(index) => { CaptionAnimation.motion-changed(ClipField.motion-out, index); }
+            }
+
+            if root.anim-page == 2: MotionPicker {
+                tiles: MotionTiles.cycle;
+                labels: root.loops;
+                none-label: I18n.t("common.none");
+                current: CaptionAnimation.motion-loop;
+                picked(index) => { CaptionAnimation.motion-changed(ClipField.motion-loop, index); }
+            }
+
+            SwitchRow {
+                label: I18n.t("captions.wordByWord");
+                checked: CaptionAnimation.reveal;
+                toggled(on) => { CaptionAnimation.reveal-changed(on); }
+            }
+        }
+
+        if !CaptionAnimation.present: Text {
+            text: I18n.t("captions.nothingToCaptionYet");
+            color: Theme.fg-muted;
+            font-size: Theme.fs;
+            wrap: word-wrap;
+        }
+
+        // The library: one row per named combo, its family beside it.
+        // A row applies only the combo's motion and reveal to the lane.
+        for entry[index] in CaptionAnimation.library: Rectangle {
+            height: 32px;
+            border-radius: Theme.r-sm;
+            background: index == CaptionAnimation.library-current ? Theme.field-active : transparent;
+
+            HorizontalLayout {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 8px;
+
+                Text {
+                    text: entry.name;
+                    color: Theme.fg;
+                    font-size: Theme.fs;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: entry.family;
+                    color: Theme.fg-muted;
+                    font-size: Theme.fs-sm;
+                    vertical-alignment: center;
+                }
+            }
+
+            TouchArea {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                mouse-cursor: pointer;
+                clicked => { CaptionAnimation.animation-picked(index); }
+            }
+        }
+    }
+}
+
 export component MediaPane inherits Rectangle {
     /// The bin, already narrowed to `filter`. Filtering happens on the Rust
     /// side because a Slint model cannot be filtered in the language, and
@@ -1779,6 +1956,11 @@ export component MediaPane inherits Rectangle {
     in property <CaptionsSheetData> captions;
     in property <[string]> caption-models;
     in property <[string]> caption-languages;
+    /// The selected clip, for the Captions page's Style tab: the text
+    /// inspector it shows. See Editor.selected-clip.
+    in property <SelectedClipData> selected-clip;
+    /// The faces this build bundles, for the Style tab's font picker.
+    in property <[string]> font-families;
     /// See Editor.captions-jump-token: turn to the Captions page.
     in property <int> captions-jump-token;
     changed captions-jump-token => {
@@ -1804,6 +1986,16 @@ export component MediaPane inherits Rectangle {
     callback captions-cancel();
     callback captions-import-srt();
     callback captions-export-srt();
+    /// The Captions page's Style tab: the text inspector's edits.
+    callback clip-set(field: ClipField, value: float);
+    callback clip-set-text(field: ClipTextField, value: string);
+    callback clip-set-words(text: string, caret: int);
+    callback clip-select-words(anchor: int, cursor: int);
+    callback clip-reset-words();
+    callback clip-set-colour(field: ClipTextField, value: color);
+    callback clip-commit();
+    callback import-font();
+    callback text-style-default();
 
     callback import-media();
     callback filter-changed(filter: MediaFilter);
@@ -2699,7 +2891,7 @@ export component MediaPane inherits Rectangle {
                 // The looks. Each card is a title in that look, placed at
                 // the playhead on a click or dragged onto a lane; a preset
                 // that brings a font installs it on the way.
-                if root.tab == 9: HorizontalLayout {
+                if root.tab == 9: VerticalLayout {
                     padding-top: 4px;
                     CaptionsForm {
                         horizontal-stretch: 1;
@@ -2717,6 +2909,20 @@ export component MediaPane inherits Rectangle {
                         cancel => { root.captions-cancel(); }
                         import-srt => { root.captions-import-srt(); }
                         export-srt => { root.captions-export-srt(); }
+                    }
+                    CaptionsPanel {
+                        horizontal-stretch: 1;
+                        selected-clip: root.selected-clip;
+                        font-families: root.font-families;
+                        clip-set(field, value) => { root.clip-set(field, value); }
+                        clip-set-text(field, value) => { root.clip-set-text(field, value); }
+                        clip-set-words(text, caret) => { root.clip-set-words(text, caret); }
+                        clip-select-words(anchor, cursor) => { root.clip-select-words(anchor, cursor); }
+                        clip-reset-words => { root.clip-reset-words(); }
+                        clip-set-colour(field, value) => { root.clip-set-colour(field, value); }
+                        clip-commit => { root.clip-commit(); }
+                        import-font => { root.import-font(); }
+                        text-style-default => { root.text-style-default(); }
                     }
                 }
                 if root.tab == 1: HorizontalLayout {
