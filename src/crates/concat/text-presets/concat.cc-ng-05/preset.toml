@@ -1,0 +1,26 @@
+id = "concat.cc-ng-05"
+name = "Laser Cyan"
+language = "Latin"
+order = 552
+offsetY = 0.3
+sample = "LASER"
+
+[animation]
+enter = { move = "pop", seconds = 0.3 }
+cycle = { loop = "flicker", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Laser Cyan"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.105
+color = "#ecfeff"
+textCase = "upper"
+strokeWidth = 0.008
+strokeColor = "#083344"
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#06b6d4"
+fontWeight = 800
