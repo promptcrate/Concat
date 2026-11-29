@@ -1803,8 +1803,9 @@ component CaptionsPanel inherits VerticalLayout {
     callback import-font();
     callback text-style-default();
 
-    /// Which tab is up: 0 Templates, 1 Style, 2 Animations.
-    property <int> tab;
+    /// Which tab is up: 0 Templates, 1 Style, 2 Animations. In-out
+    /// so the library can open it on the Animations tab.
+    in-out property <int> tab;
     /// Which motion page is up: 0 In, 1 Out, 2 Loop.
     property <int> anim-page;
 
@@ -1830,7 +1831,7 @@ component CaptionsPanel inherits VerticalLayout {
     spacing: Theme.gap;
 
     SegmentedControl {
-        options: [I18n.t("mediaPane.templates"), I18n.t("textPanel.style"), I18n.t("motion.animate")];
+        options: [I18n.t("mediaPane.templates"), I18n.t("textPanel.style"), I18n.t("captions.animations")];
         current <=> root.tab;
     }
 
@@ -1861,6 +1862,57 @@ component CaptionsPanel inherits VerticalLayout {
 
     if root.tab == 2: VerticalLayout {
         spacing: Theme.gap;
+
+        // The caption animations themselves, first: the library of
+        // named combos. A row applies only the combo's motion and
+        // reveal to the lane; the pickers below edit the motion a
+        // row left behind.
+        Text {
+            text: I18n.t("captions.animations");
+            color: Theme.fg;
+            font-size: Theme.fs;
+            font-weight: Theme.weight-title;
+        }
+        for entry[index] in CaptionAnimation.library: Rectangle {
+            height: 32px;
+            border-radius: Theme.r-lg;
+            border-width: index == CaptionAnimation.library-current ? 1px : 0px;
+            border-color: Theme.accent;
+            background: index == CaptionAnimation.library-current ? Theme.accent-soft : transparent;
+
+            HorizontalLayout {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 8px;
+
+                Text {
+                    text: entry.name;
+                    color: Theme.fg;
+                    font-size: Theme.fs;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: entry.family;
+                    color: Theme.fg-muted;
+                    font-size: Theme.fs-sm;
+                    vertical-alignment: center;
+                }
+            }
+
+            TouchArea {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                mouse-cursor: pointer;
+                clicked => { CaptionAnimation.animation-picked(index); }
+            }
+        }
 
         if CaptionAnimation.present: VerticalLayout {
             spacing: Theme.gap;
@@ -1907,49 +1959,6 @@ component CaptionsPanel inherits VerticalLayout {
             font-size: Theme.fs;
             wrap: word-wrap;
         }
-
-        // The library: one row per named combo, its family beside it.
-        // A row applies only the combo's motion and reveal to the lane.
-        for entry[index] in CaptionAnimation.library: Rectangle {
-            height: 32px;
-            border-radius: Theme.r-lg;
-            border-width: index == CaptionAnimation.library-current ? 1px : 0px;
-            border-color: Theme.accent;
-            background: index == CaptionAnimation.library-current ? Theme.accent-soft : transparent;
-
-            HorizontalLayout {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                padding-left: 10px;
-                padding-right: 10px;
-                spacing: 8px;
-
-                Text {
-                    text: entry.name;
-                    color: Theme.fg;
-                    font-size: Theme.fs;
-                    vertical-alignment: center;
-                }
-
-                Text {
-                    text: entry.family;
-                    color: Theme.fg-muted;
-                    font-size: Theme.fs-sm;
-                    vertical-alignment: center;
-                }
-            }
-
-            TouchArea {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => { CaptionAnimation.animation-picked(index); }
-            }
-        }
     }
 }
 
@@ -1991,6 +2000,23 @@ export component MediaPane inherits Rectangle {
         root.tab = 9;
         root.captions-open = true;
     }
+    /// See Editor.captions-anim-jump-token: turn to the Captions page
+    /// with the Captions panel on its Animations tab, after captions
+    /// were generated or a caption was selected.
+    in property <int> captions-anim-jump-token;
+    changed captions-anim-jump-token => {
+        root.tab = 9;
+        root.captions-open = true;
+        root.captions-panel-tab = 2;
+    }
+    /// The Captions panel's tab, kept in step with the panel: the
+    /// Animations jump writes 2 here, and a tap on the panel's tabs
+    /// writes back. It is set through this property, not the panel
+    /// itself: the panel sits under `if root.tab == 9`, and Slint
+    /// cannot reach an id inside an `if` from outside it. The panel
+    /// takes this when it is made, so the jump lands even when the
+    /// panel was not up yet.
+    property <int> captions-panel-tab: 0;
     /// The Captions page is up: Rust lists the clips with sound and the
     /// languages only while it is, as it does for the phone's sheet.
     property <bool> showing-captions: root.tab == 9;
@@ -2936,6 +2962,7 @@ export component MediaPane inherits Rectangle {
                     }
                     CaptionsPanel {
                         horizontal-stretch: 1;
+                        tab <=> root.captions-panel-tab;
                         selected-clip: root.selected-clip;
                         font-families: root.font-families;
                         clip-set(field, value) => { root.clip-set(field, value); }
