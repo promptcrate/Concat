@@ -1,0 +1,27 @@
+id = "concat.cc-sd-09"
+name = "Doc Clean"
+language = "Latin"
+order = 532
+offsetY = 0.3
+sample = "Doc"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.32 }
+
+[style]
+content = "Doc Clean"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.079
+color = "#ffffff"
+textCase = "original"
+background = "#111827d9"
+backgroundRadius = 0.013
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 3
+color = "#facc15"
+fontWeight = 700
