@@ -9,6 +9,7 @@ import { Button, CopyChip, DialogRow, DialogSection, Modal, Progress } from "../
 import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { Select } from "../primitives/select.slint";
 import { StylePicker, TextPresetData } from "../inspector/style-picker.slint";
+import { ClipField } from "../timeline/model.slint";
 
 /// The captions' look: a text preset, searched for in the list the Text
 /// page's Styles and Languages draw from. A global, as the font picker's
@@ -21,6 +22,45 @@ export global CaptionStyles {
     in property <TextPresetData> current;
     callback query-changed(text: string);
     callback picked(id: string);
+}
+
+/// One named caption animation in the library: a combo of an entrance,
+/// an exit and a loop, with the word-by-word reveal, under its family.
+/// The places are in the pickers' lists, -1 for none.
+export struct CaptionAnimationEntry {
+    name: string,
+    family: string,
+    enter: int,
+    exit: int,
+    cycle: int,
+    reveal: bool,
+}
+
+/// The caption lane's animation, on the Captions page's Animations tab.
+/// A global, as the style picker is, so the Library page reads it
+/// without it being handed down. The motion is the lane look's, not the
+/// clip's: picking here restyles the lane, and the library is the named
+/// combos the tab browses.
+export global CaptionAnimation {
+    /// A caption lane exists to animate.
+    in property <bool> present;
+    /// The lane look's motion, as the pickers show it.
+    in property <int> motion-in;
+    in property <float> motion-in-seconds;
+    in property <int> motion-out;
+    in property <float> motion-out-seconds;
+    in property <int> motion-loop;
+    in property <float> motion-loop-seconds;
+    in property <float> motion-loop-amount;
+    /// The lane look's word-by-word reveal.
+    in property <bool> reveal;
+    /// The library, in family order.
+    in property <[CaptionAnimationEntry]> library;
+    /// Which library row the lane's combo is, -1 for none of them.
+    in property <int> library-current;
+    callback motion-changed(field: ClipField, value: float);
+    callback reveal-changed(on: bool);
+    callback animation-picked(index: int);
 }
 
 // Captions: what the tray's Captions tool opens.
