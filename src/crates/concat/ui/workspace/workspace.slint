@@ -9,8 +9,8 @@ import { Seat } from "seat.slint";
 // The editor shell: whatever arrangement of views the layout tree currently
 // describes, drawn out of the two lists Rust publishes.
 //
-// The arrangement is not written here. Three boxes across the top and one
-// along the bottom, with a splitter for each boundary, is one layout, and
+// The arrangement is not written here. A row of three boxes over one full
+// width box, with a splitter for each boundary, is one layout, and
 // hard-coding it is what would make it the only one. The arrangement is a
 // tree (see dock.slint), it lives in Rust because Slint has no recursion to
 // walk one with, and what arrives here is that tree already walked: a box per
