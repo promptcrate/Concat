@@ -1,0 +1,28 @@
+id = "concat.cc-sd-06"
+name = "Historical Parchment"
+language = "Latin"
+order = 529
+offsetY = 0.3
+sample = "Historical"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.42 }
+
+[style]
+content = "Historical Parchment"
+fontFamily = "DM Serif Display"
+fontWeight = 700
+fontSize = 0.084
+color = "#292524"
+textCase = "original"
+shadow = false
+background = "#fef3c7f5"
+backgroundRadius = 0.02
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 10
+color = "#9a3412"
+fontWeight = 700
