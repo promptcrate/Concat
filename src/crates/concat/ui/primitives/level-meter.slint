@@ -22,7 +22,7 @@ export component LevelMeter inherits Rectangle {
     in property <length> thickness: root.vertical ? 8px : 6px;
     /// The corners' radius: a soft square rather than a pill, held to half
     /// the thickness so a thin bar is still a pill.
-    in property <length> corner: 4px;
+    in property <length> corner: Theme.r-xs;
 
     /// True while the pointer is over the meter. The caller uses this to run
     /// the feed only while someone is looking at it — see the note on the
