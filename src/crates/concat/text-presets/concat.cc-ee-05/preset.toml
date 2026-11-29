@@ -1,0 +1,28 @@
+id = "concat.cc-ee-05"
+name = "Sticky Note Pop"
+language = "Latin"
+order = 606
+offsetY = 0.3
+sample = "Sticky"
+
+[animation]
+enter = { move = "squash", seconds = 0.44 }
+
+[style]
+content = "Sticky Note Pop"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.084
+color = "#1c1917"
+textCase = "original"
+shadow = false
+background = "#fef08afa"
+backgroundRadius = 0.013
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 6
+color = "#dc2626"
+fontWeight = 800
