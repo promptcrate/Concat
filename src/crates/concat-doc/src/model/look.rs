@@ -65,6 +65,12 @@ pub struct Title {
     /// Stretches of the words with a look of their own, in order, apart
     /// and inside the words.
     pub runs: Vec<TextRun>,
+    /// When each word of `content` is said, in seconds from the caption's
+    /// own start, one per word of what it says — kept here so a restyle
+    /// no longer silently downgrades a whisper-synced reveal to an even
+    /// split. Empty where the caption was typed, imported, or heard
+    /// without usable per-word times, and then the reveal keys evenly.
+    pub word_timings: Vec<WordTime>,
 }
 
 impl Default for Title {
@@ -94,7 +100,65 @@ impl Default for Title {
             plate_padding_y: 0.018,
             plate_radius: 0.0135,
             runs: Vec::new(),
+            word_timings: Vec::new(),
         }
+    }
+}
+
+/// One word of a caption, timed: when it is said, in seconds from the
+/// caption's own start. The word itself is the word at the same place in
+/// the title's text, so only its times are kept here.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct WordTime {
+    /// Seconds from the caption's start when the word starts.
+    pub start: f64,
+    /// Seconds from the caption's start when the word ends.
+    pub end: f64,
+}
+
+/// What the currently spoken word looks like while a caption plays:
+/// the read-along behaviour, driven by the playhead and the caption's
+/// kept word timings. Separate from the caption's entrance, exit and
+/// loop, which move the whole line at once.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub enum WordHighlight {
+    /// No travelling emphasis: every revealed word looks the same.
+    Off,
+    /// The word being spoken is brightened and the revealed words
+    /// around it dim, so one word is live at a time.
+    Travel,
+    /// Revealed words stay lit as they are spoken, like a fill growing
+    /// across the phrase; the word being spoken is brightened on top.
+    Fill,
+    /// A highlight this build does not know.
+    Unknown(Raw),
+}
+
+impl Default for WordHighlight {
+    fn default() -> Self {
+        WordHighlight::Off
+    }
+}
+
+/// What each word does as it arrives, in the caption-reveal shader:
+/// per-word behaviour the whole-clip moves cannot express.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub enum WordFx {
+    /// Words appear whole, on a hard gate, as before.
+    None,
+    /// Words fade in over the first part of their spoken span.
+    Soft,
+    /// Words fade in with a brief brightness flash on arrival.
+    Pop,
+    /// Words fade in while sliding up from just below their place.
+    Slide,
+    /// A word effect this build does not know.
+    Unknown(Raw),
+}
+
+impl Default for WordFx {
+    fn default() -> Self {
+        WordFx::None
     }
 }
 
@@ -119,18 +183,29 @@ pub struct CaptionLook {
     /// every caption on it takes; empty is still.
     pub motion: Motion,
     /// Whether the captions on the lane reveal word by word, through the
-    /// `concat.caption-reveal` effect keyed evenly across each caption:
-    /// an even split, not timed to the spoken words.
+    /// `concat.caption-reveal` effect keyed on each caption's kept word
+    /// timings where it has them, and evenly where it has not.
     pub reveal: bool,
+    /// How the word being spoken is emphasised while a caption plays.
+    pub highlight: WordHighlight,
+    /// What each word does as it arrives, in the reveal shader.
+    pub word_fx: WordFx,
 }
 
 impl CaptionLook {
     /// A caption of these words in this look: the look's title, with the
-    /// words and the stretches of them styled apart.
-    pub fn title_for(&self, words: impl Into<String>, runs: Vec<TextRun>) -> Title {
+    /// words, the stretches of them styled apart, and when each word is
+    /// said.
+    pub fn title_for(
+        &self,
+        words: impl Into<String>,
+        runs: Vec<TextRun>,
+        word_timings: Vec<WordTime>,
+    ) -> Title {
         Title {
             content: words.into(),
             runs,
+            word_timings,
             ..self.title.clone()
         }
     }
@@ -147,6 +222,8 @@ impl Default for CaptionLook {
             offset_y: 0.0,
             motion: Motion::default(),
             reveal: false,
+            highlight: WordHighlight::default(),
+            word_fx: WordFx::default(),
         }
     }
 }
