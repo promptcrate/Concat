@@ -1,0 +1,23 @@
+id = "concat.cc-cc-04"
+name = "Blur Focus"
+language = "Latin"
+order = 515
+offsetY = 0.3
+sample = "Blur"
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.42 }
+
+[style]
+content = "Blur Focus"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.1
+color = "#f8fafc"
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#818cf8"
+fontWeight = 800
