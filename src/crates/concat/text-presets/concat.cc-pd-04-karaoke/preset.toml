@@ -1,0 +1,28 @@
+id = "concat.cc-pd-04-karaoke"
+name = "Mono Talk"
+language = "Latin"
+order = 539
+reveal = true
+offsetY = 0.3
+sample = "Mono"
+
+[animation]
+enter = { move = "fade", seconds = 0.32 }
+
+[style]
+content = "Mono Talk"
+fontFamily = "Google Sans Code"
+fontWeight = 700
+fontSize = 0.07
+color = "#f1f5f9"
+textCase = "original"
+background = "#09090bd9"
+backgroundRadius = 0.02
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#38bdf8"
+fontWeight = 700
