@@ -1,0 +1,24 @@
+id = "concat.cc-le-07"
+name = "Editorial Italic"
+language = "Latin"
+order = 566
+offsetY = 0.3
+sample = "Editorial"
+
+[animation]
+enter = { move = "rise", seconds = 0.38 }
+
+[style]
+content = "Editorial Italic"
+fontFamily = "DM Serif Display"
+fontWeight = 700
+fontSize = 0.095
+color = "#f1f5f9"
+italic = true
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 9
+color = "#fbbf24"
+fontWeight = 700
