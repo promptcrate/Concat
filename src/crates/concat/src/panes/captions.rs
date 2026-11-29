@@ -22,7 +22,9 @@ use std::sync::Arc;
 use concat_core::Halt;
 use concat_core::motion::{Cycle as CycleKind, Move as MoveKind};
 use concat_doc::commands::{Command, Cue, WordTiming};
-use concat_doc::model::{CaptionLook, LaneId, Loop, Model, Motion, Move, Title};
+use concat_doc::model::{
+    CaptionLook, Content, LaneId, Loop, Model, Motion, Move, Title, WordFx, WordHighlight,
+};
 use concat_host::captions::{CAPTION_OFFSETS, CAPTION_SIZES, place_captions};
 
 use crate::doc_view::{self, Kind};
@@ -279,7 +281,7 @@ impl CaptionsPane {
                             return;
                         };
                         let look = subject.look;
-                        let (base, font, motion, reveal) = caption_base(studio);
+                        let (base, font, motion, reveal, highlight, word_fx) = caption_base(studio);
                         let cues: Vec<Cue> = segments
                             .into_iter()
                             .filter(|segment| !segment.text.trim().is_empty())
@@ -303,10 +305,17 @@ impl CaptionsPane {
                             })
                             .collect();
                         let count = cues.len();
-                        let commands: Vec<Command> =
-                            place_captions(cues, look, base.as_ref(), motion, reveal)
-                                .into_iter()
-                                .collect();
+                        let commands: Vec<Command> = place_captions(
+                            cues,
+                            look,
+                            base.as_ref(),
+                            motion,
+                            reveal,
+                            highlight,
+                            word_fx,
+                        )
+                        .into_iter()
+                        .collect();
                         self.open = false;
                         if count == 0 {
                             log::info!("captions: placed none · nothing was said in the clip");
@@ -368,12 +377,20 @@ impl CaptionsPane {
             }
         };
         let look = self.look();
-        let (base, font, motion, reveal) = caption_base(studio);
+        let (base, font, motion, reveal, highlight, word_fx) = caption_base(studio);
         let count = cues
             .iter()
             .filter(|cue| !cue.text.trim().is_empty())
             .count();
-        let commands = srt_commands(cues, look, base.as_ref(), motion, reveal);
+        let commands = srt_commands(
+            cues,
+            look,
+            base.as_ref(),
+            motion,
+            reveal,
+            highlight,
+            word_fx,
+        );
         if commands.is_empty() {
             self.message = t("captions.noSubtitlesInFile");
             return;
@@ -550,7 +567,7 @@ impl CaptionsPane {
         }
         let look = self.look();
         let mut at = f64::from(studio.playhead);
-        let (base, font, motion, reveal) = caption_base(studio);
+        let (base, font, motion, reveal, highlight, word_fx) = caption_base(studio);
         let cues: Vec<Cue> = lines
             .into_iter()
             .map(|(text, seconds)| {
@@ -567,9 +584,17 @@ impl CaptionsPane {
             })
             .collect();
         let count = cues.len();
-        let commands: Vec<Command> = place_captions(cues, look, base.as_ref(), motion, reveal)
-            .into_iter()
-            .collect();
+        let commands: Vec<Command> = place_captions(
+            cues,
+            look,
+            base.as_ref(),
+            motion,
+            reveal,
+            highlight,
+            word_fx,
+        )
+        .into_iter()
+        .collect();
         self.open = false;
         log::info!(
             "captions: placed {count} captions from a script, from {:.2} s",
@@ -809,6 +834,8 @@ fn srt_commands(
     base: Option<&Title>,
     motion: Motion,
     reveal: bool,
+    highlight: WordHighlight,
+    word_fx: WordFx,
 ) -> Vec<Command> {
     let cues = cues
         .into_iter()
@@ -824,7 +851,7 @@ fn srt_commands(
             word_timings: Vec::new(),
         })
         .collect();
-    place_captions(cues, look, base, motion, reveal)
+    place_captions(cues, look, base, motion, reveal, highlight, word_fx)
         .into_iter()
         .collect()
 }
@@ -950,8 +977,21 @@ fn source_label(name: &str, start: f64) -> String {
 /// the font it brings registered on the project in the same undo step;
 /// or, for the plain preset or none, the look a title was kept as. The
 /// motion is the picked preset's animation, or still; the reveal is
-/// whether its captions reveal word by word, or all at once.
-fn caption_base(studio: &Studio) -> (Option<Title>, Option<Command>, Motion, bool) {
+/// whether its captions reveal word by word, or all at once. A
+/// revealing preset also brings the read-along behaviour its name
+/// promises: karaoke presets fill and stay lit, highlight presets let
+/// the emphasis travel, and other revealing presets slide their words
+/// in as they are spoken.
+fn caption_base(
+    studio: &Studio,
+) -> (
+    Option<Title>,
+    Option<Command>,
+    Motion,
+    bool,
+    WordHighlight,
+    WordFx,
+) {
     let picked = studio
         .prefs
         .caption_style
@@ -959,13 +999,18 @@ fn caption_base(studio: &Studio) -> (Option<Title>, Option<Command>, Motion, boo
         .filter(|id| *id != "default")
         .and_then(|id| studio.text_presets.iter().find(|preset| preset.id == id));
     match picked {
-        Some(preset) => (
-            Some(preset.style.clone()),
-            crate::presets::install_font(&studio.host.dirs, preset)
-                .map(|(family, path)| Command::AddFont { family, path }),
-            preset.animation.clone().unwrap_or_default(),
-            preset.reveal,
-        ),
+        Some(preset) => {
+            let (highlight, word_fx) = preset_word_behaviour(&preset.id, preset.reveal);
+            (
+                Some(preset.style.clone()),
+                crate::presets::install_font(&studio.host.dirs, preset)
+                    .map(|(family, path)| Command::AddFont { family, path }),
+                preset.animation.clone().unwrap_or_default(),
+                preset.reveal,
+                highlight,
+                word_fx,
+            )
+        }
         None => (
             studio
                 .prefs
@@ -975,6 +1020,8 @@ fn caption_base(studio: &Studio) -> (Option<Title>, Option<Command>, Motion, boo
             None,
             Motion::default(),
             false,
+            WordHighlight::Off,
+            WordFx::None,
         ),
     }
 }
@@ -994,7 +1041,10 @@ pub fn caption_style_id(studio: &Studio) -> &str {
 /// an exit and a loop, with the word-by-word reveal, under its family.
 /// The motion is only what the renderer can do - moves and loops, no
 /// blur - so the names say what is visibly there, never a look the
-/// engine cannot draw.
+/// engine cannot draw. `highlight` and `word_fx` are the per-word
+/// behaviour the whole-clip moves cannot express: how the word being
+/// spoken is emphasised, and what each word does as it arrives, in the
+/// caption-reveal shader.
 pub(crate) struct CaptionAnimationEntry {
     pub name: &'static str,
     pub family: &'static str,
@@ -1002,61 +1052,79 @@ pub(crate) struct CaptionAnimationEntry {
     pub exit: Option<MoveKind>,
     pub repeat: Option<CycleKind>,
     pub reveal: bool,
+    pub highlight: WordHighlight,
+    pub word_fx: WordFx,
 }
 
 /// The library the Captions page's Animations tab browses: every entry
 /// differs from every other by name and by combo, so a pick always
-/// changes something. Families: Glow, Word by Word, Flow, Glitch and
-/// Premium, then Pop, Bounce, Slide, Zoom, Spin and Fade.
+/// changes something. 116 entries: the 110 that were there, plus six
+/// on the new Bounce, Elastic, Stomp, Drift and Shimmer primitives.
+/// Families: Bright, Word by Word, Flow, Glitch and Showcase, then Pop,
+/// Bounce, Slide, Zoom, Spin and Fade, then Viral Pop & Bounce, Kinetic
+/// & Smooth, Karaoke & Highlight, Flip & Turn, Glitch & FX and
+/// Cinematic & Reveal.
 pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
     // Glow: the neon-outline looks, on gentle entrances and a pulse.
     CaptionAnimationEntry {
-        name: "Neon Glow",
-        family: "Glow",
+        name: "Bright Fade",
+        family: "Bright",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Glow Pop",
-        family: "Glow",
+        name: "Bright Pop",
+        family: "Bright",
         enter: Some(MoveKind::Pop),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Neon Rise",
-        family: "Glow",
+        name: "Bright Rise",
+        family: "Bright",
         enter: Some(MoveKind::Rise),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Breathe),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Glow Flicker",
-        family: "Glow",
+        name: "Flicker Fade",
+        family: "Bright",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Flicker),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Soft Glow",
-        family: "Glow",
+        name: "Soft Bright",
+        family: "Bright",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Breathe),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Glow Spin",
-        family: "Glow",
+        name: "Bright Spin",
+        family: "Bright",
         enter: Some(MoveKind::Spin),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Word by Word: the reveal, on a different entrance each.
     CaptionAnimationEntry {
@@ -1066,6 +1134,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
     },
     CaptionAnimationEntry {
         name: "Word Fade",
@@ -1074,6 +1144,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
         name: "Word Slide",
@@ -1082,6 +1154,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideLeft),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
     },
     CaptionAnimationEntry {
         name: "Word Rise",
@@ -1090,14 +1164,18 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
     },
     CaptionAnimationEntry {
         name: "Word Bounce",
         family: "Word by Word",
-        enter: Some(MoveKind::Drop),
+        enter: Some(MoveKind::Bounce),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
     },
     CaptionAnimationEntry {
         name: "Word Zoom",
@@ -1106,6 +1184,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::ZoomOut),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
     },
     // Flow: the slow loops - float, sway, breathe.
     CaptionAnimationEntry {
@@ -1115,6 +1195,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Float),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Slow Sway",
@@ -1123,6 +1205,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Sway),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Deep Breathe",
@@ -1131,6 +1215,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Rise),
         repeat: Some(CycleKind::Breathe),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Floating Rise",
@@ -1139,6 +1225,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Rise),
         repeat: Some(CycleKind::Float),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Ocean Sway",
@@ -1147,14 +1235,18 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideRight),
         repeat: Some(CycleKind::Sway),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Cloud Drift",
         family: "Flow",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::SlideUp),
-        repeat: Some(CycleKind::Float),
+        repeat: Some(CycleKind::Drift),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Glitch: jitter and flicker, the failing-signal look.
     CaptionAnimationEntry {
@@ -1164,6 +1256,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Jitter),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Signal Flicker",
@@ -1172,14 +1266,18 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Flicker),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Static Burst",
+        name: "Burst Jitter",
         family: "Glitch",
         enter: Some(MoveKind::Pop),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Jitter),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Glitch Slide",
@@ -1188,6 +1286,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideRight),
         repeat: Some(CycleKind::Jitter),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Broken Signal",
@@ -1196,6 +1296,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Flicker),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
         name: "Jitter Pop",
@@ -1204,55 +1306,69 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Pop),
         repeat: Some(CycleKind::Jitter),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Premium: the showcase combos, a label only - no paywall, no gating.
     CaptionAnimationEntry {
-        name: "Spotlight",
-        family: "Premium",
+        name: "Centre Zoom",
+        family: "Showcase",
         enter: Some(MoveKind::ZoomIn),
         exit: Some(MoveKind::ZoomOut),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Grand Entrance",
-        family: "Premium",
+        family: "Showcase",
         enter: Some(MoveKind::Rise),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
         name: "Cinematic Fade",
-        family: "Premium",
+        family: "Showcase",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Breathe),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
         name: "Showstopper",
-        family: "Premium",
+        family: "Showcase",
         enter: Some(MoveKind::Spin),
         exit: Some(MoveKind::Spin),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Golden Hour",
-        family: "Premium",
+        name: "Slow Rise",
+        family: "Showcase",
         enter: Some(MoveKind::Rise),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Breathe),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
         name: "Encore",
-        family: "Premium",
+        family: "Showcase",
         enter: Some(MoveKind::Pop),
         exit: Some(MoveKind::Drop),
         repeat: Some(CycleKind::Heartbeat),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Pop.
     CaptionAnimationEntry {
@@ -1262,6 +1378,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Double Pop",
@@ -1270,6 +1388,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Pop),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Pop Drop",
@@ -1278,6 +1398,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Drop),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Pop Zoom",
@@ -1286,6 +1408,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::ZoomOut),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Popcorn",
@@ -1294,15 +1418,19 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Pop),
         repeat: Some(CycleKind::Heartbeat),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Bounce: drop and squash, the springy moves.
     CaptionAnimationEntry {
         name: "Bounce In",
         family: "Bounce",
-        enter: Some(MoveKind::Drop),
+        enter: Some(MoveKind::Bounce),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Squash Bounce",
@@ -1311,6 +1439,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Squash),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Spring Up",
@@ -1319,6 +1449,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Rubber Band",
@@ -1327,14 +1459,18 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Drop),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Bouncy Pop",
         family: "Bounce",
-        enter: Some(MoveKind::Drop),
+        enter: Some(MoveKind::Bounce),
         exit: Some(MoveKind::Pop),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Slide.
     CaptionAnimationEntry {
@@ -1344,6 +1480,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideLeft),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Slide Right",
@@ -1352,6 +1490,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideRight),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Slide Up",
@@ -1360,6 +1500,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideUp),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Slide Down",
@@ -1368,6 +1510,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideDown),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Cross Slide",
@@ -1376,6 +1520,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideRight),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Zoom.
     CaptionAnimationEntry {
@@ -1385,6 +1531,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::ZoomOut),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Zoom Pop",
@@ -1393,6 +1541,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Pop),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Zoom Spin",
@@ -1401,6 +1551,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Spin),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Deep Zoom",
@@ -1409,6 +1561,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::ZoomIn),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Zoom Fade",
@@ -1417,6 +1571,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Breathe),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Spin.
     CaptionAnimationEntry {
@@ -1426,6 +1582,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Full Spin",
@@ -1434,6 +1592,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Spin),
         repeat: Some(CycleKind::Spin),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Flip Spin",
@@ -1442,6 +1602,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Spin),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     // Fade.
     CaptionAnimationEntry {
@@ -1451,6 +1613,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Fade Rise",
@@ -1459,6 +1623,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Rise),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Gentle Fade",
@@ -1467,6 +1633,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
         name: "Viral Pop",
@@ -1475,14 +1643,18 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Heartbeat),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Reel Bounce In",
         family: "Viral Pop & Bounce",
-        enter: Some(MoveKind::Drop),
+        enter: Some(MoveKind::Bounce),
         exit: Some(MoveKind::Drop),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Spring Overshoot",
@@ -1491,6 +1663,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Breathe),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Rubberband Snap",
@@ -1499,22 +1673,28 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Squash),
         repeat: Some(CycleKind::Wiggle),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Elastic Slam",
         family: "Viral Pop & Bounce",
-        enter: Some(MoveKind::Pop),
+        enter: Some(MoveKind::Elastic),
         exit: Some(MoveKind::Drop),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Stomp Impact",
         family: "Viral Pop & Bounce",
-        enter: Some(MoveKind::ZoomOut),
+        enter: Some(MoveKind::Stomp),
         exit: Some(MoveKind::Drop),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Drop & Squash",
@@ -1523,14 +1703,18 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Squash),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Zero Gravity Float",
+        name: "Weightless Float",
         family: "Viral Pop & Bounce",
         enter: Some(MoveKind::Rise),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Float),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Pop & Tilt",
@@ -1539,6 +1723,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Sway),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Jelly Wiggle",
@@ -1547,6 +1733,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Wiggle),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Heartbeat Pulse",
@@ -1555,14 +1743,18 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Heartbeat),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Bouncy Jump",
         family: "Viral Pop & Bounce",
-        enter: Some(MoveKind::Drop),
+        enter: Some(MoveKind::Bounce),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Smooth Fade Up",
@@ -1571,30 +1763,38 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Soft Focus In",
+        name: "Soft Zoom In",
         family: "Kinetic & Smooth",
         enter: Some(MoveKind::ZoomIn),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Whip Pan Slide",
+        name: "Fast Pan Slide",
         family: "Kinetic & Smooth",
         enter: Some(MoveKind::SlideRight),
         exit: Some(MoveKind::SlideLeft),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Mask Reveal",
+        name: "Slide Word Reveal",
         family: "Kinetic & Smooth",
         enter: Some(MoveKind::SlideUp),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
     },
     CaptionAnimationEntry {
         name: "Liquid Stretch",
@@ -1603,14 +1803,18 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Squash),
         repeat: Some(CycleKind::Float),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Tracking Expand",
+        name: "Spread Word Reveal",
         family: "Kinetic & Smooth",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::SlideUp),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
         name: "Glide Left",
@@ -1619,6 +1823,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Glide Right",
@@ -1627,6 +1833,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Zoom Punch In",
@@ -1635,6 +1843,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Drop),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Zoom Pull Out",
@@ -1643,6 +1853,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Squeeze In",
@@ -1651,6 +1863,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Soft Float Rise",
@@ -1659,6 +1873,8 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideUp),
         repeat: Some(CycleKind::Float),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Karaoke Word Fill",
@@ -1667,259 +1883,459 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         exit: Some(MoveKind::SlideLeft),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
     },
     CaptionAnimationEntry {
-        name: "Active Pill Box",
+        name: "Active Word Brighten",
         family: "Karaoke & Highlight",
         enter: Some(MoveKind::Squash),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
     },
     CaptionAnimationEntry {
-        name: "Highlighter Sweep",
+        name: "Highlight Travel",
         family: "Karaoke & Highlight",
         enter: Some(MoveKind::SlideLeft),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
     },
     CaptionAnimationEntry {
-        name: "Color Flip Pop",
+        name: "Active Word Flash",
         family: "Karaoke & Highlight",
         enter: Some(MoveKind::Pop),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
     },
     CaptionAnimationEntry {
-        name: "Underline Draw",
+        name: "Steady Reveal",
         family: "Karaoke & Highlight",
         enter: Some(MoveKind::SlideUp),
         exit: Some(MoveKind::SlideDown),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
-        name: "Word Spotlight",
+        name: "Active Word Shine",
         family: "Karaoke & Highlight",
         enter: Some(MoveKind::ZoomIn),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
     },
     CaptionAnimationEntry {
-        name: "Scale Active Word",
+        name: "Active Word Emphasis",
         family: "Karaoke & Highlight",
         enter: Some(MoveKind::Pop),
         exit: Some(MoveKind::ZoomOut),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
     },
     CaptionAnimationEntry {
-        name: "Glow Active Word",
+        name: "Active Word Pulse",
         family: "Karaoke & Highlight",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Heartbeat),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
     },
     CaptionAnimationEntry {
-        name: "3D Flip Up",
-        family: "3D & Flip",
+        name: "Flip Up",
+        family: "Flip & Turn",
         enter: Some(MoveKind::Flip),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "3D Spin",
-        family: "3D & Flip",
+        name: "Flat Spin",
+        family: "Flip & Turn",
         enter: Some(MoveKind::Spin),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Spin),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Perspective Tilt",
-        family: "3D & Flip",
+        name: "Card Tilt",
+        family: "Flip & Turn",
         enter: Some(MoveKind::Flip),
         exit: Some(MoveKind::Flip),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
         name: "Swing Pendulum",
-        family: "3D & Flip",
+        family: "Flip & Turn",
         enter: Some(MoveKind::Swing),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Sway),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Card Fold In",
-        family: "3D & Flip",
+        name: "Card Fold",
+        family: "Flip & Turn",
         enter: Some(MoveKind::Flip),
         exit: Some(MoveKind::Drop),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Cube Rotate",
-        family: "3D & Flip",
+        name: "Double Spin",
+        family: "Flip & Turn",
         enter: Some(MoveKind::Spin),
         exit: Some(MoveKind::Spin),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Origami Unfold",
-        family: "3D & Flip",
+        name: "Unfold",
+        family: "Flip & Turn",
         enter: Some(MoveKind::Flip),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Breathe),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "RGB Glitch Split",
+        name: "Glitch Swing",
         family: "Glitch & FX",
         enter: Some(MoveKind::Swing),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Jitter),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Neon Flicker",
+        name: "Flicker Zoom",
         family: "Glitch & FX",
         enter: Some(MoveKind::ZoomIn),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Flicker),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Camera Shake",
+        name: "Shaky Zoom",
         family: "Glitch & FX",
         enter: Some(MoveKind::ZoomIn),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Jitter),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Static Jitter",
+        name: "Drop Jitter",
         family: "Glitch & FX",
         enter: Some(MoveKind::Drop),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Jitter),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Tracking Jump",
+        name: "Jitter Slide",
         family: "Glitch & FX",
         enter: Some(MoveKind::SlideRight),
         exit: Some(MoveKind::SlideLeft),
         repeat: Some(CycleKind::Jitter),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Flash Exposure",
+        name: "Fade Out Zoom",
         family: "Glitch & FX",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::ZoomOut),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Chromatic Pulse",
+        name: "Pulse Zoom",
         family: "Glitch & FX",
         enter: Some(MoveKind::ZoomIn),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Pulse),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Electric Zap",
+        name: "Flicker Swing",
         family: "Glitch & FX",
         enter: Some(MoveKind::Swing),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Flicker),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Typewriter Cursor",
+        name: "Word Typewriter",
         family: "Cinematic & Reveal",
         enter: Some(MoveKind::Fade),
         exit: Some(MoveKind::SlideDown),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
     },
     CaptionAnimationEntry {
-        name: "Cinematic Dissolve",
+        name: "Cinematic Rise",
         family: "Cinematic & Reveal",
         enter: Some(MoveKind::SlideUp),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Breathe),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Letter Stagger Wave",
+        name: "Word Stagger Wave",
         family: "Cinematic & Reveal",
         enter: Some(MoveKind::SlideUp),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Wiggle),
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
     },
     CaptionAnimationEntry {
-        name: "Wave Ripple",
+        name: "Rising Wave",
         family: "Cinematic & Reveal",
         enter: Some(MoveKind::SlideUp),
         exit: Some(MoveKind::Fade),
         repeat: Some(CycleKind::Float),
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Outline Fill Reveal",
+        name: "Outline Word Reveal",
         family: "Cinematic & Reveal",
         enter: Some(MoveKind::ZoomIn),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
     },
     CaptionAnimationEntry {
-        name: "Curtain Split",
+        name: "Downward Reveal",
         family: "Cinematic & Reveal",
         enter: Some(MoveKind::SlideDown),
         exit: Some(MoveKind::Fade),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
     },
     CaptionAnimationEntry {
-        name: "Horizon Reveal",
+        name: "Rise & Fall",
         family: "Cinematic & Reveal",
         enter: Some(MoveKind::SlideUp),
         exit: Some(MoveKind::SlideDown),
         repeat: None,
         reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+    },
+    // Word by Word, on the new moves: each word bounces, rings or
+    // stomps in as it is spoken, with the travelling highlight.
+    CaptionAnimationEntry {
+        name: "Bouncy Words",
+        family: "Word by Word",
+        enter: Some(MoveKind::Bounce),
+        exit: Some(MoveKind::Pop),
+        repeat: Some(CycleKind::Pulse),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+    },
+    CaptionAnimationEntry {
+        name: "Elastic Words",
+        family: "Word by Word",
+        enter: Some(MoveKind::Elastic),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+    },
+    CaptionAnimationEntry {
+        name: "Stomp Words",
+        family: "Word by Word",
+        enter: Some(MoveKind::Stomp),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+    },
+    // Flow, drifting level: the new Drift loop, no turn to it.
+    CaptionAnimationEntry {
+        name: "Slow Drift",
+        family: "Flow",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Drift),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+    },
+    // Fade, shimmering: the new Shimmer loop, a ripple of brightness.
+    CaptionAnimationEntry {
+        name: "Shimmer Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+    },
+    // Karaoke & Highlight, the fill that stays lit: spoken words keep
+    // their light as the phrase fills across.
+    CaptionAnimationEntry {
+        name: "Sing-Along Fill",
+        family: "Karaoke & Highlight",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
     },
 ];
 
 /// The motion a library entry spells, at the pickers' own lengths: half
-/// a second in and out, a one-second lap at full strength.
+/// a second in and out, a one-second lap at full strength. Kept for
+/// callers with no caption in hand; a pick on a real lane uses
+/// [`animation_motion_for`], which scales the lengths to the caption.
 pub(crate) fn animation_motion(entry: &CaptionAnimationEntry) -> Motion {
+    animation_motion_for(entry, 2.0, 3)
+}
+
+/// The motion a library entry spells on a caption `clip_len_secs`
+/// seconds long saying `words` words: the lengths scale with the
+/// caption, so a short caption is not crushed by fixed timings and a
+/// loop always completes at least one lap.
+///
+/// An entrance takes about a third of the caption, held to 0.15–0.5 s;
+/// an exit is quick, about a fifth, held to 0.1–0.25 s, because a slow
+/// exit makes the next phrase feel late; together they never take more
+/// than 70% of the caption, so a short one still has a still moment in
+/// the middle. A loop's lap is the caption's own length, held to
+/// 0.3–2.0 s, so a sub-second caption still sees a whole lap and a long
+/// one does not crawl. A revealing entry's entrance also grows with the
+/// word count, up to the 0.5 s cap, so its words have room to arrive.
+pub(crate) fn animation_motion_for(
+    entry: &CaptionAnimationEntry,
+    clip_len_secs: f64,
+    words: usize,
+) -> Motion {
+    let len = clip_len_secs.max(0.0);
+    let mut enter = (0.35 * len).clamp(0.15, 0.5);
+    if entry.reveal {
+        enter = enter.max((0.12 * words as f64).min(0.5));
+    }
+    let mut exit = (0.2 * len).clamp(0.1, 0.25);
+    if enter + exit > 0.7 * len && enter + exit > 0.0 {
+        let fit = 0.7 * len / (enter + exit);
+        enter *= fit;
+        exit *= fit;
+    }
+    let lap = len.clamp(0.3, 2.0);
     Motion {
         enter: entry.enter.map(|kind| Move {
             name: kind.name().to_owned(),
-            len: doc_view::len(0.5),
+            len: doc_view::len(enter),
         }),
         exit: entry.exit.map(|kind| Move {
             name: kind.name().to_owned(),
-            len: doc_view::len(0.5),
+            len: doc_view::len(exit),
         }),
         repeat: entry.repeat.map(|kind| Loop {
             name: kind.name().to_owned(),
-            lap: doc_view::len(1.0),
+            lap: doc_view::len(lap),
             amount: 1.0,
         }),
     }
+}
+
+/// The read-along behaviour a revealing preset brings, by its id:
+/// karaoke presets fill and stay lit, highlight presets let the
+/// emphasis travel, and other revealing presets slide their words in
+/// as they are spoken. A preset without reveal brings none of it.
+pub(crate) fn preset_word_behaviour(id: &str, reveal: bool) -> (WordHighlight, WordFx) {
+    if !reveal {
+        return (WordHighlight::Off, WordFx::None);
+    }
+    if id.contains("karaoke") {
+        (WordHighlight::Fill, WordFx::Pop)
+    } else if id.contains("highlight") {
+        (WordHighlight::Travel, WordFx::Pop)
+    } else {
+        (WordHighlight::Travel, WordFx::Slide)
+    }
+}
+
+/// A caption lane's typical caption: the median length in seconds and
+/// word count of the titles on it, so a library pick scales its motion
+/// to the captions it lands on rather than to a fixed half second.
+/// (2.0 s, 3 words) when the lane holds no titles yet.
+pub(crate) fn caption_lane_typical(doc: &Model, lane: LaneId) -> (f64, usize) {
+    let mut lens: Vec<f64> = Vec::new();
+    let mut words: Vec<usize> = Vec::new();
+    for (_, item) in doc_view::on_lane(doc, lane) {
+        if let Content::Title(title) = &item.content {
+            lens.push(doc_view::len_secs(item.len));
+            words.push(title.content.split_whitespace().count());
+        }
+    }
+    if lens.is_empty() {
+        return (2.0, 3);
+    }
+    lens.sort_by(f64::total_cmp);
+    words.sort_unstable();
+    let mid = lens.len() / 2;
+    (lens[mid], words[mid])
 }
 
 /// The caption lanes and the look each keeps, bottom first.
@@ -1940,7 +2356,7 @@ pub(crate) fn caption_lane_looks(studio: &Studio) -> Vec<(LaneId, CaptionLook)> 
 /// captions yet does nothing here - the preference alone is enough, and
 /// the next generation takes it.
 pub(crate) fn restyle_caption_lanes_to_preset(studio: &mut Studio) {
-    let (base, font, motion, reveal) = caption_base(studio);
+    let (base, font, motion, reveal, highlight, word_fx) = caption_base(studio);
     let lanes = caption_lane_looks(studio);
     if lanes.is_empty() {
         return;
@@ -1955,6 +2371,8 @@ pub(crate) fn restyle_caption_lanes_to_preset(studio: &mut Studio) {
                 offset_y: look.offset_y,
                 motion: motion.clone(),
                 reveal,
+                highlight: highlight.clone(),
+                word_fx: word_fx.clone(),
             }),
         });
     }
@@ -2068,6 +2486,8 @@ mod tests {
             None,
             concat_doc::model::Motion::default(),
             true,
+            super::WordHighlight::Travel,
+            super::WordFx::Slide,
         );
         assert_eq!(commands.len(), 1, "one edit, so one undo takes them all");
         let [concat_doc::commands::Command::PlaceCaptions { look, .. }] = commands.as_slice()
@@ -2147,7 +2567,9 @@ mod tests {
                 (0.35, 0.04),
                 None,
                 concat_doc::model::Motion::default(),
-                false
+                false,
+                super::WordHighlight::Off,
+                super::WordFx::None
             )
             .is_empty()
         );
@@ -2241,6 +2663,8 @@ mod tests {
             None,
             concat_doc::model::Motion::default(),
             true,
+            super::WordHighlight::Travel,
+            super::WordFx::Slide,
         );
         bench.apply(&Command::Batch { commands });
         let lanes = super::caption_lanes(bench.doc());
