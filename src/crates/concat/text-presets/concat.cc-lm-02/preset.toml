@@ -1,0 +1,24 @@
+id = "concat.cc-lm-02"
+name = "Acoustic Warm Serif"
+language = "Latin"
+order = 593
+offsetY = 0.3
+sample = "Acoustic"
+
+[animation]
+enter = { move = "fade", seconds = 0.48 }
+
+[style]
+content = "Acoustic Warm Serif"
+fontFamily = "DM Serif Display"
+fontWeight = 700
+fontSize = 0.095
+color = "#fef3c7"
+italic = true
+textCase = "original"
+
+[[style.runs]]
+start = 0
+end = 8
+color = "#fb923c"
+fontWeight = 700
