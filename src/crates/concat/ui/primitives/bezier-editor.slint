@@ -18,7 +18,7 @@ export component BezierEditor inherits Rectangle {
 
     callback changed();
 
-    property <length> pad: 16px;
+    property <length> pad: Theme.pad;
     property <length> inner-w: Math.max(root.width - 2 * root.pad, 1px);
     property <length> inner-h: Math.max(root.height - 2 * root.pad, 1px);
     property <float> y-range: 1 + root.overshoot * 2;
@@ -122,7 +122,7 @@ export component BezierEditor inherits Rectangle {
         y: root.to-y(0) - 4px;
         width: 8px;
         height: 8px;
-        border-radius: 4px;
+        border-radius: Theme.r-xs;
         background: Theme.accent;
     }
     Rectangle {
@@ -130,7 +130,7 @@ export component BezierEditor inherits Rectangle {
         y: root.to-y(1) - 4px;
         width: 8px;
         height: 8px;
-        border-radius: 4px;
+        border-radius: Theme.r-xs;
         background: Theme.accent;
     }
 
