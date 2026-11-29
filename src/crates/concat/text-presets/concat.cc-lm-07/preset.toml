@@ -1,0 +1,28 @@
+id = "concat.cc-lm-07"
+name = "Vinyl Sleeve"
+language = "Latin"
+order = 598
+offsetY = 0.3
+sample = "VINYL"
+
+[animation]
+enter = { move = "spin", seconds = 0.42 }
+
+[style]
+content = "Vinyl Sleeve"
+fontFamily = "Staatliches"
+fontWeight = 700
+fontSize = 0.089
+color = "#18181b"
+textCase = "upper"
+shadow = false
+background = "#fafaf9f5"
+backgroundRadius = 0.013
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 5
+color = "#ea580c"
+fontWeight = 700
