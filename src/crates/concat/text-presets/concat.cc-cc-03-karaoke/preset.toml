@@ -1,0 +1,27 @@
+id = "concat.cc-cc-03-karaoke"
+name = "Karaoke Fill"
+language = "Latin"
+order = 514
+reveal = true
+offsetY = 0.3
+sample = "KARAOKE"
+
+[animation]
+enter = { move = "fade", seconds = 0.28 }
+
+[style]
+content = "Karaoke Fill"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.105
+color = "#ffffff"
+opacity = 0.55
+textCase = "upper"
+strokeWidth = 0.01
+strokeColor = "#000000"
+
+[[style.runs]]
+start = 0
+end = 7
+color = "#34d399"
+fontWeight = 800
