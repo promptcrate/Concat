@@ -1,0 +1,27 @@
+id = "concat.cc-vs-16"
+name = "Noah Modern"
+language = "Latin"
+order = 507
+offsetY = 0.3
+sample = "Noah"
+
+[animation]
+enter = { move = "slide-up", seconds = 0.34 }
+
+[style]
+content = "Noah Modern"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.089
+color = "#f8fafc"
+textCase = "original"
+background = "#0f172ad1"
+backgroundRadius = 0.033
+backgroundPaddingX = 0.045
+backgroundPaddingY = 0.025
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#38bdf8"
+fontWeight = 800
