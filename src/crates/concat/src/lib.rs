@@ -710,6 +710,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                                 .map_or(-1, |index| index as i32)
                         }),
                         reveal: entry.reveal,
+                        highlight: match entry.highlight {
+                            concat_doc::model::WordHighlight::Off => 0,
+                            concat_doc::model::WordHighlight::Travel => 1,
+                            concat_doc::model::WordHighlight::Fill => 2,
+                            concat_doc::model::WordHighlight::Unknown(_) => 0,
+                        },
                     })
                     .collect::<Vec<_>>(),
             ))));
