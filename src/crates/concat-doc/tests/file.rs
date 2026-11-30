@@ -12,8 +12,8 @@ use concat_doc::commands::{self, Command};
 use concat_doc::file::{self, Note, Refused};
 use concat_doc::model::{
     Animated, CaptionLook, Content, Cover, Font, Item, ItemId, Lane, LaneId, MediaCut, MediaId,
-    Model, OrderKey, Sequence, SequenceId, SpeedPoint, TimeMap, Title, WordFx, WordHighlight,
-    WordTime,
+    Model, OrderKey, Sequence, SequenceId, SpeedPoint, TimeMap, Title, WipeDirection, WordFx,
+    WordHighlight, WordTime,
 };
 use concat_doc::{Document, Origin};
 use edits::*;
@@ -209,6 +209,13 @@ fn a_caption_s_word_timings_and_read_along_look_survive_a_save() {
                         CaptionLook {
                             highlight: WordHighlight::Fill,
                             word_fx: WordFx::Pop,
+                            reveal_reverse: true,
+                            wipe: WipeDirection::Right,
+                            word_group: 2,
+                            slide_alternate: true,
+                            wave: 0.5,
+                            in_out_duration: Some(3.0),
+                            loop_duration: Some(1.5),
                             ..CaptionLook::default()
                         }
                     } else {
@@ -253,6 +260,13 @@ fn a_caption_s_word_timings_and_read_along_look_survive_a_save() {
     assert!(text.contains("\"word_timings\""), "{text}");
     assert!(text.contains("\"highlight\":\"fill\""), "{text}");
     assert!(text.contains("\"word_fx\":\"pop\""), "{text}");
+    assert!(text.contains("\"reveal_reverse\":true"), "{text}");
+    assert!(text.contains("\"wipe\":\"right\""), "{text}");
+    assert!(text.contains("\"word_group\":2"), "{text}");
+    assert!(text.contains("\"slide_alternate\":true"), "{text}");
+    assert!(text.contains("\"wave\":0.5"), "{text}");
+    assert!(text.contains("\"in_out_duration\":3"), "{text}");
+    assert!(text.contains("\"loop_duration\":1.5"), "{text}");
     let back = open(&text);
     assert_eq!(back.tables(), doc.tables());
     assert_eq!(file::write(&back), text);
