@@ -3,6 +3,7 @@ struct Params {
     brightness: f32,
     contrast: f32,
     saturation: f32,
+    hue: f32,
     temperature: f32,
     tint: f32,
     shadows: f32,
@@ -12,6 +13,7 @@ struct Params {
     sharpen: f32,
     vignette: f32,
     fade: f32,
+    grain: f32,
     lift: vec3<f32>,
     gamma: vec3<f32>,
     gain: vec3<f32>,
@@ -57,6 +59,14 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let s = params.saturation / 100.0;
     d = saturation(d, select((1.0 + s) * (1.0 + s), 1.0 + 2.0 * s, s > 0.0));
 
+    // Hue: every hue turned by the same degrees, brightness held. Guarded:
+    // a turn of nothing is the colour it was only to about a tenth of a
+    // percent - the YIQ rows and their inverse are rounded - so at rest
+    // the turn is skipped and the panel changes nothing.
+    if (params.hue != 0.0) {
+        d = hue_rotate(d, params.hue);
+    }
+
     // Shadows and highlights lift or crush their half of the range, blacks
     // and whites the extreme quarter of each, by the display level; fade
     // lifts the black and carries a level past white on past it.
@@ -75,7 +85,11 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     d = grade_curves(d, params.luma, params.red, params.green, params.blue);
 
     // Sharpen: the picture's difference from a small blur of it, scaled.
-    if (params.sharpen > 0.0) {
+    // A negative sharpen is the same difference with its sign turned, so
+    // the picture softens towards that blur instead of crisping away
+    // from it; on a flat colour the blur is the pixel itself, so neither
+    // way moves it.
+    if (params.sharpen != 0.0) {
         var blur = vec3<f32>(0.0);
         for (var y: i32 = -1; y <= 1; y++) {
             for (var x: i32 = -1; x <= 1; x++) {
@@ -84,6 +98,16 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         }
         blur /= 9.0;
         d = d + (to_display(src.rgb) - blur) * params.sharpen / 100.0 * 2.0;
+    }
+
+    // Grain: noise that changes every frame, centred on zero, the same
+    // scale the look filters use - a hundredth of the range at full
+    // strength, halved either way by the hash. Seeded by the pixel and
+    // the frame's time, so the monitor and the export show the same
+    // grain on the same frame.
+    if (params.grain > 0.0) {
+        let n = hash(floor(uv * frame.size), fract(frame.time * 7.31)) - 0.5;
+        d = d + vec3<f32>(n * params.grain / 100.0 * 0.1);
     }
     c = from_display(d);
 
