@@ -1,0 +1,29 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Word Amplification II" as a Cupcat template, honest name
+# "Word Amplify": ZoomIn enter + Travel highlight + Pop word fx — each
+# word lands large with a flash as spoken.
+# Honest limit: the zoom is whole-line; the per-word "amplification" is
+# the arrival flash, not a per-word scale (no per-word transform).
+# Part 4: whole line shown; full sentence visible and the ACTIVE word
+# AMPLIFIED (enlarged) within the line — at ~71% the amplification was not
+# strongly distinguishable at this preview size.
+id = "concat.cc-tpl-word-amplify"
+name = "Word Amplify"
+language = "Latin"
+order = 729
+reveal = true
+highlight = "travel"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Word Amplify"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
