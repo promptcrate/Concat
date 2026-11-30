@@ -2262,6 +2262,16 @@ fn caption_look(look: &CaptionLook) -> Result<m::CaptionLook, String> {
         // a look from the API starts plain; the desktop sets them.
         highlight: m::WordHighlight::default(),
         word_fx: m::WordFx::default(),
+        reveal_reverse: false,
+        wipe: m::WipeDirection::default(),
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+        // The wire carries no user-set durations yet, so a look from
+        // the API starts on the proportional timing; the desktop sets
+        // them.
+        in_out_duration: None,
+        loop_duration: None,
     })
 }
 
