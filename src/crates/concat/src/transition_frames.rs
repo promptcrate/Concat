@@ -36,7 +36,7 @@ mod bundled_frames {
 /// decoded in `studio::bundled_card`: a frame that will not decode is
 /// skipped, so a tile never plays a half-cut sequence with a hole in it.
 fn bundled_frame(id: &str, step: u8) -> Option<slint::Image> {
-    let (_, bytes) = bundled_frames::FRAMES
+    let (_, _, bytes) = bundled_frames::FRAMES
         .iter()
         .find(|(frame, frame_step, _)| *frame == id && *frame_step == step)?;
     let picture = image::load_from_memory_with_format(bytes, image::ImageFormat::Jpeg).ok()?;
