@@ -199,7 +199,13 @@ export component SoundRow inherits Rectangle {
                         overflow: elide;
                     }
                     Text {
-                        text: root.item.detail == "" ? Fmt.short-duration(root.item.duration)
+                        // While this row is the one playing, the line
+                        // under its name is where it has got to, not its
+                        // length: current over total, the way CapCut's
+                        // audio rows show the preview's progress.
+                        text: root.playing-row ? Fmt.short-duration(SourcePreview.time)
+                                + " / " + Fmt.short-duration(SourcePreview.duration)
+                            : root.item.detail == "" ? Fmt.short-duration(root.item.duration)
                             : "\{Fmt.short-duration(root.item.duration)} · \{root.item.detail}";
                         color: Theme.fg-dim;
                         font-family: Theme.font-technical;
@@ -254,6 +260,30 @@ export component SoundRow inherits Rectangle {
                 width: parent.width * Math.clamp(SourcePreview.progress, 0, 1);
                 height: 2px;
                 background: Theme.accent;
+            }
+        }
+
+        // The playing row's foot is a scrubber, not just a line: a press
+        // or a drag along the bottom of the row seeks the preview, the
+        // way CapCut's in-row progress slider does. It sits beside the
+        // card's TouchArea rather than inside it, so a seek does not also
+        // toggle play; it only shows while this row is the one playing.
+        if root.playing-row: scrub := TouchArea {
+            x: 0;
+            y: parent.height - 10px;
+            width: parent.width;
+            height: 10px;
+            mouse-cursor: pointer;
+
+            moved => {
+                if (self.pressed) {
+                    SourcePreview.seek(Math.clamp(self.mouse-x / self.width, 0, 1) * SourcePreview.duration);
+                }
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    SourcePreview.seek(Math.clamp(self.mouse-x / self.width, 0, 1) * SourcePreview.duration);
+                }
             }
         }
     }
