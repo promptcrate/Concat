@@ -6,7 +6,8 @@
 use crate::id::TypedId;
 use crate::model::{
     Background, CaptionLook, Content, Cover, Effect, EffectId, Entry, Frame, Item, ItemId, Key,
-    LaneId, Media, MediaId, Param, Sequence, SequenceId, WordFx, WordHighlight, WordTime,
+    LaneId, Media, MediaId, Param, Sequence, SequenceId, WipeDirection, WordFx, WordHighlight,
+    WordTime,
 };
 use crate::time::{Tick, TickDur, TickLen};
 
@@ -141,6 +142,27 @@ fn reveal_params(
         WordHighlight::Travel => 1.0,
         WordHighlight::Fill => 2.0,
     };
+    // Reversed: words arrive last-first, the backspace gate, instead
+    // of in reading order; off is the reveal as before.
+    let reverse = if look.reveal_reverse { 1.0 } else { 0.0 };
+    // Wiped: the picture is uncovered edge to edge instead of word by
+    // word; 0 is the word gate, 1-4 the wipe directions.
+    let wipe = match look.wipe {
+        WipeDirection::Off | WipeDirection::Unknown(_) => 0.0,
+        WipeDirection::Right => 1.0,
+        WipeDirection::Left => 2.0,
+        WipeDirection::Up => 3.0,
+        WipeDirection::Down => 4.0,
+    };
+    // Grouped: how many words arrive together; 0 or 1 is one at a
+    // time, as before.
+    let word_group = look.word_group as f64;
+    // Alternating slide: arriving words slide from alternating sides
+    // instead of all from below; off is the slide as before.
+    let slide_alt = if look.slide_alternate { 1.0 } else { 0.0 };
+    // Wave: how far each word bobs, as a share of the frame height;
+    // 0 is still.
+    let wave = look.wave.clamp(0.0, 1.0);
     let constant = |value: f64| Param {
         value: Some(value),
         keys: Vec::new(),
@@ -158,6 +180,11 @@ fn reveal_params(
         ("soften".to_owned(), constant(soften)),
         ("slide".to_owned(), constant(slide)),
         ("flash".to_owned(), constant(flash)),
+        ("reverse".to_owned(), constant(reverse)),
+        ("wipe".to_owned(), constant(wipe)),
+        ("word_group".to_owned(), constant(word_group)),
+        ("slide_alt".to_owned(), constant(slide_alt)),
+        ("wave".to_owned(), constant(wave)),
     ]
 }
 
