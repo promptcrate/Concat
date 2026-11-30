@@ -606,6 +606,23 @@ mod tests {
     }
 
     #[test]
+    fn spin_turns_all_the_way_round_every_lap() {
+        // Part 6's Spin (Combo): the footage turns continuously, a whole
+        // turn a lap - the man upside down halfway round - rather than
+        // rocking back and forth. A lap ends where it began, so the next
+        // lap starts over instead of unwinding.
+        for (phase, turn) in [(0.0, 0.0), (0.25, 90.0), (0.5, 180.0), (0.75, 270.0)] {
+            assert!(
+                close(Cycle::Spin.pose(phase, 1.0).rotation, turn),
+                "at {phase} of a lap"
+            );
+        }
+        assert!(close(Cycle::Spin.pose(1.0, 1.0).rotation, 0.0));
+        assert!(close(Cycle::Spin.pose(1.5, 1.0).rotation, 180.0));
+        assert_eq!(Cycle::Spin.pose(0.5, 0.0).rotation, 0.0, "still at 0");
+    }
+
+    #[test]
     fn a_clip_slides_in_and_fades_out_where_it_is_placed() {
         use crate::time::Rational;
         use crate::timeline::{Clip, MediaRef};
