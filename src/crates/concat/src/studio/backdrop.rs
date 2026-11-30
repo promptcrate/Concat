@@ -246,6 +246,41 @@ impl Studio {
         self.backdrop_write(clip, Some(Background::Image(media)), None);
     }
 
+    /// Gives every picture on the main lane this clip's background:
+    /// CapCut's "Apply to all" on the Background panel, which the Canvas
+    /// help already promised. The clip's own background, or the timeline's
+    /// it follows, written onto each video and still on the lane as one
+    /// undo step; the timeline's own background is untouched. Nothing
+    /// happens with no clip to copy from.
+    pub fn backdrop_apply_to_all(&mut self) {
+        let Some(background) = self.backdrop_clip().map(|clip| {
+            clip.picture
+                .background
+                .clone()
+                .unwrap_or_else(|| self.timeline_background())
+        }) else {
+            return;
+        };
+        let Some(lane) = doc_view::picture_lane(self.doc()) else {
+            return;
+        };
+        let commands: Vec<Command> = doc_view::on_lane(self.doc(), lane)
+            .filter(|(_, clip)| self.kind(clip).is_visual())
+            .map(|(item, _)| Command::UpdateClip {
+                item,
+                patch: ItemPatch {
+                    background: Some(Some(background.clone())),
+                    ..ItemPatch::default()
+                },
+            })
+            .collect();
+        match commands.len() {
+            0 => {}
+            1 => self.apply(commands.into_iter().next().expect("one command")),
+            _ => self.apply(Command::Batch { commands }),
+        }
+    }
+
     /// The selected picture Fit and Fill can size: one video or still,
     /// whole, on a lane that is not locked, from media whose size the bin
     /// knows.
