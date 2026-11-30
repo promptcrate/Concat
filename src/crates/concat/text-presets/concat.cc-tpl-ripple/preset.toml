@@ -1,0 +1,32 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Ripple" as a Cupcat template. UPDATE 2026-11-30: the `wave`
+# knob HAS landed since this preset was first written (Stream C:
+# `wave` param in concat.caption-reveal/effect.toml + WGSL branch, and
+# the library entry "Ripple" carries wave 0.5) — so this preset is now a
+# stand-in only because preset TOML has NO `wave` key to route it: the
+# staggered rise (Slide word fx) + Travel highlight below cannot set
+# wave. The true Ripple is the library entry; give presets a `wave` key
+# (or point the template at the library entry) to make this file the
+# real thing. Do not call this file a ripple until then.
+# Part 4: whole line in white; words ripple/wave (a wave motion across the
+# line) — not visible in a still. Confirmed.
+id = "concat.cc-tpl-ripple"
+name = "Ripple"
+language = "Latin"
+order = 722
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "Ripple"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
