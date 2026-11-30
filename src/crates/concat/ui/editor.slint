@@ -9,7 +9,7 @@ import {
 import {
     CurveData, CurveGroupData, WheelData, WheelGroupData,
 } from "inspector/grading.slint";
-import { MediaFilter, MediaItemData, TextPresetData } from "workspace/media-pane.slint";
+import { MediaFilter, MediaItemData, TemplateCardData, TextPresetData } from "workspace/media-pane.slint";
 import { CaptionsSheetData } from "dialogs/captions.slint";
 import { DockDivider, DockSide, SeatBox } from "dock.slint";
 import { PaneKind } from "workspace/pane-switcher.slint";
@@ -123,6 +123,9 @@ export global Editor {
     /// The Stickers page placed a shape: which figure, and what to call
     /// the clip, in the interface's language.
     callback library-add-shape(shape: string, label: string);
+    /// The Stickers page placed a sticker: which drawing, and what to call
+    /// the clip, in the interface's language.
+    callback library-add-sticker(id: string, label: string);
     callback library-apply-effect(effect-id: string);
     callback library-apply-transition(transition-id: string);
     /// Filters page: lay the look down as a layer at the playhead.
@@ -136,6 +139,8 @@ export global Editor {
     in-out property <string> library-audition;
     callback library-apply-audio(effect-id: string);
     callback library-save-template();
+    /// A built-in template's card clicked: lay it at the playhead.
+    callback library-apply-template(id: string);
     /// Adjustments page: import `.cube` tables as looks of the user's own,
     /// which its LUTs shelf lists.
     callback library-import-lut();
@@ -188,6 +193,9 @@ export global Editor {
     // The effect catalogue's shelves, published once, and the selected
     // clip's two chains with a row per parameter. See PresetStack.
     in-out property <[CatalogueEntryData]> catalogue-effects;
+    /// The built-in templates, published once: the Templates page's
+    /// gallery never changes while the process runs.
+    in-out property <[TemplateCardData]> templates;
     in-out property <[CatalogueEntryData]> catalogue-filters;
     /// The looks made from tables - the user's imported LUTs - which the
     /// Adjustments page lists and the Filters page does not.
