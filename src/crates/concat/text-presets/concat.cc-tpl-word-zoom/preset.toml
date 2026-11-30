@@ -1,0 +1,27 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Word Zoom" as a Cupcat template: ZoomIn enter + Travel
+# highlight + Pop word fx — each word lands with a flash as spoken.
+# Honest limit: the zoom is whole-line; the per-word "zoom" is the
+# arrival flash, not a per-word scale (no per-word transform).
+# Part 4: ACTIVE word ZOOMS (enlarges) and is coloured YELLOW; at ~79%
+# "WORDS" was large and yellow. Confirmed.
+id = "concat.cc-tpl-word-zoom"
+name = "Word Zoom"
+language = "Latin"
+order = 725
+reveal = true
+highlight = "travel"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Word Zoom"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
