@@ -309,6 +309,20 @@ impl Studio {
         self.request_preview();
     }
 
+    /// A library tile's preview: the playhead to `start`, and playing
+    /// from there when it was not already — CapCut seeks to the clip
+    /// start and starts playback on an animation tile click (Parts 4–6
+    /// working notes). When playback is already running the seek alone
+    /// moves it; when a voiceover take holds the playhead, `seek`
+    /// refuses and `play_toggle` hands the take the press, so neither
+    /// fights it.
+    pub fn preview_from(&mut self, start: f32) {
+        self.seek(start);
+        if !self.playing {
+            self.play_toggle();
+        }
+    }
+
     // ── the phone's throw ──
 
     /// A finger landed on the phone's lanes, or two began a pinch: a glide
