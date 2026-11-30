@@ -684,41 +684,75 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         // The caption-animation library: the table's entries, with each
         // move and loop as its place in the pickers' lists, -1 for none.
         // It never changes while the process runs, so it is set once.
+        // Each row also carries its place in the whole library, so a
+        // sub-tab's row can name the entry it picks.
+        let caption_animation_row =
+            |index: usize, entry: &crate::panes::captions::CaptionAnimationEntry| {
+                crate::ui::CaptionAnimationEntry {
+                    index: index as i32,
+                    name: SharedString::from(entry.name),
+                    family: SharedString::from(entry.family),
+                    enter: entry.enter.map_or(-1, |kind| {
+                        concat_core::motion::Move::ALL
+                            .iter()
+                            .position(|candidate| *candidate == kind)
+                            .map_or(-1, |index| index as i32)
+                    }),
+                    exit: entry.exit.map_or(-1, |kind| {
+                        concat_core::motion::Move::ALL
+                            .iter()
+                            .position(|candidate| *candidate == kind)
+                            .map_or(-1, |index| index as i32)
+                    }),
+                    cycle: entry.repeat.map_or(-1, |kind| {
+                        concat_core::motion::Cycle::ALL
+                            .iter()
+                            .position(|candidate| *candidate == kind)
+                            .map_or(-1, |index| index as i32)
+                    }),
+                    reveal: entry.reveal,
+                    highlight: match entry.highlight {
+                        concat_doc::model::WordHighlight::Off => 0,
+                        concat_doc::model::WordHighlight::Travel => 1,
+                        concat_doc::model::WordHighlight::Fill => 2,
+                        concat_doc::model::WordHighlight::Unknown(_) => 0,
+                    },
+                }
+            };
         app.global::<crate::ui::CaptionAnimation>()
             .set_library(ModelRc::from(Rc::new(VecModel::from(
                 crate::panes::captions::CAPTION_ANIMATIONS
                     .iter()
-                    .map(|entry| crate::ui::CaptionAnimationEntry {
-                        name: SharedString::from(entry.name),
-                        family: SharedString::from(entry.family),
-                        enter: entry.enter.map_or(-1, |kind| {
-                            concat_core::motion::Move::ALL
-                                .iter()
-                                .position(|candidate| *candidate == kind)
-                                .map_or(-1, |index| index as i32)
-                        }),
-                        exit: entry.exit.map_or(-1, |kind| {
-                            concat_core::motion::Move::ALL
-                                .iter()
-                                .position(|candidate| *candidate == kind)
-                                .map_or(-1, |index| index as i32)
-                        }),
-                        cycle: entry.repeat.map_or(-1, |kind| {
-                            concat_core::motion::Cycle::ALL
-                                .iter()
-                                .position(|candidate| *candidate == kind)
-                                .map_or(-1, |index| index as i32)
-                        }),
-                        reveal: entry.reveal,
-                        highlight: match entry.highlight {
-                            concat_doc::model::WordHighlight::Off => 0,
-                            concat_doc::model::WordHighlight::Travel => 1,
-                            concat_doc::model::WordHighlight::Fill => 2,
-                            concat_doc::model::WordHighlight::Unknown(_) => 0,
-                        },
-                    })
+                    .enumerate()
+                    .map(|(index, entry)| caption_animation_row(index, entry))
                     .collect::<Vec<_>>(),
             ))));
+        // The four sub-tabs' rows: one row per distinct value the
+        // tab's behaviour takes, as the `*_entries` functions give
+        // them. Set once, like the library — the entries never change
+        // while the process runs. The tabs are browse lists over the
+        // same library: a row's place in the whole library is what a
+        // pick applies.
+        let browse_rows = |rows: Vec<usize>| {
+            ModelRc::from(Rc::new(VecModel::from(
+                rows.into_iter()
+                    .map(|index| {
+                        caption_animation_row(
+                            index,
+                            &crate::panes::captions::CAPTION_ANIMATIONS[index],
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+            )))
+        };
+        app.global::<crate::ui::CaptionAnimation>()
+            .set_library_in(browse_rows(crate::panes::captions::in_entries()));
+        app.global::<crate::ui::CaptionAnimation>()
+            .set_library_out(browse_rows(crate::panes::captions::out_entries()));
+        app.global::<crate::ui::CaptionAnimation>()
+            .set_library_loop(browse_rows(crate::panes::captions::loop_entries()));
+        app.global::<crate::ui::CaptionAnimation>()
+            .set_library_captions(browse_rows(crate::panes::captions::captions_entries()));
     }
 
     // Settings > About's block, gathered once: nothing in it changes while
@@ -1788,6 +1822,19 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.global::<crate::ui::CaptionAnimation>()
         .on_animation_picked(on_window!(|state, index: i32| {
             state.apply_caption_animation(index);
+        }));
+    // The Animations tab's four sub-tabs are browse lists over the
+    // same library: a row in any tab applies its whole combo through
+    // the pick above, one animation per caption, and a tab's None
+    // tile clears it. The footer durations stick once set after a
+    // tile pick.
+    app.global::<crate::ui::CaptionAnimation>()
+        .on_in_out_duration_changed(on_window!(|state, value: f32| {
+            state.set_caption_duration(true, f64::from(value));
+        }));
+    app.global::<crate::ui::CaptionAnimation>()
+        .on_loop_duration_changed(on_window!(|state, value: f32| {
+            state.set_caption_duration(false, f64::from(value));
         }));
     app.global::<Meters>().on_clip_cleared({
         let weak = app.as_weak();
