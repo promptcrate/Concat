@@ -14,7 +14,7 @@ import {
     AdjustPanel, AppliedEntryData, AppliedParamData, AudioPanel, BackgroundRows, BeatsPanel, ProcessorRows,
     TransitionChoiceData,
     AnimatePanel, CatalogueEntryData, ChainChoiceData, ColourKnobData, EnhancePanel, FilterPanel, PresetStack,
-    TransitionPanel, VideoPanel,
+    SpeedPanel, TransitionPanel, VideoPanel,
 } from "../inspector/clip-inspector.slint";
 import {
     CurveData, CurveGroupData, WheelData, WheelGroupData,
@@ -271,23 +271,35 @@ export component ConfigPane inherits Rectangle {
     callback transition-param-set(key: string, value: float);
 
 
-    // The tab strip follows the selection, and stays short: three tabs at
-    // most, each with a dropdown of its sections, because seven tabs on a
-    // strip this narrow cannot be read. Video holds what happens to the
-    // picture - its placement, its speed, its colour; Audio
-    // the level, the fades and the voice and room chain; Effects the two
-    // shelves and the picture's chain. A still loses Audio, a sound clip
-    // keeps Audio alone, and a title gets Text and Effects: its look is its
-    // typography, stroke and box, all on the Text tab, and Video or Audio
-    // on a title would be panels that can only say "nothing here". Its
-    // picture chain is real, though - a title draws its effects like any
-    // clip - so the chain has its tab, or one dropped on it could be
-    // neither seen nor taken off (#484).
+    // The tab strip follows the selection, in CapCut's rail order
+    // (firsthand analysis Part 6 §STEP 1) — structure only, Aurora's
+    // look untouched: a video clip reads Basic, Background, Smart tools,
+    // Audio, Animation, Speed; a still the same without Audio and Speed;
+    // a title Basic, Animation. The strip is words while it is short and
+    // marks (with the name on hover) once it is longer than three, because
+    // six words cannot be read on a strip this narrow. Basic holds what
+    // happens to the picture — its placement and its colour, Adjust folded
+    // into it the way CapCut folds colour adjustment into Basic — and its
+    // Speed and Background live on tabs of their own rather than inside
+    // it. Audio is the level, the fades and the voice and room chain; a
+    // still loses it, a sound clip keeps it alone. A title's look is its
+    // typography, stroke and box, all on Basic, and Video or Audio on a
+    // title would be panels that can only say "nothing here". Its picture
+    // chain is real, though — a title draws its effects like any clip —
+    // so the chain keeps its trailing Effects tab, or one dropped on it
+    // could be neither seen nor taken off (#484). That trailing tab is
+    // the one place the rail departs from CapCut: CapCut has no inspector
+    // Effects tab, but a chain with nowhere to be taken off would strand
+    // it. What the rail does NOT yet have: a Presets tab for titles, a
+    // Text to speech tab, an AI avatars tab — no such inspector panels
+    // exist (speech is a dock pane of its own), so no tab stands in for
+    // them; see the report for Stream 14.
     property <bool> is-text: root.selected.kind == ClipKind.text;
     property <bool> is-image: root.selected.kind == ClipKind.image;
-    /// A shape gets one tab, Vector Image, with the placement panel
-    /// alone: it has no sound, no rate, no colour to adjust and no chain
-    /// of effects - a figure is its fill and its outline, nothing more.
+    /// A shape gets Basic and Animation, like a sticker or overlay in
+    /// CapCut: Basic is the figure itself — its fill and its outline —
+    /// with its placement, and Animation its moves. It has no sound, no
+    /// rate, no colour to adjust and no chain of effects.
     property <bool> is-shape: root.selected.kind == ClipKind.shape;
     property <bool> is-audio: root.selected.kind == ClipKind.audio;
     /// A filter layer gets its own lone tab for the same reason a title does:
@@ -306,24 +318,38 @@ export component ConfigPane inherits Rectangle {
     /// clip that already carries one - from an older project, a template,
     /// the API - so that chain can still be seen, tuned and taken off.
     /// The colour panel's own package and the chroma key have homes of
-    /// their own (Adjust, the cutout), so they do not count as a chain: a
-    /// clip only graded or keyed has no Effects tab to go looking in.
+    /// their own (Basic's Adjust, the cutout), so they do not count as
+    /// a chain: a clip only graded or keyed has no Effects tab to go
+    /// looking in.
     pure function own-link(id: string) -> bool {
         return id == "concat.adjust" || id == "concat.chroma-key";
     }
     property <bool> has-chain: root.applied-visual.length > 2
         || (root.applied-visual.length > 0 && !root.own-link(root.applied-visual[0].id))
         || (root.applied-visual.length > 1 && !root.own-link(root.applied-visual[1].id));
+    /// CapCut's rail, per clip kind (Part 6 §STEP 1). A sticker is an
+    /// image clip here (placing.rs lands it as ClipKind::Image), so it
+    /// reads the still's rail — Basic, Background, Smart tools,
+    /// Animation — with no way to tell it apart from a photo in Slint
+    /// alone: SelectedClipData carries no media id, so the Transform-only
+    /// Basic CapCut gives a sticker is NOT YET, pending a Rust field.
+    /// "Enhance" is the AI-enhance entry, so it sits under Smart tools
+    /// now; "Adjust" is colour adjustment, so it sits inside Basic.
     property <[string]> tabs: root.selected.batch-volume ? ["Audio"]
-        : root.is-text ? (root.has-chain ? ["Text", "Effects"] : ["Text"])
+        : root.is-text ? (root.has-chain ? ["Basic", "Animation", "Effects"] : ["Basic", "Animation"])
         : root.is-layer ? ["Filter"]
         : root.is-sound-layer ? ["Audio"]
-        : root.is-shape ? ["Video"]
-        : root.is-image ? (root.has-chain ? ["Video", "Effects"] : ["Video"])
+        : root.is-shape ? ["Basic", "Animation"]
+        : root.is-image ? (root.has-chain ? ["Basic", "Background", "Smart tools", "Animation", "Effects"]
+            : ["Basic", "Background", "Smart tools", "Animation"])
         : root.is-audio ? ["Audio"]
         // A video without sound has nothing for an Audio tab to set.
-        : !root.selected.has-sound ? (root.has-chain ? ["Video", "Effects"] : ["Video"])
-        : root.has-chain ? ["Video", "Audio", "Effects"] : ["Video", "Audio"];
+        : !root.selected.has-sound ? (root.has-chain
+            ? ["Basic", "Background", "Smart tools", "Animation", "Speed", "Effects"]
+            : ["Basic", "Background", "Smart tools", "Animation", "Speed"])
+        : root.has-chain
+            ? ["Basic", "Background", "Smart tools", "Audio", "Animation", "Speed", "Effects"]
+            : ["Basic", "Background", "Smart tools", "Audio", "Animation", "Speed"];
     /// The same tabs in the interface's language. `tabs` stays English,
     /// because the panels are picked by comparing against it.
     ///
@@ -337,24 +363,59 @@ export component ConfigPane inherits Rectangle {
     property <[string]> tabs-shown;
     pure function strip-labels() -> [string] {
         return root.selected.batch-volume ? [I18n.t("common.audio")]
-        : root.is-text ? (root.has-chain ? [I18n.t("common.text"), I18n.t("common.effects")]
-            : [I18n.t("common.text")])
+        : root.is-text ? (root.has-chain ? [I18n.t("configPane.basic"), I18n.t("motion.animate"),
+                I18n.t("common.effects")]
+            : [I18n.t("configPane.basic"), I18n.t("motion.animate")])
         : root.is-layer ? [I18n.t("configPane.filter")]
         : root.is-sound-layer ? [I18n.t("common.audio")]
-        : root.is-shape ? [I18n.t("configPane.vectorImage")]
-        : root.is-image ? (root.has-chain ? [I18n.t("common.video"), I18n.t("common.effects")]
-            : [I18n.t("common.video")])
+        : root.is-shape ? [I18n.t("configPane.basic"), I18n.t("motion.animate")]
+        : root.is-image ? (root.has-chain ? [I18n.t("configPane.basic"), I18n.t("clipInspector.background"),
+                I18n.t("clipInspector.smartTools"), I18n.t("motion.animate"), I18n.t("common.effects")]
+            : [I18n.t("configPane.basic"), I18n.t("clipInspector.background"),
+                I18n.t("clipInspector.smartTools"), I18n.t("motion.animate")])
         : root.is-audio ? [I18n.t("common.audio")]
-        : !root.selected.has-sound ? (root.has-chain ? [I18n.t("common.video"), I18n.t("common.effects")]
-            : [I18n.t("common.video")])
-        : root.has-chain ? [I18n.t("common.video"), I18n.t("common.audio"), I18n.t("common.effects")]
-            : [I18n.t("common.video"), I18n.t("common.audio")];
+        : !root.selected.has-sound ? (root.has-chain ? [I18n.t("configPane.basic"),
+                I18n.t("clipInspector.background"), I18n.t("clipInspector.smartTools"),
+                I18n.t("motion.animate"), I18n.t("common.speed"), I18n.t("common.effects")]
+            : [I18n.t("configPane.basic"), I18n.t("clipInspector.background"),
+                I18n.t("clipInspector.smartTools"), I18n.t("motion.animate"), I18n.t("common.speed")])
+        : root.has-chain ? [I18n.t("configPane.basic"), I18n.t("clipInspector.background"),
+                I18n.t("clipInspector.smartTools"), I18n.t("common.audio"), I18n.t("motion.animate"),
+                I18n.t("common.speed"), I18n.t("common.effects")]
+            : [I18n.t("configPane.basic"), I18n.t("clipInspector.background"),
+                I18n.t("clipInspector.smartTools"), I18n.t("common.audio"), I18n.t("motion.animate"),
+                I18n.t("common.speed")];
     }
-    property <string> strip-key: root.tabs.length + ":" + root.tabs[0] + ":"
-        + (root.tabs.length > 1 ? root.tabs[1] : "") + ":"
-        + (root.tabs.length > 2 ? root.tabs[2] : "") + ":"
-        + (root.is-shape ? "shape" : "") + ":" + I18n.t("common.video");
-    changed strip-key => { root.tabs-shown = root.strip-labels(); }
+    /// The strip's marks, in the same order. Only worn while the strip is
+    /// longer than three: a long strip of words cannot be read on a pane
+    /// this narrow, so its segments are marks with the name on hover
+    /// (SegmentedControl's marks-only), and a short strip keeps its words.
+    property <[Glyph]> tab-icons;
+    pure function tab-marks() -> [Glyph] {
+        return root.tabs.length <= 3 ? []
+        : root.is-image ? (root.has-chain ? [Glyph.move, Glyph.image, Glyph.wand, Glyph.circle-play, Glyph.sparkle]
+            : [Glyph.move, Glyph.image, Glyph.wand, Glyph.circle-play])
+        : !root.selected.has-sound ? (root.has-chain
+            ? [Glyph.move, Glyph.image, Glyph.wand, Glyph.circle-play, Glyph.speed-constant, Glyph.sparkle]
+            : [Glyph.move, Glyph.image, Glyph.wand, Glyph.circle-play, Glyph.speed-constant])
+        : root.has-chain
+            ? [Glyph.move, Glyph.image, Glyph.wand, Glyph.volume, Glyph.circle-play, Glyph.speed-constant, Glyph.sparkle]
+            : [Glyph.move, Glyph.image, Glyph.wand, Glyph.volume, Glyph.circle-play, Glyph.speed-constant];
+    }
+    /// What the strip is, as one string: the kind's own flags, which are
+    /// what `tabs` is a function of, so a strip is rebuilt only when the
+    /// rail itself changes — a video gaining sound, a clip gaining a
+    /// chain — and never on a frame of playback.
+    property <string> strip-key: (root.selected.batch-volume ? "batch" : "")
+        + ":" + (root.is-text ? "text" : root.is-layer ? "layer" : root.is-sound-layer ? "sound-layer"
+            : root.is-shape ? "shape" : root.is-image ? "image" : root.is-audio ? "audio" : "video")
+        + ":" + (root.selected.has-sound ? "sound" : "silent")
+        + ":" + (root.has-chain ? "chain" : "no-chain")
+        + ":" + I18n.t("configPane.basic");
+    changed strip-key => {
+        root.tabs-shown = root.strip-labels();
+        root.tab-icons = root.tab-marks();
+    }
     /// A one-segment segmented control is a label wearing a costume, so a lone
     /// tab renders as the panel's plain heading instead.
     property <bool> single: root.tabs.length < 2;
@@ -387,56 +448,51 @@ export component ConfigPane inherits Rectangle {
     property <string> heading: root.tabs[Math.max(0,
         Math.min(root.tab, root.tabs.length - 1))];
 
-    /// The sections of the current tab, as the dropdown lists them.
-    property <[string]> sections: root.heading == "Video"
-            ? (root.is-shape ? ["Shape", "Basic", "Animate"] : ["Basic", "Enhance", "Adjust", "Animate"])
-        // Audio's chain library is a page of its own, beside the level,
-        // fades and treatments rather than under them, the way Video's
-        // Adjust sits beside its Basic. Named apart from Video's "Basic"
-        // and the Effects tab's "Effects", since `showing` picks the panel
-        // by this name alone.
-        : root.heading == "Audio"
+    /// The sections of the current tab. Most tabs are one section — the
+    /// tab itself — so no section strip shows under them; the rail IS the
+    /// strip. Audio keeps two, the level and fades beside the chain
+    // library, the way it always has, and a filter layer keeps its three.
+    /// Named apart from the tabs, since `showing` picks the panel by this
+    /// name alone.
+    property <[string]> sections: root.heading == "Audio"
             ? (root.selected.batch-volume ? ["Sound"]
                 : root.is-sound-layer ? ["Layer", "AudioEffects"]
                 : ["Sound", "AudioEffects"])
-        : root.heading == "Effects" ? ["Effects"]
-        : root.heading == "Text" ? ["Text", "Animate"]
-        : ["Layer", "Adjust", "Effects"];
-    /// A mark for each section, in the same order: where the clip sits,
-    /// what makes it better, its colour's knobs; its level and its sound's
-    /// chain; a layer's own strength, then its colour and its chain.
+        : root.heading == "Filter" ? ["Layer", "Adjust", "Effects"]
+        : [root.heading];
+    /// A mark for each section, in the same order. Only Audio's and a
+    /// layer's strips ever show, so only theirs carry real marks; a lone
+    /// section's mark is never drawn.
     ///
     /// Held with `sections-shown`, not bound (#768): same rebuild-on-play
     /// path as the Video / Audio / Effects strip (#549).
     property <[Glyph]> section-icons;
     pure function section-marks() -> [Glyph] {
-        return root.heading == "Video"
-            ? (root.is-shape ? [Glyph.shapes, Glyph.move, Glyph.circle-play]
-                : [Glyph.move, Glyph.wand, Glyph.sliders, Glyph.circle-play])
-        : root.heading == "Audio"
+        return root.heading == "Audio"
             ? (root.selected.batch-volume ? [Glyph.volume]
                 : root.is-sound-layer ? [Glyph.filter, Glyph.waveform]
                 : [Glyph.volume, Glyph.waveform])
-        : root.heading == "Effects" ? [Glyph.sparkle]
-        : root.heading == "Text" ? [Glyph.text-mark, Glyph.circle-play]
-        : [Glyph.filter, Glyph.sliders, Glyph.sparkle];
+        : root.heading == "Filter" ? [Glyph.filter, Glyph.sliders, Glyph.sparkle]
+        : [Glyph.move];
     }
     /// The sections as the strip shows them. Held, not bound (#768): see
     /// `tabs-shown` / #549 — a bound array rebuilt the strip every frame of
     /// playback, so a click landed on a segment already gone.
     property <[string]> sections-shown;
     pure function section-labels() -> [string] {
-        return root.heading == "Video"
-            ? (root.is-shape ? [I18n.t("shapePanel.shape"), I18n.t("configPane.basic"), I18n.t("motion.animate")]
-                : [I18n.t("configPane.basic"), I18n.t("common.enhance"), I18n.t("common.adjust"),
-                    I18n.t("motion.animate")])
-        : root.heading == "Audio"
+        return root.heading == "Audio"
             ? (root.selected.batch-volume ? [I18n.t("configPane.basic")]
                 : root.is-sound-layer ? [I18n.t("common.layer"), I18n.t("configPane.audioEffects")]
                 : [I18n.t("configPane.basic"), I18n.t("configPane.audioEffects")])
-        : root.heading == "Effects" ? [I18n.t("common.effects")]
-        : root.heading == "Text" ? [I18n.t("common.text"), I18n.t("motion.animate")]
-        : [I18n.t("common.layer"), I18n.t("common.adjust"), I18n.t("common.effects")];
+        : root.heading == "Filter"
+            ? [I18n.t("common.layer"), I18n.t("common.adjust"), I18n.t("common.effects")]
+        : [root.heading == "Basic" ? I18n.t("configPane.basic")
+            : root.heading == "Background" ? I18n.t("clipInspector.background")
+            : root.heading == "Smart tools" ? I18n.t("clipInspector.smartTools")
+            : root.heading == "Animation" ? I18n.t("motion.animate")
+            : root.heading == "Speed" ? I18n.t("common.speed")
+            : root.heading == "Effects" ? I18n.t("common.effects")
+            : root.heading];
     }
     property <string> sections-key: root.heading + ":"
         + (root.is-shape ? "shape" : "") + ":"
@@ -448,26 +504,31 @@ export component ConfigPane inherits Rectangle {
         root.section-icons = root.section-marks();
     }
 
-    // Each tab remembers its own section, so flipping to Audio and back
-    // lands on the colour panel you were adjusting. Assigned, never bound,
-    // for the same reason `tab` is.
-    property <int> section-video;
+    // Audio and a filter layer remember their own section, so flipping
+    // to Audio and back lands on the chain library you were browsing.
+    // Every other tab is one section, so there is nothing to remember.
+    // Assigned, never bound, for the same reason `tab` is.
     property <int> section-audio;
-    property <int> section-effects;
-    property <int> section-text;
     property <int> section-layer;
-    property <int> section: root.heading == "Video" ? root.section-video
-        : root.heading == "Audio" ? root.section-audio
-        : root.heading == "Effects" ? root.section-effects
-        : root.heading == "Text" ? root.section-text
+    property <int> section: root.heading == "Audio" ? root.section-audio
         : root.heading == "Filter" ? root.section-layer
         : 0;
     function pick-section(index: int) {
-        if (root.heading == "Video") { root.section-video = index; }
-        else if (root.heading == "Audio") { root.section-audio = index; }
-        else if (root.heading == "Effects") { root.section-effects = index; }
-        else if (root.heading == "Text") { root.section-text = index; }
+        if (root.heading == "Audio") { root.section-audio = index; }
         else if (root.heading == "Filter") { root.section-layer = index; }
+    }
+    /// Where a tab sits in the strip, or -1 when the strip has no such
+    /// tab: the library's jump names the old tabs, so this is what
+    /// translates them.
+    pure function tab-at(name: string) -> int {
+        return root.tabs.length > 0 && root.tabs[0] == name ? 0
+            : root.tabs.length > 1 && root.tabs[1] == name ? 1
+            : root.tabs.length > 2 && root.tabs[2] == name ? 2
+            : root.tabs.length > 3 && root.tabs[3] == name ? 3
+            : root.tabs.length > 4 && root.tabs[4] == name ? 4
+            : root.tabs.length > 5 && root.tabs[5] == name ? 5
+            : root.tabs.length > 6 && root.tabs[6] == name ? 6
+            : -1;
     }
 
     /// Which panel is up, resolved once rather than at each `if`: the same
@@ -477,7 +538,10 @@ export component ConfigPane inherits Rectangle {
 
     // Go where the library just put something. On a fresh token, and once
     // on opening, so an inspector that was not on screen when the effect
-    // was applied still opens on it.
+    // was applied still opens on it. Rust still names the old tabs —
+    // "Video" for a picture clip, "Enhance" for its AI enhance, "Text"
+    // for a title — so they are translated here: Enhance is Smart tools
+    // now, a picture clip's Video is Basic, a title's Text is Basic too.
     function jump() {
         if (root.jump-token == 0) { return; }
         // A layer has the one tab: the library names the section - Adjust
@@ -488,31 +552,28 @@ export component ConfigPane inherits Rectangle {
                 : root.jump-section == "Effects" ? 2 : 0;
             return;
         }
-        if (root.jump-tab == "Video") { root.tab = 0; }
-        else if (root.jump-tab == "Audio") {
-            root.tab = root.is-audio || root.is-sound-layer || !root.selected.has-sound ? 0 : 1;
+        if (root.jump-tab == "Video") {
+            root.tab = root.jump-section == "Enhance" ? root.tab-at("Smart tools") : root.tab-at("Basic");
+        } else if (root.jump-tab == "Audio") {
+            root.tab = root.tab-at("Audio");
+        } else if (root.jump-tab == "Effects") {
+            root.tab = root.tab-at("Effects");
+        } else if (root.jump-tab == "Text") {
+            root.tab = root.tab-at("Basic");
         }
-        else if (root.jump-tab == "Effects") { root.tab = root.tabs.length - 1; }
-        // Text is the title's first tab, as Video is a clip's: a caption
-        // newly placed or selected opens on its Animate page.
-        else if (root.jump-tab == "Text") { root.tab = 0; }
-        // Enhance sits second in the Video tab for a video and a still
-        // alike, and Audio effects second in the Audio tab. Animate sits
-        // second in the Text tab, third on a shape's Video tab, fourth on
-        // any other clip's.
-        if (root.jump-section == "Enhance" || root.jump-section == "AudioEffects") {
+        // Audio effects sit second in the Audio tab; anything else opens
+        // on the tab's first section.
+        if (root.jump-section == "AudioEffects") {
             root.pick-section(1);
-        } else if (root.jump-section == "Animate") {
-            if (root.jump-tab == "Text") { root.pick-section(1); }
-            else if (root.is-shape) { root.pick-section(2); }
-            else { root.pick-section(3); }
         } else {
             root.pick-section(0);
         }
+        if (root.tab < 0) { root.tab = 0; }
     }
     changed jump-token => { root.jump(); }
     init => {
         root.tabs-shown = root.strip-labels();
+        root.tab-icons = root.tab-marks();
         root.sections-shown = root.section-labels();
         root.section-icons = root.section-marks();
         root.jump();
@@ -750,6 +811,7 @@ export component ConfigPane inherits Rectangle {
                     SegmentedControl {
                         tabs: true;
                         options: root.tabs-shown;
+                        icons: root.tab-icons;
                         current <=> root.tab;
                     }
                 }
@@ -800,12 +862,38 @@ export component ConfigPane inherits Rectangle {
             padding: 0px;
 
             PaneScroll {
-                // Basic, with the clip's speed under it: one knob is not a
-                // page of its own.
+                // Basic: where the clip sits, and its colour. CapCut
+                // folds colour adjustment into Basic, so the Adjust
+                // panel rides under the placement panel here; Speed and
+                // Background have tabs of their own and stay out of it.
+                // A title's Basic is its Text panel, and a shape's is
+                // its figure panel with its placement.
                 if root.showing == "Basic": VerticalLayout {
-                    VideoPanel {
+                    if root.is-text: TextPanel {
                         selected: root.selected;
-                        with-speed: !root.is-image && !root.is-shape;
+                        families: root.font-families;
+                        set(field, value) => { root.clip-set(field, value); }
+                        set-text(field, value) => { root.clip-set-text(field, value); }
+                        set-words(text, caret) => { root.clip-set-words(text, caret); }
+                        select-words(anchor, cursor) => { root.clip-select-words(anchor, cursor); }
+                        reset-words => { root.clip-reset-words(); }
+                        set-colour(field, value) => { root.clip-set-colour(field, value); }
+                        commit => { root.clip-commit(); }
+                        import-font => { root.import-font(); }
+                        set-default => { root.text-style-default(); }
+                    }
+
+                    if root.is-shape: ShapePanel {
+                        selected: root.selected;
+                        set(field, value) => { root.clip-set(field, value); }
+                        set-colour(which, value) => { root.clip-shape-colour(which, value); }
+                        commit => { root.clip-commit(); }
+                    }
+
+                    if !root.is-text: VideoPanel {
+                        selected: root.selected;
+                        with-speed: false;
+                        with-background: false;
                         applied: root.applied-visual;
                         params: root.visual-params;
                         colours: root.visual-colours;
@@ -833,21 +921,51 @@ export component ConfigPane inherits Rectangle {
                         cutout-clear => { root.cutout-clear(); }
                     }
 
+                    // CapCut's Basic carries colour adjustment: the
+                    // Adjust panel, under the placement panel. A shape
+                    // has no colour to adjust.
+                    if !root.is-text && !root.is-shape: AdjustPanel {
+                        params: root.adjust-params;
+                        wheels: root.adjust-wheels;
+                        curves: root.adjust-curves;
+                        set(key, value) => { root.adjust-set(key, value); }
+                        curve-point(key, point, x, y) => { root.curve-point(-1, key, point, x, y); }
+                        curve-remove(key, point) => { root.curve-remove(-1, key, point); }
+                        commit => { root.clip-commit(); }
+                    }
                 }
 
-                if root.showing == "Animate": AnimatePanel {
+                if root.showing == "Animation": AnimatePanel {
                     selected: root.selected;
                     set(field, value) => { root.clip-set(field, value); }
                     commit => { root.clip-commit(); }
                 }
 
-                if root.showing == "Enhance": EnhancePanel {
+                // CapCut's Background tab: the canvas fill behind the
+                // clip — blur, colour or still — on its own, with its
+                // own Apply to all.
+                if root.showing == "Background": BackgroundRows {
+                    own: true;
+                }
+
+                // CapCut's Smart tools tab: the AI-enhance entry. The
+                // cutout (remove background) stays under Basic, where
+                // VideoPanel already keeps it.
+                if root.showing == "Smart tools": EnhancePanel {
                     selected: root.selected;
                     enhance-set(on) => { root.clip-enhance-set(on); }
                     enhance-scale(scale) => { root.clip-enhance-scale(scale); }
                     enhance-strength(strength) => { root.clip-enhance-strength(strength); }
                     enhance-preview => { root.clip-enhance-preview(); }
                     enhance-run => { root.clip-enhance-run(); }
+                }
+
+                // CapCut's Speed tab: the rate and its curve, on their
+                // own instead of under Basic.
+                if root.showing == "Speed": SpeedPanel {
+                    selected: root.selected;
+                    set(field, value) => { root.clip-set(field, value); }
+                    commit => { root.clip-commit(); }
                 }
 
                 if root.showing == "Adjust": AdjustPanel {
@@ -868,33 +986,12 @@ export component ConfigPane inherits Rectangle {
                     commit => { root.clip-commit(); }
                 }
 
-                if root.showing == "Shape": ShapePanel {
-                    selected: root.selected;
-                    set(field, value) => { root.clip-set(field, value); }
-                    set-colour(which, value) => { root.clip-shape-colour(which, value); }
-                    commit => { root.clip-commit(); }
-                }
-
-                if root.showing == "Text": TextPanel {
-                    selected: root.selected;
-                    families: root.font-families;
-                    set(field, value) => { root.clip-set(field, value); }
-                    set-text(field, value) => { root.clip-set-text(field, value); }
-                    set-words(text, caret) => { root.clip-set-words(text, caret); }
-                    select-words(anchor, cursor) => { root.clip-select-words(anchor, cursor); }
-                    reset-words => { root.clip-reset-words(); }
-                    set-colour(field, value) => { root.clip-set-colour(field, value); }
-                    commit => { root.clip-commit(); }
-                    import-font => { root.import-font(); }
-                    set-default => { root.text-style-default(); }
-                }
-
                 // Audio: the level and fades, then the voice and room chain
                 // under them, the way an audio tab is usually laid out.
                 if root.showing == "Sound": VerticalLayout {
                     // A sound clip's speed sits in the panel's Playback,
                     // beside its fades and pitch. A picture's sound rides
-                    // the picture's, set under Video › Basic.
+                    // the picture's, set on the Speed tab.
                     AudioPanel {
                         selected: root.selected;
                         audio-tracks: root.audio-tracks;
