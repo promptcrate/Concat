@@ -1,0 +1,25 @@
+# CapCut "Type 1" as a Cupcat template: words type on one by one.
+# Honest limit: CapCut's Type 1 types per LETTER; Cupcat has no
+# per-letter channel, so this reveals word by word with the travelling
+# bright word marking the spoken word. No per-word colour is claimed.
+id = "concat.cc-tpl-type-1"
+name = "Type 1"
+language = "Latin"
+order = 700
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Type 1"
+fontFamily = "Google Sans Code"
+fontWeight = 400
+fontSize = 0.055
+color = "#e6edf3"
+background = "#0d1117e6"
+shadow = false
+align = "left"
