@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
+
+import { Theme, Glyph, Icon, Payload } from "../primitives/primitives.slint";
+
+// The Stickers page's graphics shelf: Cupcat's own sticker drawings, in
+// plain category groups. CapCut's stickers are licensed art and its tiles
+// carry no names; these are original drawings (scripts/draw-stickers.py),
+// named in English like the footage Combo entries, because the names are
+// data and a sticker's name is the same word in every language.
+//
+// A sticker is a picture clip, not a shape: the card drags a
+// `sticker:<id>:<label>` payload onto the timeline, where placing.rs
+// adopts the drawing into the project and lands it as a ~1.5 s overlay
+// clip. A click places it at the playhead the same way. Stickers are
+// static graphics: whether any of CapCut's stickers animates was never
+// established by a watched playback (Part 6 §(a)), so nothing here
+// pretends to move.
+
+/// One sticker: its id, which the project stores, the name under its
+/// card, and the drawing the card shows.
+struct StickerCardData {
+    id: string,
+    label: string,
+    art: image,
+}
+
+// One sticker, as a card: its drawing on a square tile, the name
+// underneath. The tile is the drawing's own ground — a transparent PNG
+// on the field colour — so the card says which sticker and not which
+// colour behind it.
+component StickerCard inherits Rectangle {
+    in property <StickerCardData> sticker;
+
+    callback placed();
+
+    opacity: drag.dragging ? 0.45 : 1.0;
+
+    property <string> payload: "sticker:\{root.sticker.id}:\{root.sticker.label}";
+
+    drag := DragArea {
+        data: Payload.of(root.payload);
+        drag-image: Payload.preview(root.payload);
+        drag-image-offset-x: -8;
+        drag-image-offset-y: -4;
+        allow-copy: true;
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.placed(); }
+            double-clicked => { root.placed(); }
+
+            tile := Rectangle {
+                y: 0;
+                height: root.width;
+                border-radius: Theme.r;
+                background: Theme.field;
+                border-width: 1px;
+                border-color: touch.has-hover ? Theme.line-strong : Theme.line;
+
+                Image {
+                    x: parent.width * 0.08;
+                    y: parent.height * 0.08;
+                    width: parent.width * 0.84;
+                    height: parent.height * 0.84;
+                    source: root.sticker.art;
+                    image-fit: contain;
+                }
+
+                if touch.has-hover: Rectangle {
+                    x: parent.width - self.width - 4px;
+                    y: parent.height - self.height - 4px;
+                    width: 20px;
+                    height: 20px;
+                    border-radius: Theme.r-xs;
+                    background: Theme.scrim;
+
+                    Icon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        glyph: Glyph.plus;
+                        size: 11px;
+                        tint: Theme.on-scrim;
+                    }
+                }
+            }
+
+            Text {
+                x: 0;
+                y: tile.height + 4px;
+                width: root.width;
+                height: 14px;
+                text: root.sticker.label;
+                color: Theme.fg-muted;
+                font-size: Theme.fs-sm;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+// One category of stickers: its heading and its grid, with the same
+// auto-fill arithmetic as ShapeGrid.
+component StickerSection inherits VerticalLayout {
+    in property <string> heading;
+    in property <[StickerCardData]> items;
+
+    callback placed(id: string, label: string);
+
+    spacing: 4px;
+
+    Text {
+        text: root.heading;
+        color: Theme.fg;
+        font-size: Theme.fs;
+        font-weight: Theme.weight-title;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    grid := Rectangle {
+        property <length> gap: Theme.gap;
+        property <length> min-card: 88px;
+        property <int> cols: Math.max(1,
+            Math.floor((self.width + self.gap) / (self.min-card + self.gap)));
+        property <length> card-w: (self.width - (self.cols - 1) * self.gap) / self.cols;
+        // A square tile, then the name under it.
+        property <length> card-h: self.card-w + 4px + 14px;
+        property <int> rows: Math.ceil(root.items.length / self.cols);
+
+        height: self.rows > 0 ? self.rows * (self.card-h + self.gap) - self.gap : 0px;
+
+        for entry[index] in root.items: StickerCard {
+            x: Math.mod(index, grid.cols) * (grid.card-w + grid.gap);
+            y: Math.floor(index / grid.cols) * (grid.card-h + grid.gap);
+            width: grid.card-w;
+            height: grid.card-h;
+            sticker: entry;
+
+            placed => { root.placed(entry.id, entry.label); }
+        }
+    }
+}
+
+// The graphics shelf: the stickers Cupcat draws itself, in plain
+// groups. The ids are written into project files through the media the
+// placement adopts, so they are stable for ever.
+export component StickersPanel inherits VerticalLayout {
+    /// Placed by a click; a drag carries the same payload itself.
+    callback placed(id: string, label: string);
+
+    spacing: 12px;
+
+    StickerSection {
+        heading: "Calls to action";
+        items: [
+            { id: "subscribe", label: "Subscribe",
+                art: @image-url("../assets/stickers/subscribe.png") },
+            { id: "yes-burst", label: "YES!",
+                art: @image-url("../assets/stickers/yes-burst.png") },
+            { id: "ok-bubble", label: "OK",
+                art: @image-url("../assets/stickers/ok-bubble.png") },
+            { id: "thumbs-up", label: "Thumbs Up",
+                art: @image-url("../assets/stickers/thumbs-up.png") },
+        ];
+        placed(id, label) => { root.placed(id, label); }
+    }
+
+    StickerSection {
+        heading: "Reactions";
+        items: [
+            { id: "heart", label: "Heart",
+                art: @image-url("../assets/stickers/heart.png") },
+            { id: "star", label: "Star",
+                art: @image-url("../assets/stickers/star.png") },
+            { id: "checkmark", label: "Checkmark",
+                art: @image-url("../assets/stickers/checkmark.png") },
+            { id: "sparkles", label: "Sparkles",
+                art: @image-url("../assets/stickers/sparkles.png") },
+        ];
+        placed(id, label) => { root.placed(id, label); }
+    }
+
+    StickerSection {
+        heading: "Arrows";
+        items: [
+            { id: "arrow-down", label: "Arrow Down",
+                art: @image-url("../assets/stickers/arrow-down.png") },
+            { id: "arrow-up-right", label: "Arrow Up Right",
+                art: @image-url("../assets/stickers/arrow-up-right.png") },
+            { id: "arrow-up", label: "Arrow Up",
+                art: @image-url("../assets/stickers/arrow-up.png") },
+            { id: "arrow-left", label: "Arrow Left",
+                art: @image-url("../assets/stickers/arrow-left.png") },
+        ];
+        placed(id, label) => { root.placed(id, label); }
+    }
+
+    StickerSection {
+        heading: "Marks";
+        items: [
+            { id: "no-bubble", label: "No",
+                art: @image-url("../assets/stickers/no-bubble.png") },
+            { id: "x-mark", label: "X Mark",
+                art: @image-url("../assets/stickers/x-mark.png") },
+            { id: "plus", label: "Plus",
+                art: @image-url("../assets/stickers/plus.png") },
+        ];
+        placed(id, label) => { root.placed(id, label); }
+    }
+}
