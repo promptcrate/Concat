@@ -1,0 +1,27 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Feather" as a Cupcat template: each word arrives with a soft,
+# feathered fade (Soft word fx) over the first half of its spoken span,
+# no motion, with the travelling highlight.
+# Honest limit: Part 4 DID observe feathered (soft, slightly blurred)
+# edges on the whole line — but a blurred glyph edge is IMPOSSIBLE (no
+# blur channel), so this stays the soft-fade reading, not a real feather.
+id = "concat.cc-tpl-feather"
+name = "Feather"
+language = "Latin"
+order = 738
+reveal = true
+highlight = "travel"
+word_fx = "soft"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Feather"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
