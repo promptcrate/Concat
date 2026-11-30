@@ -503,7 +503,23 @@ impl Studio {
         let commands: Vec<Command> = lanes
             .into_iter()
             .map(|(lane, mut look)| {
+                let repick = matches!(
+                    field,
+                    ClipField::MotionIn | ClipField::MotionOut | ClipField::MotionLoop
+                );
                 set_motion(&mut look.motion, field, value);
+                // A move pick re-times the lengths to the durations the
+                // lane holds, or the proportional timing where it holds
+                // none: the new move takes the length the lane is set
+                // to, not the length the old move happened to hold. A
+                // direct seconds edit writes its own length and is
+                // left alone.
+                if repick {
+                    let (len, words) =
+                        crate::panes::captions::caption_lane_typical(self.doc(), lane);
+                    let motion = crate::panes::captions::retime_caption_motion(&look, len, words);
+                    look.motion = motion;
+                }
                 Command::SetCaptionLook {
                     lane,
                     look: Some(look),
@@ -538,18 +554,87 @@ impl Studio {
     /// entry's motion, reveal and per-word behaviour land on the lane -
     /// its style, place and words are untouched. The motion scales to
     /// each lane's typical caption, so a short caption is not crushed
-    /// by fixed timings and a loop always completes a lap. Nothing when
-    /// the pick names no entry, or there is no caption lane yet.
+    /// by fixed timings and a loop always completes a lap. The four
+    /// sub-tabs (In / Out / Loop / Captions) are browse lists over
+    /// this same library: a row in any tab names its whole combo by
+    /// its place in the library, so one animation lands per caption.
+    /// -1 is every tab's None tile, which clears the animation: the
+    /// plain default look — no motion, no reveal, no highlight, no
+    /// word effect, no reveal gates — the style, place and words
+    /// untouched, as a pick leaves them. No cleaner clear path
+    /// exists: the motion and reveal setters each touch one field
+    /// only, so the clear lives here, beside the pick. Like a pick,
+    /// it resets the durations and lands on every caption lane in
+    /// one undo step. Nothing when the pick names no entry and is
+    /// not the None tile, or there is no caption lane yet.
     pub fn apply_caption_animation(&mut self, index: i32) {
-        let Some(entry) = usize::try_from(index)
-            .ok()
-            .and_then(|index| crate::panes::captions::CAPTION_ANIMATIONS.get(index))
-        else {
-            return;
+        // The None tile alone clears; any other index that names no
+        // entry is ignored, as before.
+        let clear = index == -1;
+        let entry = if clear {
+            None
+        } else {
+            usize::try_from(index)
+                .ok()
+                .and_then(|index| crate::panes::captions::CAPTION_ANIMATIONS.get(index))
         };
-        let reveal = entry.reveal;
-        let highlight = entry.highlight.clone();
-        let word_fx = entry.word_fx.clone();
+        if !clear && entry.is_none() {
+            return;
+        }
+        let lanes = crate::panes::captions::caption_lane_looks(self);
+        if lanes.is_empty() {
+            return;
+        }
+        self.flush_commit();
+        let commands: Vec<Command> = lanes
+            .into_iter()
+            .map(|(lane, mut look)| {
+                // A tile pick resets the durations: a duration set
+                // before the pick is reset by it, and only one set
+                // after the pick sticks.
+                look.in_out_duration = None;
+                look.loop_duration = None;
+                if clear {
+                    // The plain default look's animation fields.
+                    look.motion = concat_doc::model::Motion::default();
+                    look.reveal = false;
+                    look.highlight = concat_doc::model::WordHighlight::default();
+                    look.word_fx = concat_doc::model::WordFx::default();
+                    look.reveal_reverse = false;
+                    look.wipe = concat_doc::model::WipeDirection::default();
+                    look.word_group = 0;
+                    look.slide_alternate = false;
+                    look.wave = 0.0;
+                } else if let Some(entry) = entry {
+                    let (len, words) =
+                        crate::panes::captions::caption_lane_typical(self.doc(), lane);
+                    look.motion = crate::panes::captions::animation_motion_for(entry, len, words);
+                    look.reveal = entry.reveal;
+                    look.highlight = entry.highlight.clone();
+                    look.word_fx = entry.word_fx.clone();
+                    look.reveal_reverse = entry.reveal_reverse;
+                    look.wipe = entry.wipe.clone();
+                    look.word_group = entry.word_group;
+                    look.slide_alternate = entry.slide_alternate;
+                    look.wave = entry.wave;
+                }
+                Command::SetCaptionLook {
+                    lane,
+                    look: Some(look),
+                }
+            })
+            .collect();
+        self.apply(Command::Batch { commands });
+    }
+
+    /// A duration set on the Animations tab's footer, after a tile pick:
+    /// the value sticks, and every lane look's motion is re-timed to
+    /// it. `in_out` is CapCut's "In and out motion duration", one
+    /// length for the entrance and the exit; otherwise it is the "Loop
+    /// duration", one loop cycle. A Captions effect runs the whole
+    /// caption length, so the loop duration is what paces its cycle
+    /// too. Nothing when there is no caption lane yet.
+    pub fn set_caption_duration(&mut self, in_out: bool, value: f64) {
         let lanes = crate::panes::captions::caption_lane_looks(self);
         if lanes.is_empty() {
             return;
@@ -559,10 +644,13 @@ impl Studio {
             .into_iter()
             .map(|(lane, mut look)| {
                 let (len, words) = crate::panes::captions::caption_lane_typical(self.doc(), lane);
-                look.motion = crate::panes::captions::animation_motion_for(entry, len, words);
-                look.reveal = reveal;
-                look.highlight = highlight.clone();
-                look.word_fx = word_fx.clone();
+                if in_out {
+                    look.in_out_duration = Some(value.clamp(0.05, 10.0));
+                } else {
+                    look.loop_duration = Some(value.clamp(0.1, 20.0));
+                }
+                let motion = crate::panes::captions::retime_caption_motion(&look, len, words);
+                look.motion = motion;
                 Command::SetCaptionLook {
                     lane,
                     look: Some(look),
