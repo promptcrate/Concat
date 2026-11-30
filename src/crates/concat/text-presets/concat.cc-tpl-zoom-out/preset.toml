@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Zoom Out" as a Cupcat template: ZoomOut enter + word-by-word
+# reveal with the travelling highlight — the line settles from large as
+# the words arrive. (ZoomOut here is the whole-line move; the per-word
+# arrival is the reveal + Soft fade.)
+# Part 4: each word starts LARGE and zooms out (shrinks) — at ~71% the
+# current word "word" was large, by the end the last word "alive" was small.
+# Honest limit: that per-word shrink is IMPOSSIBLE (NP-8 skipped — no
+# per-word scale), so the whole-line ZoomOut is an approximation, not the
+# per-word shrink.
+id = "concat.cc-tpl-zoom-out"
+name = "Zoom Out"
+language = "Latin"
+order = 733
+reveal = true
+highlight = "travel"
+word_fx = "soft"
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-out", seconds = 0.3 }
+
+[style]
+content = "Zoom Out"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
