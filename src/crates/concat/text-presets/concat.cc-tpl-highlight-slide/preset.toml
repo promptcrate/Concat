@@ -1,0 +1,32 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Highlight Slide" as a Cupcat template: Travel highlight + Slide
+# word fx — the spoken word is the live one, the rest sit muted, stepping
+# at each word start, each word sliding up as it arrives.
+# Part 4 RESOLVES the Part 3 uncertainty: a dark/black background bar
+# SLIDES left to right across the line, and the words under it are
+# white-on-black (at ~79% the bar covered most of the line). It is NOT a
+# travelling bright word.
+# Honest limit: TOML has no wipe/bar key, so the travelling highlight is
+# the stand-in for the bar — the bar is approximated by the bright word,
+# not rendered as a sliding plate. A wipe-based library entry would be
+# closer (out of scope for this stream; not built here).
+id = "concat.cc-tpl-highlight-slide"
+name = "Highlight Slide"
+language = "Latin"
+order = 716
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "Highlight Slide"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
