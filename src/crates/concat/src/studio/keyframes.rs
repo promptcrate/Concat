@@ -1289,6 +1289,12 @@ impl Studio {
                 .as_ref()
                 .map_or(1.0, |m| doc_view::len_secs(m.lap)) as f32,
             motion_loop_amount: motion.repeat.as_ref().map_or(1.0, |m| m.amount) as f32,
+            motion_combo: crate::panes::footage_combo::combo_place(
+                motion.repeat.as_ref().map(|m| m.name.as_str()),
+            ),
+            motion_preset: crate::panes::footage_presets::matching_preset(motion),
+            motion_library: crate::panes::captions::motion_entry_index(motion),
+            motion_thumb: self.selected_clip_thumbnail(clip),
             mask_x: mask_number(MaskNumber::X),
             mask_y: mask_number(MaskNumber::Y),
             mask_width: mask_number(MaskNumber::Width),
@@ -2097,6 +2103,30 @@ impl Studio {
             .map_or(-1, |index| index as i32);
         if animation.get_library_current() != library_current {
             animation.set_library_current(library_current);
+        }
+        // The library rows' preview words: the current caption's own,
+        // so each row animates the words its pick would animate — the
+        // selected caption's, else the first caption's on the lane
+        // whose look the tab shows; the study caption's words where
+        // there is no caption yet. Published only when they change, so
+        // a publish does not rebuild the rows' word lists under them.
+        let (preview_words, preview_real) =
+            crate::panes::captions::preview_words(self.doc(), self.sole_selection().as_deref());
+        let preview_words: Vec<SharedString> = preview_words
+            .iter()
+            .map(|word| SharedString::from(word.as_str()))
+            .collect();
+        let held: Vec<SharedString> = {
+            let model = animation.get_preview_words();
+            (0..model.row_count())
+                .filter_map(|row| model.row_data(row))
+                .collect()
+        };
+        if held != preview_words {
+            animation.set_preview_words(ModelRc::new(VecModel::from(preview_words)));
+        }
+        if animation.get_preview_words_real() != preview_real {
+            animation.set_preview_words_real(preview_real);
         }
         // The durations the Animations tab's footer shows: the user
         // durations where set, 0.5 s where none is — the default the
