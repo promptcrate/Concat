@@ -10,6 +10,7 @@ import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { Select } from "../primitives/select.slint";
 import { StylePicker, TextPresetData } from "../inspector/style-picker.slint";
 import { ClipField } from "../timeline/model.slint";
+import { MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
 
 /// The captions' look: a text preset, searched for in the list the Text
 /// page's Styles and Languages draw from. A global, as the font picker's
@@ -77,6 +78,27 @@ export global CaptionAnimation {
     /// under which the proportional timing rules instead.
     in property <float> in-out-duration: 0.5;
     in property <float> loop-duration: 0.5;
+    /// The footer checkbox — CapCut's "Apply to all" at the bottom of
+    /// the Animation popup (Parts 4–5), unchecked by default. When on,
+    /// a pick in any sub-tab lands on every caption lane; when off,
+    /// only on the first lane, the one whose look the tab shows. This
+    /// popup's own state, not shared with the clip's Animate panel,
+    /// whose box lives on that panel. Rust reads it at pick time; the
+    /// footer checkbox writes it straight here.
+    in-out property <bool> apply-to-all;
+    /// The words the library rows preview with: the current caption's
+    /// own words, as Rust publishes them — the selected caption's when
+    /// one is selected, else the first caption's on the first caption
+    /// lane, the lane whose look the tab shows. A long caption
+    /// previews its opening words only, up to what the row's tile
+    /// fits, never cut mid-word.
+    in property <[string]> preview-words;
+    /// Whether `preview-words` are the caption's real words: false
+    /// where there is no caption on the lane yet, or the caption is
+    /// empty — then the rows show the study caption's words instead
+    /// ("Watch this pop"), marked as sample here and in the row's
+    /// comment, never passed off as the caption's own.
+    in property <bool> preview-words-real;
     callback motion-changed(field: ClipField, value: float);
     callback reveal-changed(on: bool);
     /// A library pick from any tab, by the row's place in the whole
@@ -84,6 +106,251 @@ export global CaptionAnimation {
     callback animation-picked(index: int);
     callback in-out-duration-changed(value: float);
     callback loop-duration-changed(value: float);
+}
+
+// The Animations tab's library rows, and the None tile that opens
+// each sub-tab's list. They live here, beside the CaptionAnimation
+// global both panels read, because the clip inspector's Animate
+// panel cannot import them from media-pane.slint — that file
+// imports the inspector — so the rows are shared from here
+// (Build #11, Stream 8). Moved verbatim; the per-word preview
+// inside CaptionAnimRow is Stream 5's work, showing the caption's
+// REAL words since Build #11, Stream 17 (sample words only where
+// there is no caption yet — see `preview-words-real`).
+
+/// One row of the Animations tab's library: the entry's name and
+/// family, an auto-playing preview of the slot's own motion, and the
+/// read-along mode badge where the entry travels or fills. `slot` is
+/// 0 In, 1 Out, 2 Loop, 3 Captions, and picks which motion the preview
+/// shows: the entrance, the exit, the loop, or the entrance the
+/// Captions row arrives on. The preview is the caption's REAL words,
+/// not a single glyph and not sample words: the whole row rides the
+/// slot's motion, and the words light up one by one the way the
+/// entry's reveal/highlight does — TRAVEL lights one live word at a
+/// time, FILL leaves revealed words lit, a plain reveal brings words
+/// in and leaves the rest hidden. The badge is what makes the
+/// Captions rows readable before picking: TRAVEL is one live word,
+/// FILL is the fill that stays lit.
+export component CaptionAnimRow inherits Rectangle {
+    in property <CaptionAnimationEntry> entry;
+    in property <int> slot;
+    in property <bool> current;
+
+    callback picked();
+
+    height: 36px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.current ? #6366f1 : #252c40;
+    background: root.current ? #202638 : #181c29;
+
+    /// The row's auto-playing preview: the entry's own motion for the
+    /// slot, looped at a small wander so the words stay in their corner
+    /// while they move. The stretch in a pose (sx, sy) has no Slint
+    /// equivalent, as on the cards.
+    property <[MotionPose]> preview-frames: root.slot == 1
+        ? (root.entry.exit >= 0 ? MotionTiles.exit[root.entry.exit].frames : [])
+        : root.slot == 2
+        ? (root.entry.cycle >= 0 ? MotionTiles.cycle[root.entry.cycle].frames : [])
+        : root.entry.enter >= 0 ? MotionTiles.enter[root.entry.enter].frames
+        : root.entry.cycle >= 0 ? MotionTiles.cycle[root.entry.cycle].frames : [];
+    property <int> preview-frame: 0;
+    property <MotionPose> preview-pose: root.preview-frames.length > 0
+        ? root.preview-frames[Math.mod(root.preview-frame, root.preview-frames.length)]
+        : { dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1, sx: 1, sy: 1 };
+
+    /// Where the read-along is in the preview words, 0 to 1 across one
+    /// loop of the motion frames — or across 30 ticks where the entry
+    /// has no motion frames of its own, so a reveal-only entry still
+    /// walks its words. `live-word` is the word being spoken now:
+    /// 0 up to the last word of `CaptionAnimation.preview-words`,
+    /// so a long caption's opening words walk the same way the three
+    /// sample words did.
+    property <float> word-phase: root.preview-frames.length > 0
+        ? root.preview-frame / root.preview-frames.length
+        : root.preview-frame / 30;
+    property <int> word-count: Math.max(1, CaptionAnimation.preview-words.length);
+    property <int> live-word: Math.min(root.word-count - 1, Math.floor(root.word-phase * root.word-count));
+
+    Timer {
+        interval: 33ms;
+        running: root.preview-frames.length > 0 || root.entry.highlight > 0 || root.entry.reveal;
+        triggered => {
+            root.preview-frame = root.preview-frames.length > 0
+                ? Math.mod(root.preview-frame + 1, root.preview-frames.length)
+                : Math.mod(root.preview-frame + 1, 30);
+        }
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 10px;
+        padding-right: root.entry.highlight > 0 ? 112px : 56px;
+        spacing: 8px;
+
+        Text {
+            text: root.entry.name;
+            color: #f1f5f9;
+            font-size: Theme.fs;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.entry.family;
+            color: #94a3b8;
+            font-size: Theme.fs-sm;
+            vertical-alignment: center;
+        }
+    }
+
+    /// The per-word preview: the CURRENT caption's own words
+    /// (`CaptionAnimation.preview-words` — the selected caption's, else
+    /// the first caption's on the first caption lane), riding the
+    /// slot's whole-line motion as one row, with the entry's read-along
+    /// on top of it. The word being spoken is the bright one; what the
+    /// rest do is the entry's highlight (WordHighlight in
+    /// concat-doc/src/model/look.rs): TRAVEL dims every word but the
+    /// live one, FILL leaves revealed words lit behind it, a plain
+    /// reveal keeps unarrived words hidden, and with neither highlight
+    /// nor reveal every word reads the same. The words are the user's
+    /// own caption text — nothing of CapCut's is copied; the tiles
+    /// CapCut shows carry sample text, these carry the caption the
+    /// pick would animate, exactly as CapCut's caption tiles animate
+    /// the caption's own words word-by-word (Part 4).
+    /// FALLBACK, marked here and by `preview-words-real`: where there
+    /// is no caption on the lane yet, or the caption is empty, the
+    /// words are the study caption's ("Watch this pop") — sample
+    /// words, shown only because there is nothing real to show.
+    /// FIT: the tile is 58 px wide at 9 px, sized for the study
+    /// caption (14 characters); a long caption shows its opening
+    /// words only, up to that width, never cut mid-word — Rust caps
+    /// the list before it reaches this row. Honest limit, kept here
+    /// and not faked: the engine has NO per-word colour channel, so
+    /// CapCut's yellow/green active word cannot be shown — the
+    /// stand-in is brighten/dim only, a lighter indigo at full
+    /// opacity for the live word against the base indigo dimmed to
+    /// 0.45 for the rest. Per-word scale is likewise impossible in
+    /// the engine, so the live word does not grow; only its
+    /// brightness changes.
+    Rectangle {
+        width: 58px;
+        height: parent.height;
+        x: parent.width - 58px + 24px * root.preview-pose.dx;
+        y: 10px * root.preview-pose.dy;
+        transform-rotation: root.preview-pose.rotation * 1deg;
+        transform-scale: root.preview-pose.scale;
+
+        HorizontalLayout {
+            width: parent.width;
+            height: parent.height;
+            spacing: 2px;
+            alignment: center;
+
+            for word[idx] in CaptionAnimation.preview-words: Text {
+                text: word;
+                font-size: 9px;
+                vertical-alignment: center;
+                color: root.entry.highlight > 0 && idx == root.live-word ? #c7d2fe : #818cf8;
+                opacity: root.entry.highlight == 0 && root.entry.reveal && idx > root.live-word ? 0
+                    : root.entry.highlight == 1 && idx != root.live-word ? 0.45 * root.preview-pose.opacity
+                    : root.entry.highlight == 2 && idx > root.live-word ? 0.45 * root.preview-pose.opacity
+                    : root.preview-pose.opacity;
+            }
+        }
+    }
+
+    /// The read-along mode badge, so the new Travel/Fill behaviour is
+    /// visible on the row before picking: the entry's highlight, not
+    /// just its whole-line motion.
+    if root.entry.highlight > 0: Rectangle {
+        width: 52px;
+        height: 18px;
+        x: parent.width - 112px;
+        y: 9px;
+        border-radius: 9px;
+        background: #6366f1;
+        Text {
+            text: root.entry.highlight == 1 ? "TRAVEL" : "FILL";
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: Theme.weight-title;
+            width: parent.width;
+            height: parent.height;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+}
+
+/// The None tile that opens each sub-tab's list: the animation
+/// cleared. The struck circle is the app's None mark, as the motion
+/// picker's None card wears it (a close glyph in a ring), since the
+/// bundled font carries no ⊘ glyph of its own.
+export component CaptionNoneRow inherits Rectangle {
+    in property <bool> current;
+
+    callback picked();
+
+    height: 36px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.current ? #6366f1 : #252c40;
+    background: root.current ? #202638 : #181c29;
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        alignment: center;
+
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            border-width: 1.5px;
+            border-color: #94a3b8;
+
+            Icon {
+                glyph: Glyph.close;
+                size: 10px;
+                tint: #94a3b8;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+
+        Text {
+            text: I18n.t("common.none");
+            color: #f1f5f9;
+            font-size: Theme.fs;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
 }
 
 // Captions: what the tray's Captions tool opens.
