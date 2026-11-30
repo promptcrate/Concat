@@ -276,8 +276,12 @@ impl Studio {
             .collect();
         match commands.len() {
             0 => {}
-            1 => self.apply(commands.into_iter().next().expect("one command")),
-            _ => self.apply(Command::Batch { commands }),
+            1 => {
+                self.apply(commands.into_iter().next().expect("one command"));
+            }
+            _ => {
+                self.apply(Command::Batch { commands });
+            }
         }
     }
 
