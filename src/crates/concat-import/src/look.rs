@@ -5,7 +5,8 @@
 
 use concat_doc::model::{
     CaptionLook, Color, Gradient, LineHead, Motion, ShapeKind, ShapeShadow, ShapeStyle,
-    StrokeAlign, StrokeDash, TextAlign, TextCase, TextRun, Title, WordFx, WordHighlight,
+    StrokeAlign, StrokeDash, TextAlign, TextCase, TextRun, Title, WipeDirection, WordFx,
+    WordHighlight,
 };
 use serde_json::Value;
 
@@ -230,6 +231,14 @@ pub(crate) fn caption_look(
         reveal: false,
         highlight: WordHighlight::default(),
         word_fx: WordFx::default(),
+        reveal_reverse: false,
+        wipe: WipeDirection::default(),
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+        // The format this reads has no user-set durations to carry.
+        in_out_duration: None,
+        loop_duration: None,
     }
 }
 
