@@ -1,0 +1,22 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Copybook" as a Cupcat template: a STYLE preset, not an
+# animation — a handwriting face (Caveat Brush, already bundled) with a
+# gentle fade entrance. No word-by-word reveal, no travelling highlight.
+# Part 4: whole line in a copybook (handwriting) font. Confirmed.
+id = "concat.cc-tpl-copybook"
+name = "Copybook"
+language = "Latin"
+order = 744
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.35 }
+
+[style]
+content = "Copybook"
+fontFamily = "Caveat Brush"
+fontWeight = 400
+fontSize = 0.1
+shadow = false
