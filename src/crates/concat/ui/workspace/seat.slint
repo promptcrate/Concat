@@ -186,6 +186,7 @@ export component Seat inherits Rectangle {
             import-font => { Editor.import-font(); }
             text-style-default => { Editor.text-style-default(); }
             add-shape(shape, label) => { Editor.library-add-shape(shape, label); }
+            add-sticker(id, label) => { Editor.library-add-sticker(id, label); }
             apply-effect(id) => { Editor.library-apply-effect(id); }
             apply-transition(id) => { Editor.library-apply-transition(id); }
             apply-filter(id, label) => { Editor.library-apply-filter(id, label); }
@@ -193,6 +194,8 @@ export component Seat inherits Rectangle {
             audition-filter(id) => { Editor.library-audition-filter(id); }
             apply-audio(id) => { Editor.library-apply-audio(id); }
             save-template => { Editor.library-save-template(); }
+            templates: Editor.templates;
+            apply-template(id) => { Editor.library-apply-template(id); }
             import-lut => { Editor.library-import-lut(); }
             add-adjustment(label) => { Editor.library-add-adjustment(label); }
             apply-lut(id, label) => { Editor.library-apply-lut(id, label); }
