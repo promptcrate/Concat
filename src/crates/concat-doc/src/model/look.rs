@@ -156,6 +156,31 @@ pub enum WordFx {
     Unknown(Raw),
 }
 
+/// Which way a wipe reveals the caption, in the caption-reveal
+/// shader: a spatial gate across the whole picture instead of the
+/// word-by-word gate, so the line is uncovered edge to edge.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub enum WipeDirection {
+    /// No wipe: words reveal one by one, as before.
+    Off,
+    /// Uncovered left to right.
+    Right,
+    /// Uncovered right to left.
+    Left,
+    /// Uncovered top to bottom.
+    Up,
+    /// Uncovered bottom to top.
+    Down,
+    /// A wipe direction this build does not know.
+    Unknown(Raw),
+}
+
+impl Default for WipeDirection {
+    fn default() -> Self {
+        WipeDirection::Off
+    }
+}
+
 impl Default for WordFx {
     fn default() -> Self {
         WordFx::None
@@ -190,6 +215,34 @@ pub struct CaptionLook {
     pub highlight: WordHighlight,
     /// What each word does as it arrives, in the reveal shader.
     pub word_fx: WordFx,
+    /// Whether the words reveal last-first instead of in reading
+    /// order: the backspace/erase gate, in the reveal shader.
+    pub reveal_reverse: bool,
+    /// Whether the caption is uncovered edge to edge instead of word
+    /// by word, and which way, in the reveal shader.
+    pub wipe: WipeDirection,
+    /// How many words arrive together: 0 or 1 is one at a time, as
+    /// before; 2 is two at a time, and so on, in the reveal shader.
+    pub word_group: u32,
+    /// Whether the arriving words slide from alternating sides — even
+    /// words from below, odd words from above — in the reveal shader.
+    pub slide_alternate: bool,
+    /// How far each word bobs up and down as it travels, as a share
+    /// of the frame height; 0 is still, in the reveal shader.
+    pub wave: f64,
+    /// How long the entrance and the exit each take, in seconds, once
+    /// set on the Animations tab after a tile pick: CapCut's "In and
+    /// out motion duration", one length for both. `None` is the
+    /// default the tab shows as 0.5 s, and then the timing scales to
+    /// the caption instead of holding a fixed length. A tile pick
+    /// clears it back to `None`: a duration set before the pick is
+    /// reset by the pick, and only one set after the pick sticks.
+    pub in_out_duration: Option<f64>,
+    /// How long one loop cycle takes, in seconds, once set on the
+    /// Animations tab after a tile pick: CapCut's "Loop duration".
+    /// `None` is the default the tab shows as 0.5 s, and then a lap
+    /// is the caption's own length.
+    pub loop_duration: Option<f64>,
 }
 
 impl CaptionLook {
@@ -224,6 +277,13 @@ impl Default for CaptionLook {
             reveal: false,
             highlight: WordHighlight::default(),
             word_fx: WordFx::default(),
+            reveal_reverse: false,
+            wipe: WipeDirection::default(),
+            word_group: 0,
+            slide_alternate: false,
+            wave: 0.0,
+            in_out_duration: None,
+            loop_duration: None,
         }
     }
 }
