@@ -42,7 +42,7 @@ impl Studio {
             .name("concat cards".to_owned())
             .spawn(move || {
                 concat_host::cards::draw_all(&dir, &missing, compositor, |ids, done| {
-                    crate::host::on_ui(move |studio, _, _| studio.cards_arrived(ids, done));
+                    crate::host::on_ui(move |studio, app, _| studio.cards_arrived(ids, done, app));
                 });
             });
         if let Err(error) = spawned {
@@ -55,8 +55,10 @@ impl Studio {
 
     /// Cards have landed: `ids` are read again the next time the shelves
     /// are built. With `done` the round is over, and another is planned
-    /// when the catalogue changed while it drew.
-    fn cards_arrived(&mut self, ids: Vec<String>, done: bool) {
+    /// when the catalogue changed while it drew. A finished round also
+    /// refreshes the transitions shelf's animated frames from disk, so a
+    /// fresh machine gains them as soon as its first round ends.
+    fn cards_arrived(&mut self, ids: Vec<String>, done: bool, app: &crate::ui::App) {
         {
             let mut art = self.look_art.borrow_mut();
             for id in &ids {
@@ -66,6 +68,7 @@ impl Studio {
         self.cards_drawn += ids.len() as u64;
         if done {
             self.cards_busy = false;
+            crate::transition_frames::install(app);
             if std::mem::take(&mut self.cards_again) {
                 self.plan_cards();
             }
