@@ -1,0 +1,25 @@
+# CapCut "Wave in" as a Cupcat template: words rise in one by one as
+# they are spoken, with the travelling bright word marking the spoken
+# word. Honest limit: the wave is the staggered rise plus the travelling
+# brighten/dim - no per-word colour, and no travelling per-word phase
+# (that needs the unbuilt `wave` knob).
+id = "concat.cc-tpl-wave-in"
+name = "Wave In"
+language = "Latin"
+order = 703
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "Wave In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
