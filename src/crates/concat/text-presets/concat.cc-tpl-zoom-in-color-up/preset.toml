@@ -1,0 +1,29 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Zoom in & Color up" as a Cupcat template: ZoomIn enter + Travel
+# highlight + flash on arrival, word by word as spoken.
+# Honest limit: CapCut's active word turns bright green and larger — the
+# green colour is IMPOSSIBLE (no per-word colour channel), so this is the
+# zoom + brighten stand-in; the zoom is whole-line, the per-word lift is
+# the travelling brighten/dim plus the arrival flash.
+# Part 4: ACTIVE word ZOOMS IN (enlarges) and COLOURS UP (turns bright
+# GREEN); at ~79% "words" was large and bright green. Confirmed.
+id = "concat.cc-tpl-zoom-in-color-up"
+name = "Zoom in & Color up"
+language = "Latin"
+order = 711
+reveal = true
+highlight = "travel"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Zoom in & Color up"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
