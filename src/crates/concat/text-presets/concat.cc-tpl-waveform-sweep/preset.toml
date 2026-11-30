@@ -1,0 +1,26 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Waveform Sweep" as a Cupcat template: Travel highlight + Pop —
+# a bright band travels across the phrase word by word as spoken, the
+# word under the sweep lights up and the rest sit muted.
+# Part 4: words revealed as a wave/waveform sweeps left to right; at ~23%
+# only "Watch this pop" was visible. Confirmed.
+id = "concat.cc-tpl-waveform-sweep"
+name = "Waveform Sweep"
+language = "Latin"
+order = 721
+reveal = true
+highlight = "travel"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Waveform Sweep"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
