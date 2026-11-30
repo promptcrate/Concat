@@ -1811,11 +1811,21 @@ export component Lanes inherits Rectangle {
 
         // ── the clips ────────────────────────────────────────────────────
         for entry in root.clips: Clip {
-            x: root.at(entry.start);
+            // A transition clip is a join icon, not a bar: CapCut shows
+            // a small icon at the cut (Part 5 §(b)), and the clip's own
+            // span is the second it acts over, centred on the cut — so
+            // the icon sits on the cut, at a fixed size whatever the
+            // zoom. The badge alone reads at this width (the name
+            // hides below 30px, the badge shows above 20px); the span,
+            // and everything the model holds about it, is unchanged.
+            x: entry.kind == ClipKind.transition
+                ? root.at(entry.start + entry.duration / 2) - 11px
+                : root.at(entry.start);
             // Both from the lane it sits on, so a clip follows its row's
             // height without a second copy of it to keep in step.
             y: root.row-y(entry.row) + 4px;
-            width: Math.max(2px, entry.duration * root.px-per-second);
+            width: entry.kind == ClipKind.transition ? 22px
+                : Math.max(2px, entry.duration * root.px-per-second);
             height: Math.max(2px, root.tracks[entry.row].height - 10px);
             visible: self.x + self.width > 0 && self.x < root.width
                 && self.y + self.height > root.ruler-height && self.y < root.height;
@@ -1848,7 +1858,10 @@ export component Lanes inherits Rectangle {
                 root.clip-pressed(entry.id, additive, edge);
             }
             split-at(x) => {
-                root.clip-split(entry.id, entry.start + x / root.px-per-second);
+                // From the element's own place, not the clip's start:
+                // a join icon's element is centred on its cut, so its
+                // start is half its span away from where it is drawn.
+                root.clip-split(entry.id, root.seconds-at(self.x + x));
             }
             finger-pressed(x, y, id) => { root.finger-down(x, y, id); }
             finger-swiped(x, y) => { root.finger-moved(x, y, true); }
@@ -1949,9 +1962,15 @@ export component Lanes inherits Rectangle {
         // lanes gets an Exit and no further hover, so without it the ghost
         // would sit there after the pointer had gone.
         if root.drop.active && landing.has-drag: Rectangle {
-            x: root.at(root.drop.start);
+            // The ghost is the clip it will make: a transition lands
+            // as a join icon, so its ghost is one too, centred on the
+            // cut the drop names.
+            x: root.drop.kind == ClipKind.transition
+                ? root.at(root.drop.start + root.drop.duration / 2) - 11px
+                : root.at(root.drop.start);
             y: root.row-y(root.drop.row) + 4px;
-            width: Math.max(2px, root.drop.duration * root.px-per-second);
+            width: root.drop.kind == ClipKind.transition ? 22px
+                : Math.max(2px, root.drop.duration * root.px-per-second);
             height: Math.max(2px, root.tracks[root.drop.row].height - 10px);
             border-radius: Theme.r;
             // Alpha in the paints, not `opacity`: it makes Slint flatten
