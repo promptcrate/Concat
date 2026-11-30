@@ -410,8 +410,7 @@ impl Studio {
                 .filter(|id| *id != "default")
                 .and_then(|id| self.text_presets.iter().find(|preset| preset.id == id))
                 .map(|preset| {
-                    let (highlight, word_fx) =
-                        crate::panes::captions::preset_word_behaviour(&preset.id, preset.reveal);
+                    let (highlight, word_fx) = (preset.highlight.clone(), preset.word_fx.clone());
                     (
                         preset.animation.clone().unwrap_or_default(),
                         preset.reveal,
@@ -438,6 +437,15 @@ impl Studio {
                 reveal,
                 highlight,
                 word_fx,
+                // A template says nothing about the reveal gates or
+                // the durations, so the lane keeps its own.
+                reveal_reverse: look.reveal_reverse,
+                wipe: look.wipe.clone(),
+                word_group: look.word_group,
+                slide_alternate: look.slide_alternate,
+                wave: look.wave,
+                in_out_duration: look.in_out_duration,
+                loop_duration: look.loop_duration,
             };
             if next != *look {
                 commands.push(Command::SetCaptionLook {
