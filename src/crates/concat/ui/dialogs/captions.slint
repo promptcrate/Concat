@@ -28,8 +28,10 @@ export global CaptionStyles {
 /// an exit and a loop, with the word-by-word reveal, under its family.
 /// The places are in the pickers' lists, -1 for none. `highlight` is the
 /// read-along mode the entry carries: 0 off, 1 Travel (one live word),
-/// 2 Fill (revealed words stay lit).
+/// 2 Fill (revealed words stay lit). `index` is the row's place in the
+/// whole library, so a sub-tab's row can name the entry it picks.
 export struct CaptionAnimationEntry {
+    index: int,
     name: string,
     family: string,
     enter: int,
@@ -59,11 +61,29 @@ export global CaptionAnimation {
     in property <bool> reveal;
     /// The library, in family order.
     in property <[CaptionAnimationEntry]> library;
+    /// The four sub-tabs' rows: one row per distinct value the tab's
+    /// behaviour takes, each row carrying its place in the whole
+    /// library. The tabs are browse lists only — a pick applies the
+    /// row's whole combo, one animation per caption.
+    in property <[CaptionAnimationEntry]> library-in;
+    in property <[CaptionAnimationEntry]> library-out;
+    in property <[CaptionAnimationEntry]> library-loop;
+    in property <[CaptionAnimationEntry]> library-captions;
     /// Which library row the lane's combo is, -1 for none of them.
+    /// Every sub-tab reads this one current row; -1 is each tab's
+    /// None tile.
     in property <int> library-current;
+    /// The user durations the footer shows: 0.5 s where none is set,
+    /// under which the proportional timing rules instead.
+    in property <float> in-out-duration: 0.5;
+    in property <float> loop-duration: 0.5;
     callback motion-changed(field: ClipField, value: float);
     callback reveal-changed(on: bool);
+    /// A library pick from any tab, by the row's place in the whole
+    /// library, -1 for a tab's None tile (which clears the animation).
     callback animation-picked(index: int);
+    callback in-out-duration-changed(value: float);
+    callback loop-duration-changed(value: float);
 }
 
 // Captions: what the tray's Captions tool opens.
