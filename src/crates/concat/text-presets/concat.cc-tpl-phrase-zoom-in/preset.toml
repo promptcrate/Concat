@@ -1,0 +1,29 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Phrase Zoom in" as a Cupcat template: whole-line ZoomIn enter
+# — the whole phrase grows into place at once. No word-by-word reveal,
+# no travelling highlight.
+# Part 4: phrase by phrase — the CURRENT PHRASE (a group of words) zooms
+# in; at ~71% "the words come" was the zoomed-in phrase. The preset's
+# whole-line zoom is a stand-in for that per-phrase zoom (preset TOML has
+# no grouping key; `word_group` exists in the effect but is not routable
+# from a preset).
+id = "concat.cc-tpl-phrase-zoom-in"
+name = "Phrase Zoom in"
+language = "Latin"
+order = 731
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+exit = { move = "fade", seconds = 0.2 }
+
+[style]
+content = "Phrase Zoom in"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
