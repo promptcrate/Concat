@@ -1,0 +1,32 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Spring" as a Cupcat template: Elastic enter + word-by-word
+# reveal with the travelling highlight — each word springs/bounces into
+# place as spoken, marked by the arrival flash.
+# Part 4 CORRECTS the whole-line reading: only the CURRENT word is shown,
+# springing/bouncing into place (at ~70% "words" was the visible word).
+# The whole-line reading came from the IN-tab "Spring" in Part 3; the
+# Captions tile itself was first observed directly in Part 4.
+# Honest limit: a true per-word spring is IMPOSSIBLE (no per-word
+# transform) — the Pop arrival flash is the stand-in; the Elastic enter
+# keeps the spring character at the caption start.
+id = "concat.cc-tpl-spring"
+name = "Spring"
+language = "Latin"
+order = 734
+reveal = true
+highlight = "travel"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "elastic", seconds = 0.4 }
+exit = { move = "fade", seconds = 0.2 }
+
+[style]
+content = "Spring"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
