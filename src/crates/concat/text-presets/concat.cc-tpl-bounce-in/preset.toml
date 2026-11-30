@@ -1,0 +1,24 @@
+# CapCut "Bounce In" as a Cupcat template: the whole line bounces in.
+# Whole-line entrance only: no word-by-word reveal, no travelling
+# highlight. Shares its display name with concat.bounce-in, which
+# bounces via a drop instead of the Bounce move.
+id = "concat.cc-tpl-bounce-in"
+name = "Bounce In"
+language = "Latin"
+order = 701
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+enter = { move = "bounce", seconds = 0.4 }
+exit = { move = "fade", seconds = 0.2 }
+
+[style]
+content = "Bounce In"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.1
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
