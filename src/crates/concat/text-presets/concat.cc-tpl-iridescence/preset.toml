@@ -1,0 +1,31 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Iridescence" as a Cupcat template: single-word cycling — one
+# word live at a time, the rest hidden/dimmed, stepping through the
+# phrase with the travelling highlight.
+# Honest limit: the rainbow/prismatic sheen itself is IMPOSSIBLE (no
+# gradient text, no hue channel — the shader brightens/dims only), so
+# this is the single-word-cycling stand-in, not a rainbow. The cycling
+# order in CapCut looked irregular; Cupcat steps in speech order.
+# Part 4: one word at a time with a rainbow/iridescent shimmer; words
+# appear and fade, with gaps where nothing is shown (at ~68% no word
+# visible). Irregular; no clean word order. Confirmed.
+id = "concat.cc-tpl-iridescence"
+name = "Iridescence"
+language = "Latin"
+order = 718
+reveal = true
+highlight = "travel"
+word_fx = "soft"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Iridescence"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
