@@ -10,6 +10,11 @@
 //! The graph's height is speed on a scale of doublings: 1/16x at the foot,
 //! 1x half way up, 16x at the top, each doubling an eighth of the height.
 //! Across is the clip, start to end, as the curve's `at` is.
+//!
+//! "Smooth" here is the curve's easing - how it bends through its points.
+//! It is not optical-flow slow motion: generating intermediate frames to
+//! smooth a slowed clip needs a frame-interpolation model this engine does
+//! not have, so there is no smooth-slow-mo switch, and none is faked.
 
 use std::fmt::Write as _;
 
@@ -49,7 +54,12 @@ pub struct SpeedPreset {
     pub points: &'static [(f64, f64)],
 }
 
-/// The ready-made curves, in the order the tab lists them.
+/// The ready-made curves, in the order the tab lists them. The tab's
+/// Shape list holds eight tiles, CapCut's count: None and Custom first,
+/// then these six. None is no curve at all (Constant), Custom is a curve
+/// shaped by hand - a level one to start from - and the six are the
+/// ready-made shapes below. Their places in the list are [`TILE_NONE`],
+/// [`TILE_CUSTOM`] and [`PRESET_FIRST`] onwards.
 pub const SPEED_PRESETS: [SpeedPreset; 6] = [
     SpeedPreset {
         id: "montage",
@@ -380,27 +390,43 @@ pub fn curve_path(points: &[SpeedPoint]) -> String {
     path
 }
 
+/// The Shape list's tile for no curve: Constant, the clip at one rate.
+pub const TILE_NONE: i32 = 0;
+
+/// The Shape list's tile for a curve shaped by hand: a level curve at the
+/// clip's rate to start from, then whatever the graph is dragged into.
+pub const TILE_CUSTOM: i32 = 1;
+
+/// The Shape list's first ready-made curve: the presets follow in
+/// [`SPEED_PRESETS`] order, so tile `PRESET_FIRST + n` is preset `n`.
+pub const PRESET_FIRST: i32 = 2;
+
 /// The presets' names in the interface's language, in their order.
 pub fn preset_labels() -> Vec<String> {
-    SPEED_PRESETS
-        .iter()
-        .map(|preset| preset_label(preset.id))
-        .collect()
+    let mut labels = vec![t("speedRamp.none"), t("speedRamp.custom")];
+    labels.extend(SPEED_PRESETS.iter().map(|preset| preset_label(preset.id)));
+    labels
 }
 
 /// The points of the preset at `slot` in that order, eased; None past
-/// either end.
+/// either end, and None for the None and Custom tiles, which are not
+/// ready-made curves: None clears the curve, Custom starts a level one at
+/// the clip's rate (see `Studio::speed_preset`).
 pub fn preset_by_index(slot: i32) -> Option<Vec<SpeedPoint>> {
-    let preset = SPEED_PRESETS.get(usize::try_from(slot).ok()?)?;
+    let preset = SPEED_PRESETS.get(usize::try_from(slot - PRESET_FIRST).ok()?)?;
     preset_points(preset.id)
 }
 
-/// Where in that order the preset these points still are stands, or -1
-/// for a curve shaped by hand.
+/// Where in that order the preset these points still are stands: 0 for no
+/// curve, 1 for a curve shaped by hand, 2 onwards for the ready-made
+/// curves in [`SPEED_PRESETS`] order.
 pub fn preset_index(points: &[SpeedPoint]) -> i32 {
+    if points.is_empty() {
+        return TILE_NONE;
+    }
     preset_matching(points)
         .and_then(|id| SPEED_PRESETS.iter().position(|preset| preset.id == id))
-        .map_or(-1, |slot| slot as i32)
+        .map_or(TILE_CUSTOM, |slot| PRESET_FIRST + slot as i32)
 }
 
 #[cfg(test)]
