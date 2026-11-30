@@ -716,6 +716,71 @@ fn saturation(rgb: vec3<f32>, amount: f32) -> vec3<f32> {
     return mix(vec3<f32>(luma(rgb)), rgb, amount);
 }
 
+/// Every hue turned by `degrees`, brightness held: a rotation in the
+/// YIQ plane, the same for every pixel. The display library's turn,
+/// repeated here because a look drawn in light has no display library
+/// to call on; YIQ is built on Rec. 601's luma, not `luma`'s Rec. 709,
+/// so a turn of nothing is the colour it was only with the weights it
+/// was made with.
+fn hue_rotate(rgb: vec3<f32>, degrees: f32) -> vec3<f32> {
+    let a = radians(degrees);
+    let y = dot(rgb, vec3<f32>(0.299, 0.587, 0.114));
+    let i = dot(rgb, vec3<f32>(0.596, -0.274, -0.322));
+    let q = dot(rgb, vec3<f32>(0.211, -0.523, 0.312));
+    let i2 = i * cos(a) - q * sin(a);
+    let q2 = i * sin(a) + q * cos(a);
+    return vec3<f32>(
+        y + 0.956 * i2 + 0.621 * q2,
+        y - 0.272 * i2 - 0.647 * q2,
+        y - 1.106 * i2 + 1.703 * q2,
+    );
+}
+
+/// Hue in degrees, 0..360; 0 for a grey.
+fn hue_of(rgb: vec3<f32>) -> f32 {
+    let mx = max(max(rgb.r, rgb.g), rgb.b);
+    let mn = min(min(rgb.r, rgb.g), rgb.b);
+    let d = mx - mn;
+    if (d < 0.0001) {
+        return 0.0;
+    }
+    var h: f32;
+    if (mx == rgb.r) {
+        h = (rgb.g - rgb.b) / d;
+    } else if (mx == rgb.g) {
+        h = 2.0 + (rgb.b - rgb.r) / d;
+    } else {
+        h = 4.0 + (rgb.r - rgb.g) / d;
+    }
+    return fract(h / 6.0) * 360.0;
+}
+
+/// Chroma, 0..1: how far from grey.
+fn chroma_of(rgb: vec3<f32>) -> f32 {
+    return max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
+}
+
+/// How much a pixel belongs to the hues within `width` degrees of
+/// `centre`, weighted by chroma so a grey belongs to no band.
+fn hue_mask(rgb: vec3<f32>, centre: f32, width: f32) -> f32 {
+    let d = abs(fract((hue_of(rgb) - centre) / 360.0 + 0.5) * 360.0 - 180.0);
+    return (1.0 - smoothstep(width * 0.5, width, d)) * smoothstep(0.0, 0.25, chroma_of(rgb));
+}
+
+/// One band of hues adjusted and the rest untouched: the band `width`
+/// degrees around `centre` has its hue turned by `turn` degrees, its
+/// saturation scaled by `sat` and its brightness by `lum`, weighted by
+/// `hue_mask` so the edges of the band blend. What a grading panel's HSL
+/// sliders do, and what keeps a sky change off a face. The shader half
+/// of that panel; the panel itself is still to come.
+fn hsl_band(rgb: vec3<f32>, centre: f32, width: f32, turn: f32, sat: f32, lum: f32) -> vec3<f32> {
+    let w = hue_mask(rgb, centre, width);
+    var out = hue_rotate(rgb, turn);
+    out = saturation(out, sat);
+    out = out * lum;
+    return mix(rgb, out, w);
+}
+
 /// CIE XYZ into cone responses, by Bradford's matrix: where a white balance
 /// is worked out, as the eye adapts to the light.
 const BRADFORD: mat3x3<f32> = mat3x3<f32>(
