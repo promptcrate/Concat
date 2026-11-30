@@ -13,9 +13,9 @@ use concat_doc::model::{Item, ItemId, MediaKind};
 use super::chains::{curve_preview, speed_commands, time_map_mut};
 use crate::doc_view::{self, bench::Bench};
 use crate::speed_ramp::{
-    apply_easing, curve_path, drop_point, extreme_of, height_for, is_eased, level_curve,
-    move_selected, place_point, preset_by_index, preset_index, preset_labels, speed_at_height,
-    stretch_extreme,
+    PRESET_FIRST, TILE_CUSTOM, TILE_NONE, apply_easing, curve_path, drop_point, extreme_of,
+    height_for, is_eased, level_curve, move_selected, place_point, preset_by_index, preset_index,
+    preset_labels, speed_at_height, stretch_extreme,
 };
 
 const TIGHT: f64 = 1e-9;
@@ -224,10 +224,10 @@ fn a_group_drag_that_fits_nowhere_does_not_move_across_and_nonsense_does_nothing
 
 #[test]
 fn the_extremes_are_the_fastest_above_normal_and_the_slowest_below() {
-    let hero = preset_by_index(1).unwrap();
+    let hero = preset_by_index(PRESET_FIRST + 1).unwrap();
     assert_eq!(extreme_of(&hero, true), Some(2.5));
     assert_eq!(extreme_of(&hero, false), Some(0.5));
-    let flash_in = preset_by_index(4).unwrap();
+    let flash_in = preset_by_index(PRESET_FIRST + 4).unwrap();
     assert_eq!(extreme_of(&flash_in, false), None, "nothing slower than 1x");
     assert_eq!(extreme_of(&level_curve(1.0), true), None);
     assert_eq!(
@@ -239,7 +239,7 @@ fn the_extremes_are_the_fastest_above_normal_and_the_slowest_below() {
 
 #[test]
 fn a_slider_raises_every_speed_on_its_side_to_one_power() {
-    let mut points = preset_by_index(4).unwrap(); // 8x, 4x, 1x, 1x
+    let mut points = preset_by_index(PRESET_FIRST + 4).unwrap(); // 8x, 4x, 1x, 1x
     stretch_extreme(&mut points, true, 2.0);
     // 8x to 2x is a third of the doublings, for every fast point.
     close(points[0].speed, 2.0, "the fastest");
@@ -271,7 +271,7 @@ fn a_slider_raises_every_speed_on_its_side_to_one_power() {
     );
     assert_eq!(bent[2].slope, Some(-1.0), "the slow side untouched");
     // The slow side, the same way.
-    let mut hero = preset_by_index(1).unwrap();
+    let mut hero = preset_by_index(PRESET_FIRST + 1).unwrap();
     stretch_extreme(&mut hero, false, 0.25);
     close(hero[2].speed, 0.25, "slowest");
     close(hero[0].speed, 2.5, "fast side untouched");
@@ -279,12 +279,12 @@ fn a_slider_raises_every_speed_on_its_side_to_one_power() {
 
 #[test]
 fn a_slider_cannot_bring_its_side_to_normal_or_past_the_range() {
-    let mut points = preset_by_index(4).unwrap();
+    let mut points = preset_by_index(PRESET_FIRST + 4).unwrap();
     stretch_extreme(&mut points, true, 1.0);
     close(points[0].speed, 1.1, "held a tenth above 1x");
     stretch_extreme(&mut points, true, 100.0);
     close(points[0].speed, 16.0, "held to 16x");
-    let mut hero = preset_by_index(1).unwrap();
+    let mut hero = preset_by_index(PRESET_FIRST + 1).unwrap();
     stretch_extreme(&mut hero, false, 0.99);
     close(hero[2].speed, 0.9, "held a tenth below 1x");
     stretch_extreme(&mut hero, false, 0.0);
@@ -297,10 +297,10 @@ fn a_slider_cannot_bring_its_side_to_normal_or_past_the_range() {
 
 #[test]
 fn smooth_and_straight_switch_every_point() {
-    let mut points = preset_by_index(0).unwrap();
+    let mut points = preset_by_index(PRESET_FIRST).unwrap();
     apply_easing(&mut points, false);
     assert!(points.iter().all(|point| point.slope.is_none()));
-    assert_eq!(preset_index(&points), 0, "still the preset");
+    assert_eq!(preset_index(&points), PRESET_FIRST, "still the preset");
     apply_easing(&mut points, true);
     assert!(points.iter().all(|point| point.slope == Some(0.0)));
 }
@@ -343,9 +343,12 @@ fn the_line_is_drawn_through_the_points_and_sixteen_steps_along_each_bend() {
 
 #[test]
 fn the_presets_are_listed_by_their_english_names() {
+    // Eight tiles, CapCut's count: None, Custom, then the six curves.
     assert_eq!(
         preset_labels(),
         vec![
+            "None",
+            "Custom",
             "Montage",
             "Hero",
             "Bullet",
@@ -354,15 +357,25 @@ fn the_presets_are_listed_by_their_english_names() {
             "Flash out"
         ]
     );
-    for index in 0..6 {
-        assert_eq!(preset_index(&preset_by_index(index).unwrap()), index);
+    for tile in PRESET_FIRST..PRESET_FIRST + 6 {
+        assert_eq!(preset_index(&preset_by_index(tile).unwrap()), tile);
     }
-    assert!(preset_by_index(6).is_none());
+    assert!(preset_by_index(PRESET_FIRST + 6).is_none());
     assert!(preset_by_index(-1).is_none());
-    let mut shaped = preset_by_index(2).unwrap();
+    // The two tiles that are not ready-made curves have no points of
+    // their own: None clears the curve, Custom starts a level one.
+    assert!(preset_by_index(TILE_NONE).is_none());
+    assert!(preset_by_index(TILE_CUSTOM).is_none());
+    assert_eq!(preset_index(&[]), TILE_NONE, "no curve");
+    assert_eq!(
+        preset_index(&level_curve(1.0)),
+        TILE_CUSTOM,
+        "level, by hand"
+    );
+    let mut shaped = preset_by_index(PRESET_FIRST + 2).unwrap();
     let at = shaped[1].at;
     place_point(&mut shaped, 1, at, 0.6);
-    assert_eq!(preset_index(&shaped), -1, "shaped by hand, custom");
+    assert_eq!(preset_index(&shaped), TILE_CUSTOM, "shaped by hand, custom");
 }
 
 /// A ten-second video clip on a bench, and its id.
@@ -398,7 +411,7 @@ fn previewed(bench: &Bench, id: ItemId, curve: Option<Vec<SpeedPoint>>) -> Item 
 fn a_change_on_the_graph_lands_as_one_curve_edit() {
     let (mut bench, id) = placed();
     let before = item(&bench, id);
-    let curve = preset_by_index(1).expect("a preset");
+    let curve = preset_by_index(PRESET_FIRST + 1).expect("a preset");
     let after = previewed(&bench, id, Some(curve.clone()));
     // While it is dragged, the graph shows the points as they are set.
     assert_eq!(speed_graph(&after), Some(curve.clone()));
@@ -425,10 +438,10 @@ fn each_move_of_a_drag_is_previewed_from_the_clip_as_committed() {
     let (mut bench, id) = placed();
     bench.apply(&Command::SetClipSpeedCurve {
         item: id,
-        curve: preset_by_index(0),
+        curve: preset_by_index(PRESET_FIRST),
         ripple: false,
     });
-    let hero = preset_by_index(1).expect("a preset");
+    let hero = preset_by_index(PRESET_FIRST + 1).expect("a preset");
     let once = previewed(&bench, id, Some(hero.clone()));
     let again = previewed(&bench, id, Some(hero));
     assert_eq!(once, again);
@@ -471,7 +484,7 @@ fn switching_to_constant_lands_as_the_curves_mean_rate() {
     let (mut bench, id) = placed();
     bench.apply(&Command::SetClipSpeedCurve {
         item: id,
-        curve: preset_by_index(1),
+        curve: preset_by_index(PRESET_FIRST + 1),
         ripple: false,
     });
     let before = item(&bench, id);
