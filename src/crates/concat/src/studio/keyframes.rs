@@ -2087,12 +2087,37 @@ impl Studio {
                             && entry.repeat.map(|kind| kind.name())
                                 == look.motion.repeat.as_ref().map(|m| m.name.as_str())
                             && entry.reveal == look.reveal
+                            && entry.reveal_reverse == look.reveal_reverse
+                            && entry.wipe == look.wipe
+                            && entry.word_group == look.word_group
+                            && entry.slide_alternate == look.slide_alternate
+                            && entry.wave == look.wave
                     })
             })
             .map_or(-1, |index| index as i32);
         if animation.get_library_current() != library_current {
             animation.set_library_current(library_current);
         }
+        // The durations the Animations tab's footer shows: the user
+        // durations where set, 0.5 s where none is — the default the
+        // tab shows, under which the proportional timing rules.
+        let in_out_duration = lane_look
+            .as_ref()
+            .and_then(|look| look.in_out_duration)
+            .unwrap_or(0.5) as f32;
+        if animation.get_in_out_duration() != in_out_duration {
+            animation.set_in_out_duration(in_out_duration);
+        }
+        let loop_duration = lane_look
+            .as_ref()
+            .and_then(|look| look.loop_duration)
+            .unwrap_or(0.5) as f32;
+        if animation.get_loop_duration() != loop_duration {
+            animation.set_loop_duration(loop_duration);
+        }
+        // One animation per caption, so the single library-current
+        // above is the only current row: every sub-tab reads it, and
+        // a look matching no combo shows every tab's None tile.
         let editor = app.global::<Editor>();
         set_changed(
             editor.get_captions_sheet(),
