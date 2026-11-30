@@ -48,6 +48,15 @@
 //!                              # effect keyed evenly across each caption;
 //!                              # absent is all at once
 //!
+//! highlight = "travel"         # optional: how the spoken word is
+//!                              # emphasised - "off", "travel" or "fill";
+//! word_fx = "slide"            # optional: what each word does as it
+//!                              # arrives - "none", "soft", "pop" or
+//!                              # "slide". Absent, or a name the engine
+//!                              # does not know, falls back to the look's
+//!                              # id: karaoke fills, highlight travels,
+//!                              # other revealing looks slide in.
+//!
 //! A move's name is one the engine knows — `pop`, `drop`, `fade`,
 //! `slide-up`, `zoom-in`, `spin` and the rest of
 //! [`concat_core::motion::Move::ALL`]; a loop's is one of
@@ -66,7 +75,9 @@
 use std::path::{Path, PathBuf};
 
 use concat_core::motion::{Cycle as CoreCycle, Move as CoreMove};
-use concat_doc::model::{Color, Loop, Motion, Move, TextAlign, TextCase, TextRun, Title};
+use concat_doc::model::{
+    Color, Loop, Motion, Move, TextAlign, TextCase, TextRun, Title, WordFx, WordHighlight,
+};
 use concat_doc::{Tick, TickLen};
 use concat_host::AppDirs;
 use serde::Deserialize;
@@ -100,6 +111,15 @@ pub struct TextPreset {
     /// caption-reveal effect keyed evenly across each caption: an even
     /// split, not timed to the spoken words. False is all at once.
     pub reveal: bool,
+    /// How the word being spoken is emphasised while a caption in this
+    /// look plays: from the file's `highlight` key where it names one
+    /// the engine knows, else from the preset's id - karaoke fills,
+    /// highlight travels, other revealing looks slide in.
+    pub highlight: WordHighlight,
+    /// What each word does as it arrives, in the caption-reveal shader:
+    /// from the file's `word_fx` key where it names one the engine
+    /// knows, else from the preset's id, with `highlight`.
+    pub word_fx: WordFx,
 }
 
 #[derive(Deserialize)]
@@ -128,6 +148,20 @@ struct PresetFile {
     /// docs. Absent is all at once.
     #[serde(default)]
     reveal: bool,
+    /// How the spoken word is emphasised, as the file writes it:
+    /// "off", "travel" or "fill". Absent, or a name the engine does not
+    /// know, falls back to the id mapping (see `word_behaviour`).
+    #[serde(default)]
+    highlight: Option<String>,
+    /// What each word does as it arrives, as the file writes it:
+    /// "none", "soft", "pop" or "slide". Absent, or a name the engine
+    /// does not know, falls back to the id mapping with `highlight`.
+    /// The alias is load-bearing: the struct's `camelCase` rename would
+    /// otherwise read this key only as `wordFx`, and every shipped file
+    /// writes `word_fx` — without it the key is silently ignored and
+    /// the id mapping wins (caught by the preset harness, 2026-11-30).
+    #[serde(default, alias = "word_fx")]
+    word_fx: Option<String>,
 }
 
 /// A title's fields, every one optional, laid over the default style.
@@ -295,6 +329,50 @@ impl PresetAnimation {
     }
 }
 
+/// The `highlight` a file's word names, or none when it names nothing
+/// the engine knows: "off", "travel", "fill" (case-insensitive).
+fn parse_highlight(text: &str) -> Option<WordHighlight> {
+    match text.trim().to_ascii_lowercase().as_str() {
+        "off" => Some(WordHighlight::Off),
+        "travel" => Some(WordHighlight::Travel),
+        "fill" => Some(WordHighlight::Fill),
+        _ => None,
+    }
+}
+
+/// The `word_fx` a file's word names, or none when it names nothing the
+/// engine knows: "none", "soft", "pop", "slide" (case-insensitive).
+fn parse_word_fx(text: &str) -> Option<WordFx> {
+    match text.trim().to_ascii_lowercase().as_str() {
+        "none" => Some(WordFx::None),
+        "soft" => Some(WordFx::Soft),
+        "pop" => Some(WordFx::Pop),
+        "slide" => Some(WordFx::Slide),
+        _ => None,
+    }
+}
+
+/// The read-along behaviour a revealing preset brings, by its id: the
+/// same rule `preset_word_behaviour` in `panes/captions.rs` spells for
+/// presets that carry no `highlight`/`word_fx` keys of their own.
+/// Karaoke presets fill and stay lit, highlight presets let the
+/// emphasis travel, and other revealing presets slide their words in
+/// as they are spoken. A preset without reveal brings none of it.
+/// Kept here, rather than calling across to the captions pane, so the
+/// preset module stays the one place a preset file is read.
+fn word_behaviour(id: &str, reveal: bool) -> (WordHighlight, WordFx) {
+    if !reveal {
+        return (WordHighlight::Off, WordFx::None);
+    }
+    if id.contains("karaoke") {
+        (WordHighlight::Fill, WordFx::Pop)
+    } else if id.contains("highlight") {
+        (WordHighlight::Travel, WordFx::Pop)
+    } else {
+        (WordHighlight::Travel, WordFx::Slide)
+    }
+}
+
 /// Runs as a title keeps them: in order, each inside the words and after
 /// the one before it, none empty. A run that starts inside the one before
 /// starts where that one ends.
@@ -449,6 +527,17 @@ fn parse(text: &str, folder: Option<&Path>) -> Option<(i64, TextPreset)> {
         .unwrap_or_else(|| "Latin".to_owned());
     let style = file.style.over(&file.name);
     let animation = file.animation.and_then(PresetAnimation::motion);
+    // The file's own word behaviour where it names both halves; one
+    // half unknown, or both absent, falls back to the id mapping, so
+    // every preset shipped before these keys existed keeps the
+    // behaviour its id already promised.
+    let (highlight, word_fx) = match (
+        file.highlight.as_deref().and_then(parse_highlight),
+        file.word_fx.as_deref().and_then(parse_word_fx),
+    ) {
+        (Some(highlight), Some(word_fx)) => (highlight, word_fx),
+        _ => word_behaviour(&id, file.reveal),
+    };
     let sample = file
         .sample
         .map(|sample| sample.trim().to_owned())
@@ -481,6 +570,8 @@ fn parse(text: &str, folder: Option<&Path>) -> Option<(i64, TextPreset)> {
             sample,
             animation,
             reveal: file.reveal,
+            highlight,
+            word_fx,
         },
     ))
 }
@@ -850,5 +941,82 @@ mod tests {
         assert_eq!(repeat.name, "breathe");
         assert_eq!(secs(repeat.lap), 5.0);
         assert_eq!(repeat.amount, 2.0);
+    }
+
+    /// `highlight` / `word_fx` keys in the file spell the preset's own
+    /// read-along behaviour, instead of the id mapping.
+    #[test]
+    fn word_keys_in_the_file_spell_the_behaviour() {
+        let (_, preset) = parse(
+            r##"
+            id = "t.plain-words"
+            name = "Plain Words"
+            reveal = true
+            highlight = "travel"
+            word_fx = "soft"
+            "##,
+            None,
+        )
+        .expect("parses");
+        assert_eq!(preset.highlight, WordHighlight::Travel);
+        assert_eq!(preset.word_fx, WordFx::Soft);
+        // A fill that stays lit, spelled the same way.
+        let (_, fill) = parse(
+            r##"
+            id = "t.fill-words"
+            name = "Fill Words"
+            reveal = true
+            highlight = "fill"
+            word_fx = "pop"
+            "##,
+            None,
+        )
+        .expect("parses");
+        assert_eq!(fill.highlight, WordHighlight::Fill);
+        assert_eq!(fill.word_fx, WordFx::Pop);
+    }
+
+    /// A file with no word keys keeps the behaviour its id promises:
+    /// karaoke fills, highlight travels, other revealing looks slide
+    /// in, and a still look brings none of it.
+    #[test]
+    fn missing_word_keys_fall_back_to_the_id_mapping() {
+        let (_, karaoke) =
+            parse("id = \"t.karaoke-x\"\nname = \"K\"\nreveal = true\n", None).expect("parses");
+        assert_eq!(karaoke.highlight, WordHighlight::Fill);
+        assert_eq!(karaoke.word_fx, WordFx::Pop);
+        let (_, highlight) = parse(
+            "id = \"t.highlight-x\"\nname = \"H\"\nreveal = true\n",
+            None,
+        )
+        .expect("parses");
+        assert_eq!(highlight.highlight, WordHighlight::Travel);
+        assert_eq!(highlight.word_fx, WordFx::Pop);
+        let (_, other) =
+            parse("id = \"t.other\"\nname = \"O\"\nreveal = true\n", None).expect("parses");
+        assert_eq!(other.highlight, WordHighlight::Travel);
+        assert_eq!(other.word_fx, WordFx::Slide);
+        let (_, still) = parse("id = \"t.still\"\nname = \"S\"\n", None).expect("parses");
+        assert_eq!(still.highlight, WordHighlight::Off);
+        assert_eq!(still.word_fx, WordFx::None);
+    }
+
+    /// A word the engine does not know falls back to the id mapping,
+    /// the same way an unknown move name drops only that entry.
+    #[test]
+    fn an_unknown_word_key_falls_back_to_the_id_mapping() {
+        let (_, preset) = parse(
+            r##"
+            id = "t.karaoke-y"
+            name = "K"
+            reveal = true
+            highlight = "green"
+            word_fx = "sparkle"
+            "##,
+            None,
+        )
+        .expect("parses");
+        assert_eq!(preset.highlight, WordHighlight::Fill);
+        assert_eq!(preset.word_fx, WordFx::Pop);
     }
 }
