@@ -62,5 +62,50 @@ default = 0
 step = 0.01
 animate = false
 
+[[param]]
+key = "reverse"
+label = "Reverse reveal"
+min = 0
+max = 1
+default = 0
+step = 1
+animate = false
+
+[[param]]
+key = "wipe"
+label = "Wipe"
+min = 0
+max = 4
+default = 0
+step = 1
+animate = false
+
+[[param]]
+key = "word_group"
+label = "Word group"
+min = 0
+max = 8
+default = 0
+step = 1
+animate = false
+
+[[param]]
+key = "slide_alt"
+label = "Alternating slide"
+min = 0
+max = 1
+default = 0
+step = 1
+animate = false
+
+[[param]]
+key = "wave"
+label = "Wave"
+min = 0
+max = 1
+default = 0
+step = 0.01
+animate = false
+
 [wgsl]
 entry = "effect.wgsl"
