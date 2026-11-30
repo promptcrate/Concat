@@ -1185,6 +1185,13 @@ pub struct Studio {
     /// Animations tab for, so the same caption held while it is worked
     /// on does not re-open it; see [`Studio::note_caption_selection`].
     pub animate_jump_selection: Option<String>,
+    /// The Animate panel's "Apply to all" checkbox, as the panel last
+    /// pushed it: when on, a motion pick lands on every clip of the
+    /// same kind in the project (see [`Studio::clip_set`]); when off,
+    /// the pick lands on the selected clip alone. Per popup, not
+    /// shared with the Captions page's footer, whose flag Rust reads
+    /// straight from the CaptionAnimation global at pick time.
+    pub animate_apply_to_all: bool,
     /// Bumped when the library should show its Media page: a file the
     /// editor just made and put in the bin. See `Editor.media-jump-token`.
     pub media_jump: i32,
@@ -3034,6 +3041,7 @@ impl Studio {
             stage_guides: Vec::new(),
             inspector_jump: (0, "", ""),
             animate_jump_selection: None,
+            animate_apply_to_all: false,
             media_jump: 0,
             captions_jump: 0,
             captions_anim_jump: 0,
