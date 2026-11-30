@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Word Shrinking" as a Cupcat template: single-active-word reveal
+# with the travelling highlight — only the spoken word is live, the rest
+# sit dimmed, stepping word by word.
+# Honest limit: the shrink itself is IMPOSSIBLE without per-word scale
+# (NP-8, RevealMap v2, not built) — this is "active word only,
+# brightened", not a word shrinking as it is used up. CapCut's active
+# word is also green; that colour is IMPOSSIBLE here.
+# Part 4: cumulative — ACTIVE word is GREEN and SHRINKS (gets smaller) as
+# it is used up; at ~72% "the" was green and shrinking. Confirmed.
+id = "concat.cc-tpl-word-shrinking"
+name = "Word Shrinking"
+language = "Latin"
+order = 712
+reveal = true
+highlight = "travel"
+word_fx = "soft"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Word Shrinking"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
