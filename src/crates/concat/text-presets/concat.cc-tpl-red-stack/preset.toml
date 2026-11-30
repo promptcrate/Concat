@@ -1,0 +1,27 @@
+# CapCut "Red Stack" as a Cupcat template: a red fill with a
+# word-by-word reveal. Honest limit: no stacked drop-in is rendered -
+# words arriving from a stacked offset needs the unbuilt `stack` knob,
+# so the arrival here is the plain word reveal with the travelling
+# bright word. The red is the static fill colour.
+# Verified vs Part 4 (2026-11-30): words stack up and are shown in RED —
+# at ~71% "HOW THE WORDS" were visible in red. Confirmed.
+id = "concat.cc-tpl-red-stack"
+name = "Red Stack"
+language = "Latin"
+order = 706
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Red Stack"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ff3b30"
+strokeWidth = 0.012
+strokeColor = "#000000"
