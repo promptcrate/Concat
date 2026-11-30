@@ -217,9 +217,29 @@ export enum ClipField {
     /// the current mask moved this many rows (negative is up)
     mask-add, mask-select, mask-remove, mask-move,
     /// the moves: an entrance, an exit and a loop as places in their lists,
-    /// below zero for none, and their seconds; the loop's amount 0..2
+    /// below zero for none, and their seconds; the loop's amount 0..2.
+    /// motion-combo is the same third slot seen from the footage side:
+    /// a Combo entry's place in panes/footage_combo's table, below zero
+    /// for none — a text clip never sends it, and the captions page
+    /// never accepts it
     motion-in, motion-in-seconds, motion-out, motion-out-seconds,
-    motion-loop, motion-loop-seconds, motion-loop-amount,
+    motion-loop, motion-loop-seconds, motion-loop-amount, motion-combo,
+    /// a footage preset: its place in the footage preset table, below
+    /// zero for none, which clears the entrance, the exit and the loop
+    /// together; see panes/footage_presets.rs
+    motion-preset,
+    /// a caption-library row: its place in the library, below zero for
+    /// none, which applies the row's whole combo — entrance, exit and
+    /// loop together — to the clip's own motion; see
+    /// panes/captions.rs `motion_entry_index` and
+    /// studio/inspector.rs `set_library_motion`
+    motion-library,
+    /// "Apply to all" on the Animate panel: not a clip field at all,
+    /// but the panel's checkbox state — on (1) or off (0) — sent
+    /// through the panel's `set` so a motion pick reads the flag Rust
+    /// already holds; see studio/inspector.rs `clip_set`. It writes
+    /// nothing, starts no preview and commits nothing.
+    motion-apply-to-all,
     mask-x, mask-y, mask-width, mask-height, mask-rotation, mask-roundness, mask-feather,
     mask-expand, mask-opacity,
     /// a shape: its figure as a place in ShapeKind::ALL, its box as
@@ -357,6 +377,9 @@ export global Backdrop {
     callback set-colour(clip: bool, colour: color);
     /// A still, by its row in `stills`.
     callback set-still(clip: bool, row: int);
+    /// Gives every picture on the main lane the selected clip's
+    /// background: the panel's "Apply to all".
+    callback apply-to-all();
     /// Sizes the selected picture to the frame: whole inside it, or
     /// covering it.
     callback frame(fill: bool);
@@ -465,7 +488,11 @@ export struct SelectedClipData {
     /// (fade, slide left, slide right, slide up, slide down, zoom in, zoom
     /// out, pop, drop, rise, spin, flip, swing, squash) and the loop's in
     /// the loop list (pulse, heartbeat, float, wiggle, sway, jitter, spin,
-    /// flicker, breathe), -1 for none; their seconds, and the loop's amount
+    /// flicker, breathe), -1 for none; their seconds, and the loop's amount.
+    /// motion-combo is that same loop seen from the footage side: the
+    /// first Combo entry whose Cycle it is, -1 when it is none of them
+    /// (Sway, Flicker and Breathe have no Combo name) or when no loop
+    /// is set; only the footage Combo tab reads it
     motion-in: int,
     motion-in-seconds: float,
     motion-out: int,
@@ -473,6 +500,26 @@ export struct SelectedClipData {
     motion-loop: int,
     motion-loop-seconds: float,
     motion-loop-amount: float,
+    motion-combo: int,
+    /// the footage preset the clip's three motion slots match, by name
+    /// alone - the lengths may have been retimed after the pick; -1
+    /// when they match none, which is also what a clip with no motion
+    /// at all reads as
+    motion-preset: int,
+    /// the caption-library row the clip's three motion slots match, by
+    /// their names alone - the entrance, exit and loop the row's combo
+    /// spells; -1 when they match no row, which is also what a clip
+    /// with no motion at all reads as, and what a hand-mixed motion
+    /// reads as. The row's word-by-word half is not matched: a plain
+    /// title carries no reveal, highlight, word effect or reveal
+    /// gates, so two rows sharing one motion triple read as the first
+    /// of them; see panes/captions.rs `motion_entry_index`
+    motion-library: int,
+    /// the clip's own thumbnail for the Animate panel's cards, for a
+    /// video or still clip; empty for anything else, and while the
+    /// thumbnail is not drawn yet, so the cards fall back to the
+    /// bundled still
+    motion-thumb: image,
     mask-x: float,
     mask-y: float,
     mask-width: float,
