@@ -40,15 +40,24 @@ pub const WIDTH: u32 = 360;
 /// A card's height in pixels.
 pub const HEIGHT: u32 = 360;
 
-/// The picture every card is drawn from, square like the cards: a person
-/// in hard daylight under a blue sky, against yellow and navy bars and a
-/// red roof, so a look has skin, saturated colour, edges, shadow and
-/// highlight to work on.
+/// The picture an effect or a filter card is drawn from, square like
+/// the cards: the user in a green kurta, arms crossed, against a dark
+/// grey background, so a look has skin, saturated colour, edges, shadow
+/// and highlight to work on.
 pub const STILL: &[u8] = include_bytes!("../assets/card-still.jpg");
+
+/// The picture a transition's card cuts from, square like the cards:
+/// two young men against a red brick wall. Its turned copy is the
+/// picture it cuts to.
+pub const TRANSITION_STILL: &[u8] = include_bytes!("../assets/transition-still.jpg");
+
+/// The picture a text effect's card sets its title over, square like
+/// the cards: a young girl in a maroon hoodie making a peace sign.
+pub const TITLE_STILL: &[u8] = include_bytes!("../assets/title-still.jpg");
 
 /// Bumped whenever the way a card is drawn changes - the still, the moment,
 /// the title, the size, the encoding - so every kept card is drawn again.
-const EDITION: u64 = 2;
+const EDITION: u64 = 4;
 
 /// The instant a card shows, in seconds into its clip: late enough that a
 /// reveal is under way and a pulse is lit, early enough that a one-shot
@@ -58,6 +67,13 @@ const MOMENT: f64 = 0.9;
 /// How far through its cut a transition's card shows: both pictures in
 /// view, the incoming one not yet past the middle.
 const CUT_AT: f32 = 0.4;
+
+/// How many frames a transition's animated card holds: the cut from
+/// progress 0 — all outgoing — to 1 — all incoming — in this many steps,
+/// a thirtieth of a second apart on the shelf, so one loop is just under
+/// half a second. The still at CUT_AT is not one of them: it stays the
+/// card's resting picture and its fallback.
+pub const TRANSITION_FRAMES: usize = 12;
 
 /// The words a text effect's card sets over the still.
 const TITLE: &str = "Big Title";
@@ -133,6 +149,42 @@ impl Card {
         })
     }
 
+    /// Whether this card is a transition's cut.
+    pub fn is_transition(&self) -> bool {
+        matches!(self.drawing, Drawing::Cut(_))
+    }
+
+    /// The frames of a transition's animated card, kept under `dir`: the
+    /// cut at `TRANSITION_FRAMES` steps from progress 0 to 1, each named
+    /// after the step it draws — `<id>-<fingerprint>-f<NN>.jpg` — so a
+    /// frame is never mistaken for the still, whose fingerprint is drawn
+    /// at CUT_AT. Anything but a transition has no frames.
+    pub fn frames(&self, dir: &Path) -> Vec<Card> {
+        let Drawing::Cut(cut) = &self.drawing else {
+            return Vec::new();
+        };
+        (0..TRANSITION_FRAMES)
+            .map(|step| {
+                let progress = step as f32 / (TRANSITION_FRAMES - 1) as f32;
+                let mut pass = cut.clone();
+                pass.progress = progress;
+                let drawing = Drawing::Cut(pass);
+                let name = format!(
+                    "{}-{:016x}-f{:02}.jpg",
+                    self.id,
+                    fingerprint(&drawing, self.moment),
+                    step
+                );
+                Card {
+                    id: self.id.clone(),
+                    path: dir.join(name),
+                    drawing,
+                    moment: self.moment,
+                }
+            })
+            .collect()
+    }
+
     /// Whether the card is drawn and kept.
     pub fn is_drawn(&self) -> bool {
         self.path.is_file()
@@ -147,11 +199,30 @@ pub fn cards(catalogue: &Catalogue, dir: &Path) -> Vec<Card> {
         .collect()
 }
 
+/// Every transition's animated frames, kept under `dir`: what a shelf
+/// reads to play a transition's cut, and what [`prune`] keeps beside the
+/// stills. The stills themselves come from [`cards`].
+pub fn transition_frames(catalogue: &Catalogue, dir: &Path) -> Vec<Card> {
+    cards(catalogue, dir)
+        .iter()
+        .flat_map(|card| card.frames(dir))
+        .collect()
+}
+
 /// Removes every kept card under `dir` that is not one of `cards`: an
 /// older drawing of a package that has changed, or the card of one that
-/// is gone. Anything in the folder that is not named like a card is left.
+/// is gone. A transition's frames are kept with its still, and a stale
+/// frame is swept with it. Anything in the folder that is not named like
+/// a card is left.
 pub fn prune(dir: &Path, cards: &[Card]) {
-    let keep: HashSet<&Path> = cards.iter().map(|card| card.path.as_path()).collect();
+    let mut keep: HashSet<PathBuf> = cards.iter().map(|card| card.path.clone()).collect();
+    keep.extend(
+        cards
+            .iter()
+            .flat_map(|card| card.frames(dir))
+            .map(|frame| frame.path),
+    );
+    let keep: HashSet<&Path> = keep.iter().map(PathBuf::as_path).collect();
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -159,15 +230,29 @@ pub fn prune(dir: &Path, cards: &[Card]) {
         let named = path
             .file_name()
             .and_then(|name| name.to_str())
-            .and_then(|name| name.strip_suffix(".jpg"))
-            .and_then(|stem| stem.rsplit_once('-'))
-            .is_some_and(|(_, print)| {
-                print.len() == 16 && print.chars().all(|c| c.is_ascii_hexdigit())
-            });
+            .is_some_and(is_card_name);
         if named && !keep.contains(path.as_path()) {
             let _ = std::fs::remove_file(&path);
         }
     }
+}
+
+/// Whether `name` is a kept card's file name: `<id>-<16 hex>.jpg`, or a
+/// transition frame's `<id>-<16 hex>-f<NN>.jpg`.
+fn is_card_name(name: &str) -> bool {
+    let Some(stem) = name.strip_suffix(".jpg") else {
+        return false;
+    };
+    // A frame's `-f<NN>` tail, if it has one: two digits, so an id that
+    // happens to hold "-f" — `concat.flash-…` — is not mistaken for one.
+    let stem = match stem.rsplit_once("-f") {
+        Some((base, step)) if step.len() == 2 && step.bytes().all(|byte| byte.is_ascii_digit()) => {
+            base
+        }
+        _ => stem,
+    };
+    stem.rsplit_once('-')
+        .is_some_and(|(_, print)| print.len() == 16 && print.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
 /// FNV-1a over everything a card is drawn from, so its name is the same on
@@ -232,32 +317,49 @@ fn fingerprint(drawing: &Drawing, moment: f64) -> u64 {
 pub struct Painter {
     compositor: WgpuCompositor,
     still: Arc<Frame>,
-    turned: Arc<Frame>,
+    /// The picture a transition cuts from, and the turned copy it cuts
+    /// to: the two men against the brick wall, not the effects still.
+    transition: Arc<Frame>,
+    transition_turned: Arc<Frame>,
+    /// The picture a text effect's card sets its title over: the girl
+    /// making a peace sign, not the effects still.
+    title_still: Arc<Frame>,
     checker: Arc<Frame>,
     title: Option<(Arc<Frame>, Arc<RevealMap>)>,
 }
 
 impl Painter {
     /// A painter on `compositor`, drawing from the picture at `still`
-    /// scaled to `width` by `height`.
+    /// scaled to `width` by `height`. The transition and title stills
+    /// are read from beside it when they are there — [`draw_all`] writes
+    /// them into the cards folder — and the effects still stands in for
+    /// either when they are not, so a painter on a lone picture still
+    /// draws every card.
     pub fn new(
         compositor: WgpuCompositor,
         still: &Path,
         width: u32,
         height: u32,
     ) -> Result<Painter, String> {
+        let dir = still.parent().unwrap_or(Path::new("."));
         let mut decoder = Decoder::open(still, &DecodeOptions::default().scaled_to(width, height))
             .map_err(|error| error.to_string())?;
         let still = decoder
             .next_frame()
             .map_err(|error| error.to_string())?
             .ok_or_else(|| format!("{} holds no picture", still.display()))?;
-        let turned = turned(&still);
+        let transition = load_still(&dir.join("transition-still.jpg"), width, height)
+            .unwrap_or_else(|| still.clone());
+        let transition_turned = turned(&transition);
+        let title_still = load_still(&dir.join("title-still.jpg"), width, height)
+            .unwrap_or_else(|| still.clone());
         let checker = checker(still.width(), still.height());
         Ok(Painter {
             compositor,
             still: Arc::new(still),
-            turned: Arc::new(turned),
+            transition: Arc::new(transition),
+            transition_turned: Arc::new(transition_turned),
+            title_still: Arc::new(title_still),
             checker: Arc::new(checker),
             title: None,
         })
@@ -297,7 +399,7 @@ impl Painter {
             }
             Drawing::Title(pass) => {
                 let (title, reveal) = self.title(width, height)?;
-                let ground = PlannedLayer::picture(detached_clip(), Arc::clone(&self.still));
+                let ground = PlannedLayer::picture(detached_clip(), Arc::clone(&self.title_still));
                 let overscan = (title.width() as f32 / width as f32)
                     .max(title.height() as f32 / height as f32);
                 let mut words = PlannedLayer::picture(detached_clip(), title);
@@ -312,22 +414,62 @@ impl Painter {
                     ..FramePlan::empty(width, height)
                 })
             }
-            Drawing::Cut(cut) => self
-                .compositor
-                .combine(
-                    width,
-                    height,
-                    card.moment as f32,
-                    &self.still,
-                    &self.turned,
-                    cut,
-                )
-                .ok_or("the transition's shader would not run")?,
+            Drawing::Cut(cut) => self.cut_frame(cut, card.moment as f32)?,
         };
         if self.compositor.lost() {
             return Err("the GPU device was lost".to_owned());
         }
         Ok(frame)
+    }
+
+    /// The cut between the transition still and its turned copy at
+    /// `cut`'s progress, through the same combine a clip's transition
+    /// goes through.
+    fn cut_frame(&mut self, cut: &TransitionPass, moment: f32) -> Result<Frame, String> {
+        let (width, height) = (self.transition.width(), self.transition.height());
+        self.compositor
+            .combine(
+                width,
+                height,
+                moment,
+                &self.transition,
+                &self.transition_turned,
+                cut,
+            )
+            .ok_or("the transition's shader would not run".to_owned())
+    }
+
+    /// Draws `card`'s cut at `progress` — one frame of its animated card —
+    /// and writes it to `path`. Only a transition card has frames.
+    pub fn draw_cut_at(&mut self, card: &Card, progress: f32, path: &Path) -> Result<(), String> {
+        let Drawing::Cut(cut) = &card.drawing else {
+            return Err(format!("{} is not a transition card", card.id));
+        };
+        let mut step = cut.clone();
+        step.progress = progress.clamp(0.0, 1.0);
+        let frame = self.cut_frame(&step, card.moment as f32)?;
+        if self.compositor.lost() {
+            return Err("the GPU device was lost".to_owned());
+        }
+        write_card(&frame, path)
+    }
+
+    /// Draws every frame of a transition card under `dir` and returns
+    /// their paths, in play order. Only a transition card has frames.
+    pub fn draw_frames(&mut self, card: &Card, dir: &Path) -> Result<Vec<PathBuf>, String> {
+        let frames = card.frames(dir);
+        if frames.is_empty() {
+            return Err(format!("{} is not a transition card", card.id));
+        }
+        let mut paths = Vec::with_capacity(frames.len());
+        for frame in &frames {
+            let Drawing::Cut(cut) = &frame.drawing else {
+                continue;
+            };
+            self.draw_cut_at(card, cut.progress, &frame.path)?;
+            paths.push(frame.path.clone());
+        }
+        Ok(paths)
     }
 
     /// The title a text effect's card treats, set once: white words with a
@@ -407,6 +549,10 @@ fn turned(still: &Frame) -> Frame {
 /// adapter is to be had - handing their ids to `report` a few at a time as
 /// they land, so a shelf fills as it goes, and a last time with `done`. A
 /// card that fails is logged and skipped: its package shows no picture.
+/// A transition's still arrives with its frames ([`Card::frames`]), drawn
+/// in the same round by the same painter, so a shelf that has the still
+/// has the motion too — and a still drawn before frames existed gains
+/// them on its next redraw, which an `EDITION` bump forces for every card.
 ///
 /// On a software adapter - WARP, lavapipe, the Android emulator's
 /// SwiftShader, a safe start's CONCAT_GPU=software - none are drawn unless
@@ -439,6 +585,15 @@ pub fn draw_all(
             {
                 return Err("a software adapter only; the cards are left undrawn".to_owned());
             }
+            // The stills a transition cuts from and a title sits over,
+            // beside the effects still, so the painter finds them in the
+            // same folder. A folder that cannot take them still draws:
+            // the painter falls back to the effects still for either.
+            for written in [transition_still_in(dir), title_still_in(dir)] {
+                if let Err(error) = written {
+                    log::warn!("cards: {error}");
+                }
+            }
             Painter::new(compositor, &still_in(dir)?, WIDTH, HEIGHT)
         });
     let mut painter = match painter {
@@ -452,7 +607,14 @@ pub fn draw_all(
     let mut batch = Vec::new();
     for card in cards {
         match painter.draw(card) {
-            Ok(()) => batch.push(card.id.clone()),
+            Ok(()) => {
+                batch.push(card.id.clone());
+                if card.is_transition() {
+                    if let Err(error) = painter.draw_frames(card, dir) {
+                        log::warn!("card {} frames: {error}", card.id);
+                    }
+                }
+            }
             Err(error) => log::warn!("card {}: {error}", card.id),
         }
         if batch.len() >= BATCH {
@@ -504,15 +666,44 @@ fn write_card(frame: &Frame, path: &Path) -> Result<(), String> {
     std::fs::rename(&part, path).map_err(|error| error.to_string())
 }
 
+/// The picture `bytes` holds, written to `path` when what is there
+/// differs and decoded at `width` by `height`: a transition or title
+/// still beside the effects still. None when it is not there to be read,
+/// and the painter falls back to the effects still.
+fn load_still(path: &Path, width: u32, height: u32) -> Option<Frame> {
+    let mut decoder =
+        Decoder::open(path, &DecodeOptions::default().scaled_to(width, height)).ok()?;
+    decoder.next_frame().ok()?
+}
+
+/// One still file, written into `dir` for a decoder to read, and its
+/// path. It is rewritten when it differs, so a build with a new still
+/// draws from it.
+fn still_file(dir: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, String> {
+    let path = dir.join(name);
+    if std::fs::read(&path).ok().as_deref() != Some(bytes) {
+        std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
+        std::fs::write(&path, bytes).map_err(|error| error.to_string())?;
+    }
+    Ok(path)
+}
+
 /// The still, written into `dir` for a decoder to read, and its path. It is
 /// rewritten when it differs, so a build with a new still draws from it.
 pub fn still_in(dir: &Path) -> Result<PathBuf, String> {
-    let path = dir.join("still.jpg");
-    if std::fs::read(&path).ok().as_deref() != Some(STILL) {
-        std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
-        std::fs::write(&path, STILL).map_err(|error| error.to_string())?;
-    }
-    Ok(path)
+    still_file(dir, "still.jpg", STILL)
+}
+
+/// The still a transition cuts from, written into `dir` beside the
+/// effects still, and its path.
+pub fn transition_still_in(dir: &Path) -> Result<PathBuf, String> {
+    still_file(dir, "transition-still.jpg", TRANSITION_STILL)
+}
+
+/// The still a text effect's title sits over, written into `dir` beside
+/// the effects still, and its path.
+pub fn title_still_in(dir: &Path) -> Result<PathBuf, String> {
+    still_file(dir, "title-still.jpg", TITLE_STILL)
 }
 
 #[cfg(test)]
@@ -610,6 +801,66 @@ mod tests {
         assert_ne!(in_passes("2"), in_passes("4"), "another size of picture");
     }
 
+    /// A text effect's card sets its title over the title still — the
+    /// girl making a peace sign — not the effects still. The catalogue
+    /// holds no shippable Text-category package today (the one Text
+    /// package, `concat.caption-reveal`, draws no card), so a package is
+    /// built from sources here. The drawn card is kept as
+    /// `title-still-check.jpg` beside the other cards when
+    /// `CONCAT_CARDS_DIR` is set, for a look.
+    #[test]
+    fn a_text_effects_card_is_drawn_over_the_title_still() {
+        let Some(compositor) = WgpuCompositor::new() else {
+            eprintln!("no usable GPU adapter; skipping");
+            return;
+        };
+        if compositor.on_software_adapter() && std::env::var_os("CONCAT_REQUIRE_GPU").is_none() {
+            eprintln!("a software adapter only, and CONCAT_REQUIRE_GPU is not set; skipping");
+            return;
+        }
+        let manifest = "format = 2\n[effect]\nid = \"a.text-gain\"\nname = \"Text Gain\"\nkind = \"effect\"\ncategory = \"Text\"\n[[param]]\nkey = \"gain\"\nlabel = \"Gain\"\nmax = 4\ndefault = 1\n[wgsl]\nentry = \"effect.wgsl\"\n";
+        let shader = "struct Params { gain: f32 }\nfn effect(uv: vec2<f32>) -> vec4<f32> { let c = sample(uv); return vec4<f32>(c.rgb * params.gain, c.a); }";
+        let package = Package::from_sources(manifest, None, Some(shader)).expect("loads");
+        let catalogue = Catalogue::builtin();
+        let dir = std::env::var_os("CONCAT_CARDS_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| scratch("title-still"));
+        let card = Card::of(&catalogue, &package, &dir).expect("a card");
+        assert!(
+            matches!(card.drawing, Drawing::Title(_)),
+            "a Text package draws a title card"
+        );
+        let still = still_in(&dir).expect("the still");
+        transition_still_in(&dir).expect("the transition still");
+        title_still_in(&dir).expect("the title still");
+        let mut painter = Painter::new(compositor, &still, WIDTH, HEIGHT).expect("a painter");
+        let out = dir.join("title-still-check.jpg");
+        painter.draw_to(&card, &out).expect("draws");
+        let frame = painter.frame(&card).expect("a frame");
+        let mean_diff = |other: &Frame| {
+            frame
+                .pixels()
+                .iter()
+                .zip(other.pixels())
+                .map(|(a, b)| f64::from(a.abs_diff(*b)))
+                .sum::<f64>()
+                / frame.pixels().len() as f64
+        };
+        let to_title = mean_diff(&painter.title_still);
+        let to_effects = mean_diff(&painter.still);
+        eprintln!(
+            "title-still check: {to_title:.2} from the title still, {to_effects:.2} from the effects still -> {}",
+            out.display()
+        );
+        assert!(
+            to_title < to_effects,
+            "the title card shows the title still, not the effects still"
+        );
+        if std::env::var_os("CONCAT_CARDS_DIR").is_none() {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+
     /// Pruning sweeps away a card no package draws any more and leaves the
     /// cards that are current, the still and anything else in the folder.
     #[test]
@@ -629,6 +880,98 @@ mod tests {
         assert!(!stale.exists(), "a stale card");
         assert!(other.exists() && still.exists(), "not cards");
         assert!(current.iter().all(Card::is_drawn), "current cards");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A transition's frames span its cut in TRANSITION_FRAMES steps,
+    /// each named of its own and none of them the still, and the three
+    /// Build #9 transitions are covered by the same path — a card and its
+    /// frames, no special case. An effect's card has no frames.
+    #[test]
+    fn transition_frames_span_the_cut() {
+        let catalogue = Catalogue::builtin();
+        let dir = Path::new("cards");
+        let all = cards(catalogue, dir);
+        let transitions: Vec<&Card> = all.iter().filter(|card| card.is_transition()).collect();
+        assert_eq!(transitions.len(), 31, "every transition has a card");
+        assert_eq!(
+            transition_frames(catalogue, dir).len(),
+            31 * TRANSITION_FRAMES,
+            "every transition has every frame"
+        );
+        for card in &transitions {
+            let frames = card.frames(dir);
+            assert_eq!(frames.len(), TRANSITION_FRAMES, "{}", card.id);
+            let mut seen = HashSet::new();
+            for (step, frame) in frames.iter().enumerate() {
+                assert!(frame.is_transition(), "{}", frame.path.display());
+                let Drawing::Cut(cut) = &frame.drawing else {
+                    unreachable!()
+                };
+                assert!(
+                    (cut.progress - step as f32 / (TRANSITION_FRAMES - 1) as f32).abs()
+                        < f32::EPSILON,
+                    "{} frame {step}",
+                    card.id
+                );
+                assert_ne!(frame.path, card.path, "a frame is not the still");
+                assert!(seen.insert(frame.path.clone()), "two frames share a name");
+                assert!(frame.path.starts_with(dir), "{}", frame.path.display());
+            }
+            let Drawing::Cut(first) = &frames.first().expect("a first frame").drawing else {
+                unreachable!()
+            };
+            assert_eq!(first.progress, 0.0, "all outgoing first");
+            let Drawing::Cut(last) = &frames.last().expect("a last frame").drawing else {
+                unreachable!()
+            };
+            assert_eq!(last.progress, 1.0, "all incoming last");
+        }
+        for id in [
+            "concat.flip",
+            "concat.diagonal-wipe",
+            "concat.shake-transition",
+        ] {
+            let card = all
+                .iter()
+                .find(|card| card.id == id)
+                .unwrap_or_else(|| panic!("{id} has a card"));
+            assert_eq!(card.frames(dir).len(), TRANSITION_FRAMES, "{id}");
+        }
+        let effect = all
+            .iter()
+            .find(|card| !card.is_transition())
+            .expect("an effect card");
+        assert!(effect.frames(dir).is_empty(), "an effect has no frames");
+    }
+
+    /// Pruning sweeps away a transition frame no package draws any more
+    /// and keeps the frames of the cards that are current.
+    #[test]
+    fn prune_sweeps_stale_transition_frames() {
+        let dir = scratch("prune-frames");
+        let catalogue = Catalogue::builtin();
+        let current: Vec<Card> = cards(catalogue, &dir)
+            .into_iter()
+            .filter(|card| card.is_transition())
+            .take(1)
+            .collect();
+        assert_eq!(current.len(), 1, "a transition card");
+        let frames = current[0].frames(&dir);
+        assert_eq!(frames.len(), TRANSITION_FRAMES);
+        std::fs::write(&current[0].path, b"card").expect("write");
+        for frame in &frames {
+            std::fs::write(&frame.path, b"frame").expect("write");
+        }
+        let stale = dir.join("concat.glow-0123456789abcdef-f03.jpg");
+        std::fs::write(&stale, b"old").expect("write");
+        prune(&dir, &current);
+        assert!(!stale.exists(), "a stale frame");
+        assert!(current[0].is_drawn(), "the still");
+        assert!(
+            frames.iter().all(|frame| frame.path.is_file()),
+            "the current frames"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -657,6 +1000,8 @@ mod tests {
             .map(PathBuf::from)
             .unwrap_or_else(|| scratch("draw"));
         let still = still_in(&dir).expect("the still");
+        transition_still_in(&dir).expect("the transition still");
+        title_still_in(&dir).expect("the title still");
         let mut painter = Painter::new(compositor, &still, WIDTH, HEIGHT).expect("a painter");
         let mut idle = Vec::new();
         let mut failed = Vec::new();
