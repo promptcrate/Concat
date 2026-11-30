@@ -483,6 +483,13 @@ pub fn run(draft: &mut Draft<Model>, op: &Op) {
                         reveal: false,
                         highlight: Default::default(),
                         word_fx: Default::default(),
+                        reveal_reverse: false,
+                        wipe: Default::default(),
+                        word_group: 0,
+                        slide_alternate: false,
+                        wave: 0.0,
+                        in_out_duration: None,
+                        loop_duration: None,
                     }),
                     _ => Some(CaptionLook::default()),
                 };
