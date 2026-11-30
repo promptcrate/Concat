@@ -27,8 +27,9 @@ export global SpeedRamp {
     /// The curve bends smoothly through its points, rather than running in
     /// straight lines between them.
     in property <bool> eased: true;
-    /// The preset the curve still is, by its place in `preset-names`; -1 for a
-    /// curve shaped by hand.
+    /// The preset the curve still is, by its place in `preset-names`:
+    /// 0 None, 1 a curve shaped by hand, 2 onwards the ready-made curves
+    /// in their order.
     in property <int> active-preset: -1;
     /// The presets' names, in their order.
     in property <[string]> preset-names;
