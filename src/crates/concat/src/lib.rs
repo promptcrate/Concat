@@ -1834,25 +1834,34 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         }));
     // The Captions page's Animations tab: its pickers and its library
     // write the lane look's motion and reveal, never the clip's.
+    // The footer checkbox is read at pick time through a weak handle
+    // taken here: a handler body cannot name `app` — the macro's own
+    // `app` is hygienically hidden from it, so the name would resolve
+    // to the window above and move it into the callback.
+    let weak = app.as_weak();
     app.global::<crate::ui::CaptionAnimation>()
         .on_motion_changed(on_window!(|state, field: ClipField, value: f32| {
-            // The footer checkbox, read at pick time: the state lives
-            // on the global, not in the callback's arguments, so the
-            // pickers' handlers stay as they are.
-            let apply_to_all = app
-                .global::<crate::ui::CaptionAnimation>()
-                .get_apply_to_all();
+            let apply_to_all = if let Some(app) = weak.upgrade() {
+                app.global::<crate::ui::CaptionAnimation>()
+                    .get_apply_to_all()
+            } else {
+                false
+            };
             state.set_caption_motion(field, f64::from(value), apply_to_all);
         }));
     app.global::<crate::ui::CaptionAnimation>()
         .on_reveal_changed(on_window!(|state, on: bool| {
             state.set_caption_reveal(on);
         }));
+    let weak = app.as_weak();
     app.global::<crate::ui::CaptionAnimation>()
         .on_animation_picked(on_window!(|state, index: i32| {
-            let apply_to_all = app
-                .global::<crate::ui::CaptionAnimation>()
-                .get_apply_to_all();
+            let apply_to_all = if let Some(app) = weak.upgrade() {
+                app.global::<crate::ui::CaptionAnimation>()
+                    .get_apply_to_all()
+            } else {
+                false
+            };
             state.apply_caption_animation(index, apply_to_all);
         }));
     // The Animations tab's four sub-tabs are browse lists over the
