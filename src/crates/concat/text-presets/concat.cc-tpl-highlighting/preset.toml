@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Highlighting" as a Cupcat template: the travelling highlight —
+# emphasis slides across the phrase word by word as spoken, the live
+# word bright, the rest muted.
+# Part 4: whole line shown; one word highlighted YELLOW (the active word).
+# The sampled frame showed yellow on the last word "alive" at ~68% — the
+# highlight may follow the video's actual speech rather than the caption's
+# word timing, or the word was misread at this size.
+# Honest limit: the YELLOW colour is IMPOSSIBLE (no per-word colour
+# channel); the travelling brighten is the stand-in.
+id = "concat.cc-tpl-highlighting"
+name = "Highlighting"
+language = "Latin"
+order = 724
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-left", seconds = 0.3 }
+
+[style]
+content = "Highlighting"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
