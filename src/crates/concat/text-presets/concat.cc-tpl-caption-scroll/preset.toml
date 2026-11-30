@@ -1,0 +1,28 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Caption Scroll" as a Cupcat template: SlideUp whole-line enter
+# with the word-by-word reveal and travelling highlight — the caption
+# scrolls up into place as the words arrive.
+# Part 4: the caption SCROLLS (text scrolls/moves); at ~69% "the words
+# come" were visible in white on a BLACK background box, rendered below as
+# the whole-line plate (one static rectangle, not a per-word box).
+id = "concat.cc-tpl-caption-scroll"
+name = "Caption Scroll"
+language = "Latin"
+order = 728
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "slide-up", seconds = 0.3 }
+
+[style]
+content = "Caption Scroll"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+background = "#000000"
+strokeWidth = 0.012
+strokeColor = "#000000"
