@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jareer Abdullah
+
+// The text variant of the motion cards: the same wall of cards as
+// MotionPicker, the same frames from the engine's own poses
+// (concat_core::motion, via MotionTiles), the same 33 ms timer — but
+// the card shows the words themselves animating, not a photo. CapCut
+// shows the text animating in its text-animation picker, and a photo
+// there reads as the wrong thing: the move is on the words. The sample
+// text is "ABC123", as CapCut's text-animation tiles show (Part 5
+// §(c)); a single letter for letter-driven entries like Karaoke is
+// what the caption rows do, and this one card shows the one sample for
+// every move.
+//
+// The sample moves exactly as a clip given that move will: the pose
+// comes from the slot's own MotionTile frames, sampled from
+// concat_core::motion like motion_tiles.rs does. The stretch in a
+// pose (sx, sy) has no Slint equivalent, as on the photo cards.
+//
+// The AnimatePanel's text branches no longer show this card: a text
+// clip browses the caption-library rows instead (Build #11, Stream 8),
+// and the rows carry their own per-word preview. The card stays as the
+// glyph-card variant for a text picker that wants one — footage keeps
+// the photo MotionPicker (Stream 4 owns that card's image input).
+
+import { Theme } from "../theme/theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { MotionPose, MotionTile } from "motion-picker.slint";
+
+component TextMotionCard inherits Rectangle {
+    in property <MotionTile> tile;
+    in property <string> label;
+    in property <bool> selected;
+    /// The None card: no glyph, a struck circle.
+    in property <bool> none;
+    in property <length> size: 72px;
+
+    callback clicked();
+
+    property <int> frame;
+    property <bool> playing: !root.none && (touch.has-hover || root.selected)
+        && root.tile.frames.length > 0;
+    property <MotionPose> pose: root.playing ? root.tile.frames[root.frame] : root.tile.still;
+
+    width: root.size;
+    height: root.size + 22px;
+
+    changed playing => { root.frame = 0; }
+
+    Timer {
+        interval: 33ms;
+        running: root.playing;
+        triggered => {
+            root.frame = Math.mod(root.frame + 1, Math.max(1, root.tile.frames.length));
+        }
+    }
+
+    Rectangle {
+        y: 0;
+        width: root.size;
+        height: root.size;
+        border-radius: Theme.r-lg;
+        clip: true;
+        background: root.none ? Theme.well : Theme.stage;
+
+        if !root.none: Text {
+            text: "ABC123";
+            font-size: 16px;
+            color: Theme.fg;
+            width: parent.width;
+            height: parent.height;
+            // The sample wanders with the pose like the photo does on
+            // its card: dx/dy across the tile, scale and rotation
+            // about its centre, opacity as the move fades it.
+            x: parent.width * root.pose.dx;
+            y: parent.height * root.pose.dy;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            transform-rotation: root.pose.rotation * 1deg;
+            transform-scale: root.pose.scale;
+            opacity: Math.max(0, Math.min(1, root.pose.opacity));
+        }
+
+        if root.none: Icon {
+            glyph: Glyph.close;
+            size: 22px;
+            tint: Theme.fg-muted;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+
+    // The selected wash, over the sample and under the ring: the accent
+    // at wash strength, so the picked move reads as picked at a glance.
+    if root.selected: Rectangle {
+        y: 0;
+        width: root.size;
+        height: root.size;
+        border-radius: Theme.r-lg;
+        background: Theme.accent-soft;
+    }
+
+    // The ring sits over the sample, not under it, so sample text moving
+    // past the edge never covers it.
+    Rectangle {
+        y: 0;
+        width: root.size;
+        height: root.size;
+        border-radius: Theme.r-lg;
+        border-width: root.selected ? 2px : (touch.has-hover ? 1px : 0px);
+        border-color: root.selected ? Theme.accent : Theme.line-strong;
+    }
+
+    Text {
+        y: root.size + 4px;
+        width: root.size;
+        height: 16px;
+        text: root.label;
+        font-size: Theme.fs-sm;
+        color: root.selected ? Theme.fg : Theme.fg-muted;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// The glyph cards for one list - None first - wrapped into as many
+/// columns as the width holds, each as wide as the columns leave.
+/// The same interface as MotionPicker, so the AnimatePanel can swap
+/// one for the other by clip kind.
+export component TextMotionPicker inherits Rectangle {
+    in property <[MotionTile]> tiles;
+    /// The moves' names, in the tiles' order, without None.
+    in property <[string]> labels;
+    in property <string> none-label;
+    /// Which is picked, as a place in `tiles`; -1 for None.
+    in property <int> current;
+
+    callback picked(index: int);
+
+    property <length> gap: Theme.gap;
+    property <int> columns: Math.max(3, Math.floor((root.width + root.gap) / (72px + root.gap)));
+    property <length> size: (root.width - (root.columns - 1) * root.gap) / root.columns;
+    property <int> count: root.tiles.length + 1;
+    property <int> rows: Math.ceil(root.count / root.columns);
+
+    height: root.rows * (root.size + 22px) + (root.rows - 1) * root.gap;
+
+    for i in root.count: TextMotionCard {
+        x: Math.mod(i, root.columns) * (root.size + root.gap);
+        y: Math.floor(i / root.columns) * (root.size + 22px + root.gap);
+        size: root.size;
+        none: i == 0;
+        tile: i == 0 ? root.tiles[0] : root.tiles[i - 1];
+        label: i == 0 ? root.none-label : root.labels[i - 1];
+        selected: root.current == i - 1;
+        clicked => { root.picked(i - 1); }
+    }
+}
