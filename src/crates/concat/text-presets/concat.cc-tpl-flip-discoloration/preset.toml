@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Flip Discoloration" as a Cupcat template: Flip enter + Travel
+# highlight, word by word as spoken.
+# Honest limit: the colour half is IMPOSSIBLE (no per-word colour
+# channel) — dropped, not rendered. The flip here is the whole-line 2D
+# `cos()` squash on entrance; a true per-word flip needs the unbuilt
+# `WordFx::Flip` knob, so the flip does not repeat per word.
+# Part 4: each word flips and changes colour, SLOW — at ~12% only "Watch",
+# at ~46–48% only "Watch this". The preset's whole-line Flip enter +
+# Travel is a stand-in for that per-word flip.
+id = "concat.cc-tpl-flip-discoloration"
+name = "Flip Discoloration"
+language = "Latin"
+order = 717
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "flip", seconds = 0.3 }
+
+[style]
+content = "Flip Discoloration"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
