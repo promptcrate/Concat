@@ -42,6 +42,10 @@ component MotionCard inherits Rectangle {
     in property <bool> selected;
     /// The None card: no picture, a struck circle.
     in property <bool> none;
+    /// The picture the move plays on: the clip's own thumbnail for a
+    /// footage clip, empty for anything else, so the card falls back
+    /// to the bundled still.
+    in property <image> picture;
     in property <length> size: 72px;
 
     callback clicked();
@@ -73,7 +77,10 @@ component MotionCard inherits Rectangle {
         background: root.none ? Theme.well : Theme.stage;
 
         if !root.none: Image {
-            source: @image-url("../assets/motion-still.jpg");
+            // The clip's own thumbnail when one was supplied, else the
+            // bundled still: an empty image is zero wide, so the test
+            // is the picture's width.
+            source: root.picture.width > 0 ? root.picture : @image-url("../assets/motion-still.jpg");
             image-fit: cover;
             width: parent.width * Math.max(0, root.pose.scale * root.pose.sx);
             height: parent.height * Math.max(0, root.pose.scale * root.pose.sy);
@@ -137,6 +144,10 @@ export component MotionPicker inherits Rectangle {
     /// The moves' names, in the tiles' order, without None.
     in property <[string]> labels;
     in property <string> none-label;
+    /// The picture every card plays on: the clip's own thumbnail for a
+    /// footage clip, empty for anything else, so the cards fall back
+    /// to the bundled still.
+    in property <image> picture;
     /// Which is picked, as a place in `tiles`; -1 for None.
     in property <int> current;
 
@@ -155,6 +166,7 @@ export component MotionPicker inherits Rectangle {
         y: Math.floor(i / root.columns) * (root.size + 22px + root.gap);
         size: root.size;
         none: i == 0;
+        picture: root.picture;
         tile: i == 0 ? root.tiles[0] : root.tiles[i - 1];
         label: i == 0 ? root.none-label : root.labels[i - 1];
         selected: root.current == i - 1;
