@@ -1,0 +1,24 @@
+# CapCut "Green Text" as a Cupcat template: a STYLE, not an animation.
+# The whole line is a static green fill from the first frame. It is NOT
+# a travelling green word: CapCut's green active word needs a per-word
+# colour channel, and the reveal shader only brightens (x1.3) and dims
+# (0.45 alpha) - it never recolours a word.
+# Verified vs Part 4 (2026-11-30): ACTIVE word shown in GREEN (at ~69%
+# "the" was the green word) — the travelling-green animation stays
+# IMPOSSIBLE; this static green fill is the style stand-in.
+id = "concat.cc-tpl-green-text"
+name = "Green Text"
+language = "Latin"
+order = 704
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[style]
+content = "Green Text"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#22c55e"
+strokeWidth = 0.01
+strokeColor = "#000000"
