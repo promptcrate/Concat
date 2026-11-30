@@ -1,0 +1,27 @@
+# CapCut "Yellow Shell" as a Cupcat template: the CURRENT word is
+# highlighted YELLOW — a yellow shell/background around the ACTIVE word
+# (Part 4: at ~68% "the" was the yellow word; whole line shown).
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# Honest limit: the preset's yellow plate is the WHOLE LINE (one static
+# rectangle) + Travel highlight — a stand-in only. The plate does not
+# track the active word; only the travelling brighten moves.
+id = "concat.cc-tpl-yellow-shell"
+name = "Yellow Shell"
+language = "Latin"
+order = 705
+reveal = true
+highlight = "travel"
+word_fx = "soft"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Yellow Shell"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.085
+color = "#111111"
+background = "#ffe14a"
+shadow = false
