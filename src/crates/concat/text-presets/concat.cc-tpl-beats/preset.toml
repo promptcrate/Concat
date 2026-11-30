@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Beats" as a Cupcat template: Heartbeat loop + Travel highlight
+# + Pop word fx — each word pulses in rhythm as it is spoken, the
+# arrival flash marking the beat.
+# Honest limit: a pulse locked to the MUSIC tempo is NOT covered — Cupcat
+# has no beat/audio-tempo input — so the beat here is the word start,
+# not the music.
+# Part 4: words pop/bounce in on the beat; slow — at ~46% only "Watch
+# this" was legible. Confirmed.
+id = "concat.cc-tpl-beats"
+name = "Beats"
+language = "Latin"
+order = 740
+reveal = true
+highlight = "travel"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+cycle = { loop = "heartbeat", seconds = 1.2, amount = 1.0 }
+
+[style]
+content = "Beats"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
