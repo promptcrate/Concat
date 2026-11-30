@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Twist" as a Cupcat template, honest name "Tilted Line": the whole
+# line arrives with a Swing — a visible whole-line rotation that settles
+# flat — standing in for the held twist.
+# Part 4 CORRECTS the scope: Twist is WHOLE-LINE (text twisted/rotated at
+# an angle, full sentence visible, slightly twisted at ~68%) — NOT per-word,
+# so it is a whole-line stand-in, not IMPOSSIBLE.
+# Honest limit: the HELD tilt is IMPOSSIBLE — no preset key holds a static
+# rotation, so the line rests flat after the swing; only the arrival
+# rotates. A static tilt would need a rotation key presets cannot route.
+id = "concat.cc-tpl-tilted-line"
+name = "Tilted Line"
+language = "Latin"
+order = 745
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+enter = { move = "swing", seconds = 0.4 }
+exit = { move = "fade", seconds = 0.2 }
+
+[style]
+content = "Tilted Line"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
