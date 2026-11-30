@@ -28,6 +28,7 @@ pub mod retime;
 pub mod shader;
 #[cfg(test)]
 mod speed_curve_tests;
+pub mod templates;
 pub mod time;
 pub mod timeline;
 
