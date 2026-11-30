@@ -10,6 +10,16 @@ impl Studio {
     /// One field of the selected clip, on the echo. `clip_commit` turns the
     /// accumulated edits into commands.
     pub fn clip_set(&mut self, field: ClipField, value: f32) {
+        // The Animate panel's "Apply to all" checkbox, sent through the
+        // panel's `set` as a control field: there is no other channel
+        // from the panel to Rust that does not ripple through every
+        // inspector panel's forwarding. It only stores the flag, and a
+        // motion pick below reads it. It writes nothing, starts no
+        // preview and commits nothing.
+        if field == ClipField::MotionApplyToAll {
+            self.animate_apply_to_all = value != 0.0;
+            return;
+        }
         // Some words selected in the text box: the typography they can
         // wear goes on those words alone.
         if let Some((id, start, end)) = self.styled_words()
@@ -22,7 +32,11 @@ impl Studio {
             return;
         }
         // A title's look on a caption is every caption's on its lane.
-        let mut ids = if text_style_field(field) {
+        // A motion pick with "Apply to all" on writes to every clip of
+        // the same kind instead; see `motion_apply_targets`.
+        let mut ids = if is_motion_pick(field) && self.animate_apply_to_all {
+            self.motion_apply_targets()
+        } else if text_style_field(field) {
             self.style_targets()
         } else {
             self.edit_targets()
@@ -96,6 +110,66 @@ impl Studio {
                 set_field(clip, kind, field, value, at, &streams);
             });
         }
+        // A tile pick previews the clip it landed on: the playhead to
+        // the clip's start, playing from there (CapCut Parts 4–6
+        // working notes). The None tile (-1) clears and does not start
+        // playback, and a duration knob is another field and never
+        // previews. A batch previews its first clip.
+        if is_motion_pick(field) && value >= 0.0 {
+            if let Some(start) = self
+                .commit_targets
+                .first()
+                .and_then(|id| self.clip(id))
+                .map(doc_view::start_s)
+            {
+                self.preview_from(start as f32);
+            }
+        }
+    }
+
+    /// The clips an "Apply to all" motion pick writes to: every clip
+    /// of the same kind as the one the Animate panel shows, in the
+    /// whole project — the panel's clip first, then the rest in
+    /// timeline order. "Kind" is the inspector's own grouping
+    /// (`inspector_family`): footage is video and stills together,
+    /// text is titles, so one pick covers every video and still, or
+    /// every title. Clips on locked lanes are left out, as a batch
+    /// leaves them out; the panel's own clip is written even so, as a
+    /// lone selection is today. A None pick (-1) clears the slot on
+    /// every one of them, through the same `set_field` write a
+    /// single-clip None takes. The echo holds them together, so the
+    /// commit that follows lands them as one undo step — the same
+    /// batching a multi-selection already gets.
+    ///
+    /// Scope, honestly: CapCut's "Apply to all" checkbox sits at the
+    /// bottom of the same popups (Parts 4–5), but its exact scope
+    /// across multiple clips was NOT tested in the study — only one
+    /// clip remained on the timeline for the caption test, and the
+    /// multi-clip test was never done for text or footage either. So
+    /// this takes the plain reading of the label: all clips of the
+    /// same kind in the project. A title on a caption lane is in the
+    /// text scope, although its own motion is not what renders — the
+    /// lane look is, picked on the Captions page — so the write lands
+    /// but shows nothing there; the Captions page's box is the one
+    /// that moves captions.
+    fn motion_apply_targets(&self) -> Vec<String> {
+        let Some(first) = self.selection.first().cloned() else {
+            return Vec::new();
+        };
+        let Some(family) = self
+            .clip(&first)
+            .map(|clip| inspector_family(self.kind(clip)))
+        else {
+            return Vec::new();
+        };
+        let mut ids = vec![first.clone()];
+        ids.extend(self.clips().into_iter().filter_map(|(id, clip)| {
+            (id != first
+                && !self.lane_locked(clip.lane)
+                && inspector_family(self.kind(clip)) == family)
+                .then_some(id)
+        }));
+        ids
     }
 
     pub fn clip_set_text(&mut self, field: ClipTextField, value: &str) {
@@ -171,6 +245,21 @@ impl Studio {
         self.commit_pending = true;
         self.request_preview();
     }
+}
+
+/// Whether `field` is an animation tile pick — In, Out, Loop, Combo, a
+/// footage preset or a caption-library row — rather than a knob: a pick
+/// previews the clip, a knob does not.
+fn is_motion_pick(field: ClipField) -> bool {
+    matches!(
+        field,
+        ClipField::MotionIn
+            | ClipField::MotionOut
+            | ClipField::MotionLoop
+            | ClipField::MotionCombo
+            | ClipField::MotionPreset
+            | ClipField::MotionLibrary
+    )
 }
 
 /// Whether `field` is part of a title's look - what a caption shares with
@@ -312,6 +401,16 @@ fn set_field(clip: &mut Item, kind: Kind, field: ClipField, value: f64, at: Tick
         | ClipField::MotionLoop
         | ClipField::MotionLoopSeconds
         | ClipField::MotionLoopAmount => set_motion(&mut clip.picture.motion, field, value),
+        ClipField::MotionCombo => set_combo(&mut clip.picture.motion, value),
+        ClipField::MotionPreset => set_footage_preset(&mut clip.picture.motion, value),
+        // A caption-library row onto the clip's own motion: the row's
+        // whole combo at once; see `set_library_motion`.
+        ClipField::MotionLibrary => {
+            let len = doc_view::len_s(clip);
+            let words =
+                doc_view::title(clip).map_or(0, |title| title.content.split_whitespace().count());
+            set_library_motion(&mut clip.picture.motion, len, words, value);
+        }
         ClipField::Volume => write_keyable(clip, KeyProperty::Volume, value.max(0.0), at),
         ClipField::Speed => {
             // A rate set by hand is a constant rate, so a curve the clip had
@@ -423,7 +522,9 @@ fn tidy_crop(mut crop: model::Crop) -> Option<model::Crop> {
 
 /// One of the Animate cards' fields onto an item's motion: a move or a loop
 /// picked by its place in the card's list - none past it - or its length,
-/// or a loop's amount.
+/// or a loop's amount. The third slot is the same `repeat` slot the
+/// footage Combo tab writes through `ClipField::MotionCombo` (see
+/// `set_combo`): called Loop on a text clip, Combo on footage.
 fn set_motion(motion: &mut model::Motion, field: ClipField, value: f64) {
     let place = usize::try_from(value.round() as i64).ok();
     let length = |seconds: f64| doc_view::len(seconds.clamp(0.05, 60.0));
@@ -478,11 +579,140 @@ fn set_motion(motion: &mut model::Motion, field: ClipField, value: f64) {
     }
 }
 
+/// A Combo pick onto an item's motion: the footage tab's pick for the
+/// continuous-motion slot — the same `repeat` slot `set_motion`
+/// writes for the text Loop tab, so no new model type exists. The
+/// place is into `COMBO_ENTRIES` in `panes/footage_combo`, not into
+/// `Cycle::ALL`: several Combo names share one Cycle. Below zero is
+/// the None row, which clears the slot; a place past the table, and a
+/// motion that was never set, are left alone. The lap and amount a
+/// combo already has survive the pick, as a loop pick keeps them.
+fn set_combo(motion: &mut model::Motion, value: f64) {
+    let place = usize::try_from(value.round() as i64).ok();
+    let length = |seconds: f64| doc_view::len(seconds.clamp(0.05, 60.0));
+    let (lap, amount) = motion
+        .repeat
+        .as_ref()
+        .map_or((length(1.0), 1.0), |held| (held.lap, held.amount));
+    motion.repeat = place
+        .and_then(crate::panes::footage_combo::combo_cycle)
+        .map(|kind| model::Loop {
+            name: kind.name().to_owned(),
+            lap,
+            amount,
+        });
+}
+
+/// A footage preset pick onto an item's motion: one pick sets the
+/// entrance, the exit and the combo together, at the preset's lengths.
+/// There is still no Combo type for footage - the three slots stay
+/// independent Options, and the preset is only data that writes them
+/// at once; the commit that follows lands all three as one undo step,
+/// because the echo holds them together. Below zero is the None row:
+/// the whole animation off at once. A place past the table, and a
+/// motion that was never set, are left alone.
+fn set_footage_preset(motion: &mut model::Motion, value: f64) {
+    if value < 0.0 {
+        *motion = model::Motion::default();
+        return;
+    }
+    let Some(preset) = usize::try_from(value.round() as i64)
+        .ok()
+        .and_then(|place| crate::panes::footage_presets::FOOTAGE_PRESETS.get(place))
+    else {
+        return;
+    };
+    *motion = crate::panes::footage_presets::preset_motion(preset);
+}
+
+/// A caption-library row onto an item's motion: the row's whole combo —
+/// entrance, exit and loop together, at the lengths the caption timing
+/// gives for a clip `len` seconds long saying `words` words — one
+/// animation per clip, as the Captions tab's pick is one per caption.
+/// Below zero is the None row: the whole animation off at once. A place
+/// past the table is left alone.
+///
+/// Only the motion lands. A plain title has nowhere to keep the entry's
+/// word-by-word half — reveal, highlight, word effect and the reveal
+/// gates live on a caption lane's look (`CaptionLook`), not on a clip's
+/// motion — so that half is dropped, honestly: the row still previews
+/// it (the per-word preview rides the row in the popup), but the clip
+/// renders its whole line at once. The lengths still follow
+/// `animation_motion_for`, whose entrance length paces the reveal the
+/// clip does not do; that is a slower entrance, not a faked reveal.
+/// A title on a caption lane is rendered from the lane look, so its
+/// animation is picked on the Captions page's Animations tab, not here;
+/// this writes the clip's own motion, which is what a free-standing
+/// text clip renders.
+fn set_library_motion(motion: &mut model::Motion, len: f64, words: usize, value: f64) {
+    if value < 0.0 {
+        *motion = model::Motion::default();
+        return;
+    }
+    let Some(entry) = usize::try_from(value.round() as i64)
+        .ok()
+        .and_then(|place| crate::panes::captions::CAPTION_ANIMATIONS.get(place))
+    else {
+        return;
+    };
+    *motion = crate::panes::captions::animation_motion_for(entry, len, words);
+}
+
 impl Studio {
+    /// The selected clip's own picture for the Animate panel's cards,
+    /// for a video or still clip: the media bin's thumbnail when it has
+    /// one, else the project's cached `{stem}.thumb.jpg` on disk - the
+    /// same pipeline the bin restores from; see host.rs. Nothing for a
+    /// title, a sound or anything else, which keeps the bundled still
+    /// the cards show. A clip whose thumbnail is not drawn yet falls
+    /// back the same way, silently.
+    pub(super) fn selected_clip_thumbnail(&self, clip: &Item) -> slint::Image {
+        let Some(media) = doc_view::media_of(self.doc(), clip) else {
+            return slint::Image::default();
+        };
+        if !matches!(
+            media.kind,
+            model::MediaKind::Video | model::MediaKind::Image
+        ) {
+            return slint::Image::default();
+        }
+        let Some(id) = doc_view::media_id(clip) else {
+            return slint::Image::default();
+        };
+        let id = id.to_string();
+        if let Some(image) = self.media.thumbs.get(&id) {
+            return image.clone();
+        }
+        let Some(session) = self.session.as_ref() else {
+            return slint::Image::default();
+        };
+        cached_media_art(session.path(), &id, &media.path, media.kind.clone())
+            .thumbnail
+            .unwrap_or_default()
+    }
+
+    /// The caption lanes a Captions-page pick writes to: every lane
+    /// when "Apply to all" is on, else only the first lane — the lane
+    /// whose look the tab shows (see the publish in
+    /// studio/keyframes.rs). CapCut's "Apply to all" sits at the
+    /// bottom of the same popup (Parts 4–5), but its exact multi-clip
+    /// scope was NOT tested in the study — only one caption remained
+    /// on the timeline — so the on-scope takes the plain reading of
+    /// the label: all caption lanes' looks.
+    fn caption_apply_lanes(&self, apply_to_all: bool) -> Vec<(LaneId, model::CaptionLook)> {
+        let mut lanes = crate::panes::captions::caption_lane_looks(self);
+        if !apply_to_all {
+            lanes.truncate(1);
+        }
+        lanes
+    }
+
     /// A motion pick on the Captions page's Animations tab: the lane
     /// look's motion, so every caption on the lane takes it. One undo
-    /// step per pick; the clip's own motion is untouched.
-    pub fn set_caption_motion(&mut self, field: ClipField, value: f64) {
+    /// step per pick; the clip's own motion is untouched. With "Apply
+    /// to all" on, every caption lane takes it; off, only the first
+    /// lane — the one the tab shows.
+    pub fn set_caption_motion(&mut self, field: ClipField, value: f64, apply_to_all: bool) {
         if !matches!(
             field,
             ClipField::MotionIn
@@ -495,18 +725,20 @@ impl Studio {
         ) {
             return;
         }
-        let lanes = crate::panes::captions::caption_lane_looks(self);
+        let lanes = self.caption_apply_lanes(apply_to_all);
         if lanes.is_empty() {
             return;
         }
         self.flush_commit();
+        // A move tile picked, rather than a duration edited: the pick
+        // previews the captions below.
+        let repick = matches!(
+            field,
+            ClipField::MotionIn | ClipField::MotionOut | ClipField::MotionLoop
+        );
         let commands: Vec<Command> = lanes
             .into_iter()
             .map(|(lane, mut look)| {
-                let repick = matches!(
-                    field,
-                    ClipField::MotionIn | ClipField::MotionOut | ClipField::MotionLoop
-                );
                 set_motion(&mut look.motion, field, value);
                 // A move pick re-times the lengths to the durations the
                 // lane holds, or the proportional timing where it holds
@@ -527,6 +759,12 @@ impl Studio {
             })
             .collect();
         self.apply(Command::Batch { commands });
+        // A move tile picked previews the captions: the playhead to the
+        // first caption, playing from there. A None tile (-1) and a
+        // duration edit do not start playback.
+        if repick && value >= 0.0 {
+            self.preview_caption_animation();
+        }
     }
 
     /// The word-by-word reveal switch on the Captions page's Animations
@@ -566,8 +804,10 @@ impl Studio {
     /// only, so the clear lives here, beside the pick. Like a pick,
     /// it resets the durations and lands on every caption lane in
     /// one undo step. Nothing when the pick names no entry and is
-    /// not the None tile, or there is no caption lane yet.
-    pub fn apply_caption_animation(&mut self, index: i32) {
+    /// not the None tile, or there is no caption lane yet. With
+    /// "Apply to all" off, the pick — and the None clear — land only
+    /// on the first lane; see `caption_apply_lanes`.
+    pub fn apply_caption_animation(&mut self, index: i32, apply_to_all: bool) {
         // The None tile alone clears; any other index that names no
         // entry is ignored, as before.
         let clear = index == -1;
@@ -581,7 +821,7 @@ impl Studio {
         if !clear && entry.is_none() {
             return;
         }
-        let lanes = crate::panes::captions::caption_lane_looks(self);
+        let lanes = self.caption_apply_lanes(apply_to_all);
         if lanes.is_empty() {
             return;
         }
@@ -625,6 +865,26 @@ impl Studio {
             })
             .collect();
         self.apply(Command::Batch { commands });
+        // A row picked previews the captions; the None tile clears and
+        // does not start playback (CapCut Parts 4–6 working notes).
+        if !clear {
+            self.preview_caption_animation();
+        }
+    }
+
+    /// A caption pick's preview: the playhead to the first caption on
+    /// any caption lane, playing from there — CapCut seeks to the clip
+    /// start and starts playback on a tile click. Nothing when there
+    /// is no caption yet.
+    fn preview_caption_animation(&mut self) {
+        let start = crate::panes::captions::caption_lanes(self.doc())
+            .into_iter()
+            .filter_map(|lane| crate::panes::captions::first_caption_on(self.doc(), lane))
+            .filter_map(|id| self.clip(&id).map(doc_view::start_s))
+            .fold(f64::INFINITY, f64::min);
+        if start.is_finite() {
+            self.preview_from(start as f32);
+        }
     }
 
     /// A duration set on the Animations tab's footer, after a tile pick:
