@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Typing" as a Cupcat template: words type on one by one with
+# the travelling bright word and a slide arrival (same behaviour as
+# "Word Typewriter").
+# Part 4: typewriter, letters one by one left to right — at ~60% it read
+# "Watch this pop and see how the wo" (mid-word "wo"); the text sits on a
+# BLACK background box, rendered below as the whole-line plate.
+# Honest limit: CapCut types per LETTER; Cupcat has no per-character
+# reveal, so this types word by word. No cursor glyph exists either.
+id = "concat.cc-tpl-typing"
+name = "Typing"
+language = "Latin"
+order = 723
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Typing"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+background = "#000000"
+strokeWidth = 0.012
+strokeColor = "#000000"
