@@ -9,7 +9,7 @@ import { HairlineSplitter } from "splitter.slint";
 import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
 import { ClipField, ClipKind, ClipTextField, SelectedClipData, TextAlignment } from "../timeline/model.slint";
 import { CatalogueEntryData, Library } from "../inspector/clip-inspector.slint";
-import { SearchField, SwitchRow } from "../inspector/controls.slint";
+import { Param, ParamFormat, SearchField, SwitchRow } from "../inspector/controls.slint";
 import { MotionPicker, MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
 import { TextPanel } from "../inspector/text-panel.slint";
 import { SegmentedControl } from "../primitives/segmented-control.slint";
@@ -20,7 +20,7 @@ import { Wave } from "../primitives/wave.slint";
 import { ContextMenu, MenuItemData } from "../primitives/context-menu.slint";
 import { SourcePreview } from "source-preview.slint";
 import { Sounds, SoundList, VoiceList } from "audio-page.slint";
-import { CaptionAnimation, CaptionsForm, CaptionsSheetData, CaptionStyles } from "../dialogs/captions.slint";
+import { CaptionAnimation, CaptionAnimationEntry, CaptionsForm, CaptionsSheetData, CaptionStyles } from "../dialogs/captions.slint";
 
 export { SourcePreview }
 
@@ -1794,15 +1794,191 @@ component Empty inherits VerticalLayout {
     }
 }
 
+/// One row of the Animations tab's library: the entry's name and
+/// family, an auto-playing preview of the slot's own motion, and the
+/// read-along mode badge where the entry travels or fills. `slot` is
+/// 0 In, 1 Out, 2 Loop, 3 Captions, and picks which motion the "Aa"
+/// previews: the entrance, the exit, the loop, or the entrance the
+/// Captions row arrives on. The badge is what makes the Captions rows
+/// readable before picking: TRAVEL is one live word, FILL is the fill
+/// that stays lit.
+component CaptionAnimRow inherits Rectangle {
+    in property <CaptionAnimationEntry> entry;
+    in property <int> slot;
+    in property <bool> current;
+
+    callback picked();
+
+    height: 36px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.current ? #6366f1 : #252c40;
+    background: root.current ? #202638 : #181c29;
+
+    /// The row's auto-playing preview: the entry's own motion for the
+    /// slot, looped at a small wander so the "Aa" stays in its corner
+    /// while it moves. The stretch in a pose (sx, sy) has no Slint
+    /// equivalent, as on the cards.
+    property <[MotionPose]> preview-frames: root.slot == 1
+        ? (root.entry.exit >= 0 ? MotionTiles.exit[root.entry.exit].frames : [])
+        : root.slot == 2
+        ? (root.entry.cycle >= 0 ? MotionTiles.cycle[root.entry.cycle].frames : [])
+        : root.entry.enter >= 0 ? MotionTiles.enter[root.entry.enter].frames
+        : root.entry.cycle >= 0 ? MotionTiles.cycle[root.entry.cycle].frames : [];
+    property <int> preview-frame: 0;
+    property <MotionPose> preview-pose: root.preview-frames.length > 0
+        ? root.preview-frames[Math.mod(root.preview-frame, root.preview-frames.length)]
+        : { dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1, sx: 1, sy: 1 };
+
+    Timer {
+        interval: 33ms;
+        running: root.preview-frames.length > 0;
+        triggered => {
+            root.preview-frame = Math.mod(root.preview-frame + 1, Math.max(1, root.preview-frames.length));
+        }
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 10px;
+        padding-right: root.entry.highlight > 0 ? 112px : 56px;
+        spacing: 8px;
+
+        Text {
+            text: root.entry.name;
+            color: #f1f5f9;
+            font-size: Theme.fs;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.entry.family;
+            color: #94a3b8;
+            font-size: Theme.fs-sm;
+            vertical-alignment: center;
+        }
+    }
+
+    Text {
+        text: "Aa";
+        color: #818cf8;
+        font-size: 16px;
+        width: 44px;
+        height: parent.height;
+        x: parent.width - 56px + 24px * root.preview-pose.dx;
+        y: 10px * root.preview-pose.dy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        opacity: root.preview-pose.opacity;
+        transform-rotation: root.preview-pose.rotation * 1deg;
+        transform-scale: root.preview-pose.scale;
+    }
+
+    /// The read-along mode badge, so the new Travel/Fill behaviour is
+    /// visible on the row before picking: the entry's highlight, not
+    /// just its whole-line motion.
+    if root.entry.highlight > 0: Rectangle {
+        width: 52px;
+        height: 18px;
+        x: parent.width - 112px;
+        y: 9px;
+        border-radius: 9px;
+        background: #6366f1;
+        Text {
+            text: root.entry.highlight == 1 ? "TRAVEL" : "FILL";
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: Theme.weight-title;
+            width: parent.width;
+            height: parent.height;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+}
+
+/// The None tile that opens each sub-tab's list: the animation
+/// cleared. The struck circle is the app's None mark, as the motion
+/// picker's None card wears it (a close glyph in a ring), since the
+/// bundled font carries no ⊘ glyph of its own.
+component CaptionNoneRow inherits Rectangle {
+    in property <bool> current;
+
+    callback picked();
+
+    height: 36px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.current ? #6366f1 : #252c40;
+    background: root.current ? #202638 : #181c29;
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        alignment: center;
+
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            border-width: 1.5px;
+            border-color: #94a3b8;
+
+            Icon {
+                glyph: Glyph.close;
+                size: 10px;
+                tint: #94a3b8;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+
+        Text {
+            text: I18n.t("common.none");
+            color: #f1f5f9;
+            font-size: Theme.fs;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+}
+
 /// The Captions page's panel, under the generation form: three tabs for
 /// the captions already on the timeline. Templates lists the text
 /// presets as cards, and a pick restyles the caption lanes in that
 /// preset's look, motion and reveal. Style is the text inspector for the
-/// selected caption. Animations is the lane look's motion - in, out and
-/// loop pickers, the word-by-word reveal switch, and the library of
-/// named combos - all of which write the lane look, never the clip's
-/// own motion. The clip's Animate panel is untouched: it stays the
-/// visual motion panel for non-caption clips.
+/// selected caption. Animations is the lane look's motion - four
+/// sub-tabs (In, Out, Loop, Captions) that browse the one library,
+/// each row applying its whole combo, one animation per caption,
+/// in, out and loop pickers, the word-by-word reveal switch, and the
+/// In/Out and Loop duration footer - all of which write the lane look,
+/// never the clip's own motion. The clip's Animate panel is untouched:
+/// it stays the visual motion panel for non-caption clips.
 component CaptionsPanel inherits VerticalLayout {
     /// The selected clip, for the Style tab's text inspector.
     in property <SelectedClipData> selected-clip;
@@ -1825,6 +2001,28 @@ component CaptionsPanel inherits VerticalLayout {
     in-out property <int> tab;
     /// Which motion page is up: 0 In, 1 Out, 2 Loop.
     property <int> anim-page;
+    /// Which animation sub-tab is up: 0 In, 1 Out, 2 Loop, 3 Captions.
+    property <int> anim-slot;
+    /// The footer durations, seeded from the lane look — not bound, so
+    /// a tile pick's reset to 0.5 s lands here without the Param
+    /// echoing it back as a duration the person set (a Param only
+    /// reports gestures, never a programmatic write).
+    property <float> in-out-seconds;
+    property <float> loop-seconds;
+    /// Mirrors of the lane look's durations, so a tile pick's reset
+    /// (or any other change from Rust) re-seeds the footer fields: a
+    /// `changed` handler cannot watch a global's property directly.
+    property <float> in-out-mirror: CaptionAnimation.in-out-duration;
+    property <float> loop-mirror: CaptionAnimation.loop-duration;
+
+    function seed-durations() {
+        root.in-out-seconds = CaptionAnimation.in-out-duration;
+        root.loop-seconds = CaptionAnimation.loop-duration;
+    }
+
+    init => { root.seed-durations(); }
+    changed in-out-mirror => { root.seed-durations(); }
+    changed loop-mirror => { root.seed-durations(); }
 
     /// The moves' names in concat_core::motion::Move::ALL's order.
     property <[string]> moves: [
@@ -1892,111 +2090,81 @@ component CaptionsPanel inherits VerticalLayout {
     if root.tab == 2: VerticalLayout {
         spacing: Theme.gap;
 
-        // The caption animations themselves, first: the library of
-        // named combos. A row applies only the combo's motion and
-        // reveal to the lane; the pickers below edit the motion a
-        // row left behind.
-        Text {
-            text: I18n.t("captions.animations");
-            color: #f1f5f9;
-            font-size: Theme.fs;
-            font-weight: Theme.weight-title;
+        // The caption animations themselves, first: one list per
+        // sub-tab, each row a named entry for that tab's behaviour.
+        // The four sub-tabs are browse lists over the one library: a
+        // row in any tab applies its whole combo, one animation per
+        // caption — CapCut's third observation pass found In + Loop +
+        // Captions do not visibly combine, so there is no per-tab
+        // merge. The None tile first in each list clears the
+        // animation. The pickers below edit the motion a row left
+        // behind.
+        SegmentedControl {
+            options: [I18n.t("motion.in"), I18n.t("motion.out"), I18n.t("motion.loop"), I18n.t("captions.captions")];
+            current <=> root.anim-slot;
         }
-        for entry[index] in CaptionAnimation.library: anim-row := Rectangle {
-            height: 36px;
-            border-radius: 12px;
-            border-width: 1px;
-            border-color: index == CaptionAnimation.library-current ? #6366f1 : #252c40;
-            background: index == CaptionAnimation.library-current ? #202638 : #181c29;
 
-            /// The row's auto-playing preview: the entry's own
-            /// entrance, looped at a small wander so the "Aa" stays
-            /// in its corner while it moves. The stretch in a pose
-            /// (sx, sy) has no Slint equivalent, as on the cards.
-            property <[MotionPose]> preview-frames: entry.enter >= 0
-                ? MotionTiles.enter[entry.enter].frames
-                : entry.cycle >= 0 ? MotionTiles.cycle[entry.cycle].frames : [];
-            property <int> preview-frame: 0;
-            property <MotionPose> preview-pose: anim-row.preview-frames.length > 0
-                ? anim-row.preview-frames[Math.mod(anim-row.preview-frame, anim-row.preview-frames.length)]
-                : { dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1, sx: 1, sy: 1 };
+        if root.anim-slot == 0: VerticalLayout {
+            spacing: Theme.gap;
 
-            Timer {
-                interval: 33ms;
-                running: anim-row.preview-frames.length > 0;
-                triggered => {
-                    anim-row.preview-frame = Math.mod(anim-row.preview-frame + 1, Math.max(1, anim-row.preview-frames.length));
-                }
+            CaptionNoneRow {
+                current: CaptionAnimation.library-current < 0;
+                picked => { CaptionAnimation.animation-picked(-1); }
             }
 
-            HorizontalLayout {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                padding-left: 10px;
-                padding-right: entry.highlight > 0 ? 112px : 56px;
-                spacing: 8px;
+            for entry in CaptionAnimation.library-in: CaptionAnimRow {
+                entry: entry;
+                slot: 0;
+                current: entry.index == CaptionAnimation.library-current;
+                picked => { CaptionAnimation.animation-picked(entry.index); }
+            }
+        }
 
-                Text {
-                    text: entry.name;
-                    color: #f1f5f9;
-                    font-size: Theme.fs;
-                    vertical-alignment: center;
-                }
+        if root.anim-slot == 1: VerticalLayout {
+            spacing: Theme.gap;
 
-                Text {
-                    text: entry.family;
-                    color: #94a3b8;
-                    font-size: Theme.fs-sm;
-                    vertical-alignment: center;
-                }
+            CaptionNoneRow {
+                current: CaptionAnimation.library-current < 0;
+                picked => { CaptionAnimation.animation-picked(-1); }
             }
 
-            Text {
-                text: "Aa";
-                color: #818cf8;
-                font-size: 16px;
-                width: 44px;
-                height: parent.height;
-                x: parent.width - 56px + 24px * anim-row.preview-pose.dx;
-                y: 10px * anim-row.preview-pose.dy;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                opacity: anim-row.preview-pose.opacity;
-                transform-rotation: anim-row.preview-pose.rotation * 1deg;
-                transform-scale: anim-row.preview-pose.scale;
+            for entry in CaptionAnimation.library-out: CaptionAnimRow {
+                entry: entry;
+                slot: 1;
+                current: entry.index == CaptionAnimation.library-current;
+                picked => { CaptionAnimation.animation-picked(entry.index); }
+            }
+        }
+
+        if root.anim-slot == 2: VerticalLayout {
+            spacing: Theme.gap;
+
+            CaptionNoneRow {
+                current: CaptionAnimation.library-current < 0;
+                picked => { CaptionAnimation.animation-picked(-1); }
             }
 
-            /// The read-along mode badge, so the new Travel/Fill
-            /// behaviour is visible on the row before picking: the
-            /// entry's highlight, not just its whole-line motion.
-            if entry.highlight > 0: Rectangle {
-                width: 52px;
-                height: 18px;
-                x: parent.width - 112px;
-                y: 9px;
-                border-radius: 9px;
-                background: #6366f1;
-                Text {
-                    text: entry.highlight == 1 ? "TRAVEL" : "FILL";
-                    color: #ffffff;
-                    font-size: 9px;
-                    font-weight: Theme.weight-title;
-                    width: parent.width;
-                    height: parent.height;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
+            for entry in CaptionAnimation.library-loop: CaptionAnimRow {
+                entry: entry;
+                slot: 2;
+                current: entry.index == CaptionAnimation.library-current;
+                picked => { CaptionAnimation.animation-picked(entry.index); }
+            }
+        }
+
+        if root.anim-slot == 3: VerticalLayout {
+            spacing: Theme.gap;
+
+            CaptionNoneRow {
+                current: CaptionAnimation.library-current < 0;
+                picked => { CaptionAnimation.animation-picked(-1); }
             }
 
-            TouchArea {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => { CaptionAnimation.animation-picked(index); }
+            for entry in CaptionAnimation.library-captions: CaptionAnimRow {
+                entry: entry;
+                slot: 3;
+                current: entry.index == CaptionAnimation.library-current;
+                picked => { CaptionAnimation.animation-picked(entry.index); }
             }
         }
 
@@ -2036,6 +2204,38 @@ component CaptionsPanel inherits VerticalLayout {
                 label: I18n.t("captions.wordByWord");
                 checked: CaptionAnimation.reveal;
                 toggled(on) => { CaptionAnimation.reveal-changed(on); }
+            }
+
+            // The footer durations, shared across the four sub-tabs as
+            // CapCut's popup footer is: one length for the entrance and
+            // the exit, one loop cycle. A tile pick resets both to
+            // 0.5 s; setting one after the pick sticks, and the lane's
+            // motion is re-timed to it. Captions effects run the whole
+            // caption length, so the loop duration paces their cycle.
+            Param {
+                label: I18n.t("captions.inOutDuration");
+                value <=> root.in-out-seconds;
+                minimum: 0.05;
+                maximum: 10;
+                step: 0.05;
+                default-value: 0.5;
+                fmt: ParamFormat.seconds2;
+                rail: true;
+                help: I18n.t("captions.durationAfterTile");
+                changed(v) => { CaptionAnimation.in-out-duration-changed(v); }
+            }
+
+            Param {
+                label: I18n.t("captions.loopDuration");
+                value <=> root.loop-seconds;
+                minimum: 0.1;
+                maximum: 20;
+                step: 0.05;
+                default-value: 0.5;
+                fmt: ParamFormat.seconds2;
+                rail: true;
+                help: I18n.t("captions.durationAfterTile");
+                changed(v) => { CaptionAnimation.loop-duration-changed(v); }
             }
         }
 
