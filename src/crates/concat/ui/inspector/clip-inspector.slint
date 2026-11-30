@@ -13,7 +13,8 @@ import {
 } from "../primitives/panel.slint";
 import { Button, Progress } from "../primitives/modal.slint";
 import { SegmentedControl } from "../primitives/segmented-control.slint";
-import { MotionPicker, MotionTiles } from "motion-picker.slint";
+import { MotionPicker, MotionTile, MotionTiles } from "motion-picker.slint";
+import { CaptionAnimation, CaptionAnimRow, CaptionNoneRow } from "../dialogs/captions.slint";
 import { Select } from "../primitives/select.slint";
 import { SpeedGraph, SpeedRamp } from "speed-ramp.slint";
 import {
@@ -1249,6 +1250,16 @@ export component BackgroundRows inherits VerticalLayout {
         }
     }
 
+    // Every picture on the main lane takes this clip's background: the
+    // timeline's own background is set in the Details panel instead.
+    if root.own: Row {
+        Button {
+            label: I18n.t("clipInspector.applyToAll");
+            horizontal-stretch: 1;
+            clicked => { Backdrop.apply-to-all(); }
+        }
+    }
+
     if root.kind == 1: Param {
         label: I18n.t("clipInspector.softness");
         value <=> root.amount;
@@ -1262,6 +1273,22 @@ export component BackgroundRows inherits VerticalLayout {
         changed(v) => { Backdrop.set-amount(root.own, v); }
     }
 
+    // CapCut's Background Blur panel lists four levels (0.0625, 0.375,
+    // 0.75, 1) plus no blur: the same numbers as this amount, which the
+    // Gaussian takes as its spread. Real blur, in the monitor and the
+    // export alike - not a glow stand-in.
+    if root.kind == 1: Row {
+        label: I18n.t("clipInspector.backgroundBlur");
+        for level in [0.0625, 0.375, 0.75, 1]: Button {
+            label: "\{level}";
+            clicked => { Backdrop.set-amount(root.own, level); }
+        }
+        Button {
+            label: I18n.t("clipInspector.backgroundNone");
+            clicked => { Backdrop.set-mode(root.own, 0); }
+        }
+    }
+
     if root.kind == 2: ColourField {
         label: I18n.t("common.color");
         value: root.data.colour;
@@ -1269,6 +1296,10 @@ export component BackgroundRows inherits VerticalLayout {
         changed(colour) => { Backdrop.set-colour(root.own, colour); }
     }
 
+    // A still from the bin is the only picture background: CapCut's 218
+    // licensed pattern tiles are not copied, and Cupcat has no generated
+    // pattern of its own yet - a pattern still imported into the bin can
+    // be picked here.
     if root.kind == 3 && Backdrop.stills.length > 0: Row {
         label: I18n.t("clipInspector.still");
         Select {
@@ -1303,8 +1334,12 @@ export component SpeedPanel inherits VerticalLayout {
 
     property <bool> speed-open: true;
     property <float> speed;
+    // The clip's length at this rate, seeded with the rate: the Duration
+    // row writes the rate through it, so it is seeded rather than bound.
+    property <float> duration;
     function seed() {
         root.speed = root.selected.speed;
+        root.duration = root.selected.duration;
         root.fastest = SpeedRamp.peak-speed;
         root.slowest = SpeedRamp.trough-speed;
     }
@@ -1374,7 +1409,6 @@ export component SpeedPanel inherits VerticalLayout {
 
                     options: SpeedRamp.preset-names;
                     current: root.preset;
-                    placeholder: I18n.t("speedRamp.custom");
                     changed(index) => {
                         SpeedRamp.pick-preset(index);
                         root.commit();
@@ -1396,6 +1430,9 @@ export component SpeedPanel inherits VerticalLayout {
                 changed => { root.commit(); }
             }
 
+            // Smooth bends the curve through its points; it is not
+            // optical-flow slow motion - this engine has no frame
+            // interpolation, so no such switch is offered (see speed_ramp.rs).
             if root.curved: Row {
                 label: I18n.t("speedRamp.bends");
                 SegmentedControl {
@@ -1454,6 +1491,25 @@ export component SpeedPanel inherits VerticalLayout {
                 unit: "x";
                 changed(v) => { root.set(ClipField.speed, v); root.commit(); }
             }
+
+            // The clip's length at this rate: CapCut's Normal tab shows
+            // Duration beside Speed, and setting it is setting the rate -
+            // the footage covered stays the same, so the new rate is the
+            // old length times the old rate over the new length. The sign
+            // rides along, so a reversed clip stays reversed.
+            if !root.curved: Param {
+                label: I18n.t("common.duration");
+                value <=> root.duration;
+                minimum: 0.1;
+                maximum: 3600;
+                step: 0.1;
+                default-value: root.selected.duration;
+                fmt: ParamFormat.seconds;
+                changed(v) => {
+                    root.set(ClipField.speed, root.selected.speed * root.selected.duration / v);
+                    root.commit();
+                }
+            }
         }
     }
 }
@@ -1474,6 +1530,11 @@ export component VideoPanel inherits VerticalLayout {
     /// Fit and Fill under Transform, and the clip's Background section:
     /// the desk's. A phone has them on a Canvas sheet of their own.
     in property <bool> canvas: true;
+    /// Whether the clip's Background section is here: the inspector's
+    /// own Background tab shows it, so Basic leaves it out rather than
+    /// showing the same rows twice. Fit and Fill stay on Basic — they
+    /// are Transform's, and only ride on `canvas`.
+    in property <bool> with-background: true;
     /// The custom cutout's brush; see Editor.
     in property <int> brush-tool;
     in property <float> brush-size;
@@ -1769,7 +1830,7 @@ export component VideoPanel inherits VerticalLayout {
     // What fills the frame where this picture does not reach: the
     // timeline's background, or one of the clip's own. Only on the lowest
     // picture lane, which is where a background is drawn.
-    if root.canvas && Backdrop.clip-has: Section {
+    if root.with-background && root.canvas && Backdrop.clip-has: Section {
         canvas := SectionHeader {
             title: I18n.t("phone.canvas");
             collapsible: true;
@@ -2411,6 +2472,17 @@ export component VideoPanel inherits VerticalLayout {
                 unit: "%";
                 unit-scale: 100;
                 changed(v) => { root.set(ClipField.mask-opacity, v); root.commit(); }
+            }
+
+            // CapCut's Mask picker is a sheet with a Done button: the
+            // shape applies on pick here, so Done only folds the section
+            // away, the mask staying as picked.
+            Row {
+                Button {
+                    label: I18n.t("common.done");
+                    horizontal-stretch: 1;
+                    clicked => { mask-header.open = false; }
+                }
             }
         }
     }
@@ -3281,9 +3353,11 @@ export component AdjustPanel inherits VerticalLayout {
 // treated signal is heard — and one field that means one thing on every kind
 // beats a second that means it only on this one.
 /// How the clip comes on, goes off and moves in between: In, Out and Loop
-/// as pages of cards, each card playing its move; the picked one's length
-/// (and a loop's lap and amount) under them. They move the whole picture
-/// where it is placed, over its keys.
+/// — Combo on footage — as pages of cards, each card playing its move; the
+/// picked one's length (and a loop's lap and amount) under them. They move
+/// the whole picture where it is placed, over its keys. CapCut's footage
+/// popup has ONE in/out duration control; Cupcat keeps separate steppers
+/// plus a lap and amount for the Combo slot — a known difference, not a bug.
 export component AnimatePanel inherits VerticalLayout {
     in property <SelectedClipData> selected;
 
@@ -3296,20 +3370,83 @@ export component AnimatePanel inherits VerticalLayout {
         I18n.t("motion.slideUp"), I18n.t("motion.slideDown"), I18n.t("motion.zoomIn"),
         I18n.t("motion.zoomOut"), I18n.t("motion.pop"), I18n.t("motion.drop"),
         I18n.t("motion.rise"), I18n.t("motion.spin"), I18n.t("motion.flip"),
-        I18n.t("motion.swing"), I18n.t("motion.squash"),
+        I18n.t("motion.flipVertical"), I18n.t("motion.swing"), I18n.t("motion.squash"),
+        I18n.t("motion.bounce"), I18n.t("motion.elastic"), I18n.t("motion.stomp"),
     ];
     /// The loops' names in Cycle::ALL's order.
     property <[string]> loops: [
         I18n.t("motion.pulse"), I18n.t("motion.heartbeat"), I18n.t("motion.float"),
         I18n.t("motion.wiggle"), I18n.t("motion.sway"), I18n.t("motion.jitter"),
         I18n.t("motion.spinLoop"), I18n.t("motion.flicker"), I18n.t("motion.breathe"),
+        I18n.t("motion.drift"), I18n.t("motion.shimmer"),
     ];
+    /// The footage Combo entries' names, in the Rust table's order -
+    /// keep in step with COMBO_ENTRIES in panes/footage_combo.rs.
+    /// Combo names are data, like the presets', so they read in
+    /// English in every language. Only the DIRECT entries are here:
+    /// a Combo name with no Cycle behind it is never listed, and the
+    /// full 197-name mapping is CAPCUT-FOOTAGE-COMBO-MAP.md.
+    property <[string]> combos: [
+        "Pulse Circle", "Soft Glimmer", "Spin", "Panel Slide",
+        "Wavering Bump", "Foil Shimmer", "Ripple Settle", "Highspeed Slide",
+        "Spin Loop", "Sparkle Shine", "Rotate Out", "Motion Shake",
+        "Rhythmic Zoom", "Radiant Pulse", "Radial Beat", "Nanogram Tremor",
+        "Vertical Pull", "Ripple Shock", "Ripple Pulse", "Pump Closer",
+        "Nanogram Shift", "Buzz Quake", "Dynamic Shake II", "Realign Slide",
+        "Slide Loop",
+    ];
+    /// The Combo entries' cards: each entry plays its Cycle's card,
+    /// so several entries share one tile. In the same order as
+    /// `combos` — Cycle::ALL places: Pulse 0, Heartbeat 1, Float 2,
+    /// Wiggle 3, Jitter 5, Spin 6, Drift 9, Shimmer 10.
+    property <[MotionTile]> combo-tiles: [
+        MotionTiles.cycle[0], MotionTiles.cycle[10], MotionTiles.cycle[6],
+        MotionTiles.cycle[9], MotionTiles.cycle[3], MotionTiles.cycle[10],
+        MotionTiles.cycle[0], MotionTiles.cycle[9], MotionTiles.cycle[6],
+        MotionTiles.cycle[10], MotionTiles.cycle[6], MotionTiles.cycle[5],
+        MotionTiles.cycle[0], MotionTiles.cycle[0], MotionTiles.cycle[1],
+        MotionTiles.cycle[5], MotionTiles.cycle[2], MotionTiles.cycle[0],
+        MotionTiles.cycle[0], MotionTiles.cycle[0], MotionTiles.cycle[9],
+        MotionTiles.cycle[5], MotionTiles.cycle[5], MotionTiles.cycle[9],
+        MotionTiles.cycle[9],
+    ];
+    /// The footage presets' names, in the Rust table's order - keep in
+    /// step with FOOTAGE_PRESETS in panes/footage_presets.rs. Preset
+    /// names are data, like the captions library's, so they read in
+    /// English in every language.
+    property <[string]> presets: [
+        "Gentle Fade", "Soft Rise", "Easy Pop", "Punchy Pop",
+        "Slide Across", "Lift Up", "Zoom Focus", "Settle Back",
+        "Bouncy", "Springy", "Stamp Down", "Spin Round",
+        "Soft Sway", "Shimmer In",
+    ];
+    /// A video or still clip: the presets below are its own, and its
+    /// cards show its own thumbnail. A still uses this same In / Out /
+    /// Combo popup as a video clip — an INFERENCE, not an observation:
+    /// Part 5 had no still on the timeline to test.
+    property <bool> is-footage: root.selected.kind == ClipKind.video
+        || root.selected.kind == ClipKind.image;
     /// An entrance or an exit longer than the clip would never finish.
     property <float> limit: Math.max(0.1, Math.min(10, root.selected.duration));
+
+    /// A text clip browses the caption library, not the moves: the
+    /// text-animation library IS the caption library (Part 5 §(c)) —
+    /// the same In/Out/Loop entries, under the same names. Footage
+    /// keeps the photo MotionPicker.
+    property <bool> is-text: root.selected.kind == ClipKind.text;
 
     // The page - In, Out or Loop - is the control's to write, so it is
     // assigned, never bound.
     property <int> page;
+
+    // CapCut's "Apply to all" checkbox state, per popup: unchecked by
+    // default, held here on the panel — not shared with the Captions
+    // page's footer, whose box lives on the CaptionAnimation global.
+    // Every change is pushed to Rust through the `motion-apply-to-all`
+    // control field, so a pick reads the flag Rust already holds; the
+    // seed re-pushes it whenever the selection changes, so the panel
+    // shown always owns the flag.
+    property <bool> apply-to-all;
 
     // Seeded, not bound, for the reason FilterPanel's are.
     property <float> in-seconds;
@@ -3322,6 +3459,9 @@ export component AnimatePanel inherits VerticalLayout {
         root.out-seconds = root.selected.motion-out-seconds;
         root.loop-seconds = root.selected.motion-loop-seconds;
         root.loop-amount = root.selected.motion-loop-amount;
+        // The panel shown owns Rust's flag: re-push this popup's box
+        // whenever the selection changes under it.
+        root.set(ClipField.motion-apply-to-all, root.apply-to-all ? 1 : 0);
     }
 
     init => { root.seed(); }
@@ -3333,33 +3473,154 @@ export component AnimatePanel inherits VerticalLayout {
     padding-bottom: 14px;
     spacing: 12px;
 
+    // The footage presets, one pick setting the entrance, the exit
+    // and the loop together, in one undo step. The None row clears all
+    // three slots at once; a row reads as picked only while the clip's
+    // slots still match that preset, so a preset retimed after the pick
+    // stays picked and a hand-mixed motion picks none. No translated
+    // header: a new i18n key would need all 26 locales to cover it,
+    // and the rows are self-evident where they sit.
+    if root.is-footage: VerticalLayout {
+        spacing: 4px;
+
+        for i in root.presets.length + 1: Rectangle {
+            height: 28px;
+            border-radius: Theme.r-sm;
+            background: i > 0 && root.selected.motion-preset == i - 1 ? Theme.accent-soft
+                : pick.has-hover ? Theme.field-hover : transparent;
+
+            Text {
+                x: 8px;
+                width: parent.width - 16px;
+                height: parent.height;
+                text: i == 0 ? I18n.t("common.none") : root.presets[i - 1];
+                color: i > 0 && root.selected.motion-preset == i - 1 ? Theme.fg : Theme.fg-muted;
+                font-size: Theme.fs;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            pick := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.set(ClipField.motion-preset, i - 1); root.commit(); }
+            }
+        }
+    }
+
+    // The third tab is "Combo" on footage and "Loop" everywhere else:
+    // CapCut's footage popup has In / Out / Combo and no Loop tab,
+    // while text keeps Loop. "Combo" is plain English, not a new i18n
+    // key — a new key would need all 26 locales to cover it, and the
+    // preset names beside it are plain English already.
     SegmentedControl {
-        options: [I18n.t("motion.in"), I18n.t("motion.out"), I18n.t("motion.loop")];
+        options: root.is-footage ? [I18n.t("motion.in"), I18n.t("motion.out"), "Combo"]
+            : [I18n.t("motion.in"), I18n.t("motion.out"), I18n.t("motion.loop")];
         current <=> root.page;
     }
 
-    if root.page == 0: MotionPicker {
+    // A text clip browses the caption library: the same In/Out/Loop
+    // rows the Captions page's Animations tab shows, under the same
+    // names, in three tabs and no Captions tab (the fourth tab is
+    // caption-specific). A row applies its whole combo — entrance,
+    // exit and loop together, one animation per clip — as the
+    // Captions tab's rows do; the None row clears all three. The
+    // rows' current mark is the clip's own motion
+    // (`selected.motion-library`), never the caption lane's
+    // library-current. A row's per-word preview is the entry's
+    // read-along as the Captions tab shows it; a plain title has
+    // nowhere to keep that half (see `set_library_motion` in
+    // studio/inspector.rs), so the clip renders its whole line at
+    // once. The pick lands through one `set` and one `commit`, so
+    // the three slots land as one undo step on the echo.
+    if root.page == 0 && root.is-text: VerticalLayout {
+        spacing: 8px;
+
+        CaptionNoneRow {
+            current: root.selected.motion-library < 0;
+            picked => { root.set(ClipField.motion-library, -1); root.commit(); }
+        }
+
+        for entry in CaptionAnimation.library-in: CaptionAnimRow {
+            entry: entry;
+            slot: 0;
+            current: entry.index == root.selected.motion-library;
+            picked => { root.set(ClipField.motion-library, entry.index); root.commit(); }
+        }
+    }
+
+    if root.page == 0 && !root.is-text: MotionPicker {
         tiles: MotionTiles.enter;
         labels: root.moves;
         none-label: I18n.t("common.none");
+        picture: root.selected.motion-thumb;
         current: root.selected.motion-in;
         picked(index) => { root.set(ClipField.motion-in, index); root.commit(); }
     }
 
-    if root.page == 1: MotionPicker {
+    if root.page == 1 && root.is-text: VerticalLayout {
+        spacing: 8px;
+
+        CaptionNoneRow {
+            current: root.selected.motion-library < 0;
+            picked => { root.set(ClipField.motion-library, -1); root.commit(); }
+        }
+
+        for entry in CaptionAnimation.library-out: CaptionAnimRow {
+            entry: entry;
+            slot: 1;
+            current: entry.index == root.selected.motion-library;
+            picked => { root.set(ClipField.motion-library, entry.index); root.commit(); }
+        }
+    }
+
+    if root.page == 1 && !root.is-text: MotionPicker {
         tiles: MotionTiles.exit;
         labels: root.moves;
         none-label: I18n.t("common.none");
+        picture: root.selected.motion-thumb;
         current: root.selected.motion-out;
         picked(index) => { root.set(ClipField.motion-out, index); root.commit(); }
     }
 
-    if root.page == 2: MotionPicker {
+    if root.page == 2 && root.is-text: VerticalLayout {
+        spacing: 8px;
+
+        CaptionNoneRow {
+            current: root.selected.motion-library < 0;
+            picked => { root.set(ClipField.motion-library, -1); root.commit(); }
+        }
+
+        for entry in CaptionAnimation.library-loop: CaptionAnimRow {
+            entry: entry;
+            slot: 2;
+            current: entry.index == root.selected.motion-library;
+            picked => { root.set(ClipField.motion-library, entry.index); root.commit(); }
+        }
+    }
+
+    if root.page == 2 && !root.is-text && !root.is-footage: MotionPicker {
         tiles: MotionTiles.cycle;
         labels: root.loops;
         none-label: I18n.t("common.none");
+        picture: root.selected.motion-thumb;
         current: root.selected.motion-loop;
         picked(index) => { root.set(ClipField.motion-loop, index); root.commit(); }
+    }
+
+    // The footage Combo tab: Combo-named entries over the same
+    // continuous-motion slot the text Loop tab writes — Combo is the
+    // footage-facing name for it, not a new slot. Each entry plays its
+    // Cycle's card; the lap and amount steppers below are shared with
+    // the Loop tab. Part 5 did not confirm In + Combo combine in
+    // playback, so a preset still sets all three slots and a later
+    // verdict can drop one by setting it to None.
+    if root.page == 2 && root.is-footage: MotionPicker {
+        tiles: root.combo-tiles;
+        labels: root.combos;
+        none-label: I18n.t("common.none");
+        picture: root.selected.motion-thumb;
+        current: root.selected.motion-combo;
+        picked(index) => { root.set(ClipField.motion-combo, index); root.commit(); }
     }
 
     if root.page == 0 && root.selected.motion-in >= 0: Param {
@@ -3406,6 +3667,54 @@ export component AnimatePanel inherits VerticalLayout {
         unit: "%";
         unit-scale: 100;
         changed(v) => { root.set(ClipField.motion-loop-amount, v); root.commit(); }
+    }
+
+    // CapCut's "Apply to all" checkbox at the bottom of the Animation
+    // popup (Parts 4–5): unchecked by default, beside the duration
+    // controls, shared across the In / Out / Loop (or Combo) tabs as
+    // the footer is — for footage and text alike, since both branches
+    // pick through this same panel. When on, a tile pick in any tab
+    // lands on every clip of the same kind in the project (see
+    // `motion_apply_targets` in studio/inspector.rs); when off, only
+    // on the selected clip, as today. The label is a tap target too.
+    // A None pick with the box on clears the slot on every clip of
+    // that kind.
+    HorizontalLayout {
+        spacing: 8px;
+        min-height: Theme.h;
+
+        VerticalLayout {
+            alignment: center;
+            Check {
+                checked: root.apply-to-all;
+                toggled(on) => {
+                    root.apply-to-all = on;
+                    root.set(ClipField.motion-apply-to-all, on ? 1 : 0);
+                }
+            }
+        }
+
+        head := Rectangle {
+            horizontal-stretch: 1;
+            Text {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
+                text: I18n.t("clipInspector.applyToAll");
+                color: Theme.fg-muted;
+                font-size: Theme.fs;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.apply-to-all = !root.apply-to-all;
+                    root.set(ClipField.motion-apply-to-all, root.apply-to-all ? 1 : 0);
+                }
+            }
+        }
     }
 }
 
