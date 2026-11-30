@@ -2,9 +2,108 @@
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 //! Placing things on the timeline.
 
+use std::path::PathBuf;
+
 use concat_doc::model::{CutIn, MediaKind};
 
 use super::*;
+
+/// How long a sticker from the Stickers page stays up: CapCut's drag
+/// lands a ~1–1.5 s overlay clip (Part 6 §(a)), so 1.5 s, the long end
+/// of what was observed.
+const STICKER_DURATION: f32 = 1.5;
+
+/// How long a filter or effect dragged from the library stays up:
+/// CapCut's drag lands a ~1–2 s clip on its dedicated effects track
+/// (Part 5 §(a)), so 2 s, the long end of what was observed. The
+/// layer's own span, not the document's still length: a look or an
+/// effect is a moment, not a picture.
+const EFFECT_LAYER_DURATION: f32 = 2.0;
+
+/// A sticker the Stickers page offers: its id, the file it is drawn
+/// from, and the bytes of the drawing itself, compiled into the binary
+/// beside the shelf's own copy — the shelf shows its `@image-url` twin,
+/// this table is what lands on the timeline. Original Cupcat art, drawn
+/// with PIL in scripts/draw-stickers.py; nothing of CapCut's is in it.
+/// The ids are stable for ever: a placed sticker's media is adopted
+/// under its file name, and a project file can name it.
+const STICKER_ART: &[(&str, &str, &[u8])] = &[
+    (
+        "subscribe",
+        "subscribe.png",
+        include_bytes!("../../ui/assets/stickers/subscribe.png"),
+    ),
+    (
+        "yes-burst",
+        "yes-burst.png",
+        include_bytes!("../../ui/assets/stickers/yes-burst.png"),
+    ),
+    (
+        "ok-bubble",
+        "ok-bubble.png",
+        include_bytes!("../../ui/assets/stickers/ok-bubble.png"),
+    ),
+    (
+        "thumbs-up",
+        "thumbs-up.png",
+        include_bytes!("../../ui/assets/stickers/thumbs-up.png"),
+    ),
+    (
+        "heart",
+        "heart.png",
+        include_bytes!("../../ui/assets/stickers/heart.png"),
+    ),
+    (
+        "star",
+        "star.png",
+        include_bytes!("../../ui/assets/stickers/star.png"),
+    ),
+    (
+        "checkmark",
+        "checkmark.png",
+        include_bytes!("../../ui/assets/stickers/checkmark.png"),
+    ),
+    (
+        "sparkles",
+        "sparkles.png",
+        include_bytes!("../../ui/assets/stickers/sparkles.png"),
+    ),
+    (
+        "arrow-down",
+        "arrow-down.png",
+        include_bytes!("../../ui/assets/stickers/arrow-down.png"),
+    ),
+    (
+        "arrow-up-right",
+        "arrow-up-right.png",
+        include_bytes!("../../ui/assets/stickers/arrow-up-right.png"),
+    ),
+    (
+        "arrow-up",
+        "arrow-up.png",
+        include_bytes!("../../ui/assets/stickers/arrow-up.png"),
+    ),
+    (
+        "arrow-left",
+        "arrow-left.png",
+        include_bytes!("../../ui/assets/stickers/arrow-left.png"),
+    ),
+    (
+        "no-bubble",
+        "no-bubble.png",
+        include_bytes!("../../ui/assets/stickers/no-bubble.png"),
+    ),
+    (
+        "x-mark",
+        "x-mark.png",
+        include_bytes!("../../ui/assets/stickers/x-mark.png"),
+    ),
+    (
+        "plus",
+        "plus.png",
+        include_bytes!("../../ui/assets/stickers/plus.png"),
+    ),
+];
 
 impl Studio {
     // ── placing things ──
@@ -62,6 +161,22 @@ impl Studio {
                 duration: LAYER_DURATION,
                 row: 0,
             }),
+            // A sticker drawing from the Stickers page: the drawing's id
+            // rides where a file's media id would, and the label is what
+            // the lane will call it. The plan is a picture clip, 1.5 s;
+            // `place_sticker` adopts the drawing into the project and
+            // lands it above the picture.
+            "sticker" => {
+                let _ = STICKER_ART.iter().find(|(held, _, _)| *held == id)?;
+                Some(DropPlan {
+                    kind: ClipKind::Image,
+                    label: label.to_owned(),
+                    media: format!("sticker:{id}"),
+                    start: 0.0,
+                    duration: STICKER_DURATION,
+                    row: 0,
+                })
+            }
             // A sound from the Audio page: not in the bin yet, so its card
             // rides in `media` behind `sound:`, and the drop imports it.
             "sound" => {
@@ -82,7 +197,7 @@ impl Studio {
                 label: label.to_owned(),
                 media: id.to_owned(),
                 start: 0.0,
-                duration: LAYER_DURATION,
+                duration: EFFECT_LAYER_DURATION,
                 row: 0,
             }),
             // A transition dragged from the Transitions page: a clip of its
@@ -155,6 +270,39 @@ impl Studio {
         )
     }
 
+    /// The template slot under `seconds` on `lane`, if the clip there is
+    /// cut from a placeholder of `kind`'s kind: the slot's media id, and
+    /// the clip's. A drop onto anything else is not a fill, and a file of
+    /// another kind does not fill a slot that wants something else.
+    fn placeholder_at(
+        &self,
+        lane: LaneId,
+        seconds: f64,
+        kind: ClipKind,
+    ) -> Option<(MediaId, ItemId)> {
+        let wanted = match kind {
+            ClipKind::Video => MediaKind::Video,
+            ClipKind::Audio => MediaKind::Audio,
+            ClipKind::Image => MediaKind::Image,
+            _ => return None,
+        };
+        for (id, item) in doc_view::on_lane(self.doc(), lane) {
+            let covers = doc_view::start_s(item) <= seconds
+                && seconds < doc_view::start_s(item) + doc_view::len_s(item);
+            if !covers {
+                continue;
+            }
+            if let Content::Media(cut) = &item.content
+                && let Some(media) = doc_view::media(self.doc(), cut.media)
+                && media.placeholder
+                && media.kind == wanted
+            {
+                return Some((cut.media, id));
+            }
+        }
+        None
+    }
+
     /// Commits a plan that has a lane, and selects what it made.
     pub fn place(&mut self, plan: &DropPlan) {
         let Some(lane) = self.row_track(plan.row) else {
@@ -174,6 +322,38 @@ impl Studio {
             );
             if let Some(id) = created {
                 self.selection = vec![id];
+            }
+            return;
+        }
+        if let Some(sticker) = plan.media.strip_prefix("sticker:") {
+            let created =
+                self.place_sticker(sticker, &plan.label, Some(lane), f64::from(plan.start));
+            if let Some(id) = created {
+                self.selection = vec![id];
+            }
+            return;
+        }
+        // A template's slot, filled: one of the person's own files dropped
+        // onto a placeholder clip takes the slot's place, keeping its
+        // span, rather than landing as a clip of its own. Only a single
+        // card fills, and only a file of the slot's own kind — a video
+        // onto a video slot, a still onto a photo slot, a sound onto an
+        // audio slot. Anything else falls through to the placing below,
+        // and a card dragged out of a multi-selection lays the whole
+        // selection down instead of filling.
+        if matches!(
+            plan.kind,
+            ClipKind::Video | ClipKind::Audio | ClipKind::Image
+        ) && self.dragged_selection(&plan.media).is_none()
+            && let Some(media) = doc_view::parse::<MediaId>(&plan.media)
+            && let Some((slot, clip)) = self.placeholder_at(lane, f64::from(plan.start), plan.kind)
+            && let Some(file) = doc_view::media(self.doc(), media).cloned()
+        {
+            if self
+                .apply(Command::FillSlot { media: slot, file })
+                .is_some()
+            {
+                self.selection = vec![clip.to_string()];
             }
             return;
         }
@@ -239,6 +419,13 @@ impl Studio {
                 seconds,
                 f64::from(plan.duration),
             );
+            if let Some(id) = created {
+                self.selection = vec![id];
+            }
+            return;
+        }
+        if let Some(sticker) = plan.media.strip_prefix("sticker:") {
+            let created = self.place_sticker(sticker, &plan.label, None, seconds);
             if let Some(id) = created {
                 self.selection = vec![id];
             }
@@ -372,6 +559,147 @@ impl Studio {
             lane,
             above: true,
         })
+    }
+
+    /// The lane a sticker clicked into place goes on: the first lane
+    /// above the highest lane with something over its span — over the
+    /// picture, not under it — or none when nothing is there, which is
+    /// when the first free lane will do. Lanes carry any kind of item,
+    /// so a lane holding only sound still counts as something to sit
+    /// above. The lane above can itself be full; `place_sticker` lays
+    /// without ripple, so a full lane mints a new one above it instead
+    /// of shoving what is there aside.
+    fn overlay_lane(&self, start: Tick, len: TickLen) -> Option<LaneId> {
+        let lanes = doc_view::lanes(self.doc());
+        let highest = lanes
+            .iter()
+            .rposition(|lane| !doc_view::is_free(self.doc(), *lane, start, len, &[]))?;
+        lanes.get(highest + 1).copied().or(Some(lanes[highest]))
+    }
+
+    /// Lays a sticker drawing on the timeline: adopted into the
+    /// project's `stickers` folder and imported into the bin first —
+    /// once; a second use finds the copy already there — then cut onto
+    /// `lane` at `start`, or on the first lane above the picture
+    /// there. A drag names its lane; a click names none. The clip is
+    /// trimmed to [`STICKER_DURATION`]: a still on its own would run
+    /// the document's 5 s still length. The trim is a second undo
+    /// step, the way a title's reveal patch is: a batch cannot name
+    /// the clip it has not made yet.
+    ///
+    /// The clip is a picture clip, so it paints over the video on a
+    /// lane above it — lanes composite bottom-first — and its rail is
+    /// the picture clip's: Basic with the shared Transform, and the
+    /// Animate panel, which already handles picture clips. It is not
+    /// CapCut's Transform-only Basic: the shared Basic also carries
+    /// Blend, Mask, Crop, Enhance and Adjust, and gating those off a
+    /// sticker alone would need a sticker flag on the item and new
+    /// section conditions in the inspector — follow-up work, not this
+    /// stream's.
+    fn place_sticker(
+        &mut self,
+        id: &str,
+        label: &str,
+        lane: Option<LaneId>,
+        start: f64,
+    ) -> Option<String> {
+        let media = match self.adopt_sticker(id, label) {
+            Ok(media) => media,
+            Err(error) => {
+                self.notify(&error, true);
+                return None;
+            }
+        };
+        let start = doc_view::tick(start);
+        let len = doc_view::len(f64::from(STICKER_DURATION));
+        // Without ripple, on purpose: a drop onto an occupied lane, or
+        // a click above a full one, mints a new lane over it. With
+        // ripple the lane's own clips would be shoved aside to make
+        // room, and a sticker must never move the video.
+        let created = match lane {
+            Some(lane) => self.apply_making(Command::AddClip {
+                media,
+                lane,
+                start,
+                ripple: false,
+            }),
+            None => match self.overlay_lane(start, len) {
+                Some(lane) => self.apply_making(Command::AddClip {
+                    media,
+                    lane,
+                    start,
+                    ripple: false,
+                }),
+                None => self.apply_making(Command::AddClipAtFirstFree { media, start }),
+            },
+        };
+        // A still lands at the document's still length; cut it back to
+        // the sticker's span, tail first so the start stays where it
+        // was put.
+        if let Some(id) = &created
+            && let Some(clip) = self.clip(id)
+            && doc_view::len_s(clip) > f64::from(STICKER_DURATION)
+            && let Some(item) = doc_view::parse::<ItemId>(id)
+        {
+            let delta = len.dur() - concat_doc::commands::STILL_LEN.dur();
+            self.apply(Command::TrimClip {
+                item,
+                edge: concat_doc::commands::Edge::Tail,
+                delta,
+                ripple: false,
+            });
+        }
+        created
+    }
+
+    /// The bin's id for a sticker drawing in this project: its copy in
+    /// the project's `stickers` folder, written from the bytes compiled
+    /// into the binary and imported when it is not there yet. A file of
+    /// that name that is not this drawing — another size — leaves it
+    /// alone and the copy takes a numbered name. The shape of
+    /// `adopt_sound`, for a drawing rather than a sound.
+    fn adopt_sticker(&mut self, id: &str, label: &str) -> Result<MediaId, String> {
+        let (_, file, bytes) = STICKER_ART
+            .iter()
+            .find(|(held, _, _)| *held == id)
+            .ok_or_else(|| format!("unknown sticker: {id}"))?;
+        let project = self
+            .session
+            .as_ref()
+            .map(|session| PathBuf::from(session.path()))
+            .ok_or_else(|| t("sounds.openProjectFirst"))?;
+        let folder = project.join("stickers");
+        let stem = file.strip_suffix(".png").unwrap_or(file);
+        let mut target = folder.join(file);
+        let mut n = 2;
+        while target.exists()
+            && std::fs::metadata(&target).map(|meta| meta.len()).ok() != Some(bytes.len() as u64)
+        {
+            target = folder.join(format!("{stem} {n}.png"));
+            n += 1;
+        }
+        let target_text = target.to_string_lossy().into_owned();
+        let in_bin = |studio: &Studio| {
+            crate::doc_view::bin(studio.committed())
+                .find(|(_, media)| media.path == target_text)
+                .map(|(id, _)| id)
+        };
+        if let Some(id) = in_bin(self) {
+            return Ok(id);
+        }
+        if !target.exists() {
+            std::fs::create_dir_all(&folder)
+                .and_then(|()| std::fs::write(&target, bytes).map(drop))
+                .map_err(|error| tf("sounds.couldNotCopy", &[&label, &error]))?;
+        }
+        let summary = concat_host::media::probe(&target_text)?;
+        let mut media = summary.to_new_media();
+        media.name = format!("{label}.png");
+        let created = self.apply(Command::AddMedia { media });
+        created
+            .and_then(|id| id.typed::<MediaId>())
+            .or_else(|| in_bin(self))
+            .ok_or_else(|| tf("sounds.couldNotCopy", &[&label, &"?"]))
     }
 
     /// The clips the inspector's knobs write to: the one selected clip, or
@@ -697,15 +1025,43 @@ impl Studio {
             Some(cut) => (cut - duration / 2.0).max(0.0),
             None => at.max(0.0),
         };
+        // A second transition onto the same join replaces the first
+        // (Part 5 §(b)): the transition already centred on this cut
+        // goes out in the same undo step as the new one lands, so a
+        // join never holds two. Centres within half a frame name the
+        // same cut; the new clip's centre is `start + duration / 2`.
+        let centre = start + duration / 2.0;
+        let frame = self.frame_seconds();
+        let existing = doc_view::items(self.doc())
+            .iter()
+            .find(|(_, other)| {
+                self.kind(other) == Kind::Transition
+                    && (doc_view::start_s(other) + doc_view::len_s(other) / 2.0 - centre).abs()
+                        < frame / 2.0
+            })
+            .map(|(id, _)| *id);
         let (start, len) = (doc_view::tick(start), doc_view::len(duration));
         let lane = lane.filter(|lane| doc_view::is_free(self.doc(), *lane, start, len, &[]));
-        self.apply_making(Command::AddTransitionClip {
+        let add = Command::AddTransitionClip {
             start,
             len: Some(len),
             package: id.to_owned(),
             name: label.to_owned(),
             lane,
-        })
+        };
+        let command = match existing {
+            Some(old) => Command::Batch {
+                commands: vec![
+                    Command::RemoveClips {
+                        items: vec![old],
+                        ripple: false,
+                    },
+                    add,
+                ],
+            },
+            None => add,
+        };
+        self.apply_making(command)
     }
 
     /// The cut nearest `at`, within `within` seconds: where a picture ends
