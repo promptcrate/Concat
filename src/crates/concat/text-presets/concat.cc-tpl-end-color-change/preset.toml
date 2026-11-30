@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "End Color Change" as a Cupcat template: Fill highlight, so
+# spoken words stay lit as the phrase builds, with a flash on arrival —
+# the final word arrives brightest, as the last lit word.
+# Honest limit: CapCut's final word turns YELLOW and that colour change
+# is IMPOSSIBLE (no per-word colour channel, no end-of-caption colour
+# event) — this is the Fill stand-in, not a colour flip at the end.
+# UNRESOLVED: what "end" means — last word of the caption or of the line.
+# Part 4 saw "come" yellow at ~71% on the 10-word caption and "pop" yellow
+# at 0.5 s on the 3-word caption; neither settles it.
+id = "concat.cc-tpl-end-color-change"
+name = "End Color Change"
+language = "Latin"
+order = 715
+reveal = true
+highlight = "fill"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "End Color Change"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
