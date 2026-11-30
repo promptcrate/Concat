@@ -173,6 +173,65 @@ pub(crate) fn first_caption_on(doc: &Model, lane: LaneId) -> Option<String> {
         .map(|(id, _)| id.to_string())
 }
 
+/// The preview tile's fit, in characters: the study caption "Watch
+/// this pop" (14 characters) the 58 px tile at 9 px was sized for.
+/// A caption's opening words join with single spaces until the next
+/// would pass it; at least the first word always shows, whole,
+/// however long it is — never cut mid-word.
+const PREVIEW_FIT_CHARS: usize = 14;
+
+/// The study caption's words, the rows' fallback where there is no
+/// real caption to show.
+const SAMPLE_PREVIEW_WORDS: [&str; 3] = ["Watch", "this", "pop"];
+
+/// The words the Animations tab's library rows preview with, and
+/// whether they are the caption's own: the selected caption's words
+/// when a caption is selected, else the first caption's on the first
+/// caption lane — the lane whose look the tab already shows, so the
+/// words and the motion the rows preview belong to the same caption.
+/// A long caption previews its opening words only, up to
+/// [`PREVIEW_FIT_CHARS`]. No caption on the lane yet, or an empty
+/// one, falls back to [`SAMPLE_PREVIEW_WORDS`], and says so
+/// (`false`) — sample words, never passed off as the caption's own.
+pub(crate) fn preview_words(doc: &Model, sole: Option<&str>) -> (Vec<String>, bool) {
+    let id = sole
+        .filter(|id| is_caption(doc, id))
+        .map(str::to_owned)
+        .or_else(|| {
+            caption_lanes(doc)
+                .into_iter()
+                .next()
+                .and_then(|lane| first_caption_on(doc, lane))
+        });
+    let text = id
+        .as_deref()
+        .and_then(|id| doc_view::item_by(doc, id))
+        .and_then(doc_view::title)
+        .map(|title| title.content.as_str())
+        .unwrap_or("");
+    let mut words: Vec<String> = Vec::new();
+    let mut len = 0usize;
+    for word in text.split_whitespace() {
+        let add = word.chars().count() + usize::from(!words.is_empty());
+        if !words.is_empty() && len + add > PREVIEW_FIT_CHARS {
+            break;
+        }
+        len += add;
+        words.push(word.to_owned());
+    }
+    if words.is_empty() {
+        (
+            SAMPLE_PREVIEW_WORDS
+                .iter()
+                .map(|word| (*word).to_owned())
+                .collect(),
+            false,
+        )
+    } else {
+        (words, true)
+    }
+}
+
 /// Whether a new sole selection asks for the Captions page's Animations
 /// tab: true when the selection is a caption the panel has not already
 /// been opened on, and false when it is not a caption or is the one
@@ -4900,6 +4959,30 @@ pub(crate) fn retime_caption_motion(
         held.lap = doc_view::len(lap);
     }
     motion
+}
+
+/// The library row a clip's motion spells, by its entrance, exit and
+/// loop names alone — the place in [`CAPTION_ANIMATIONS`] the clip
+/// inspector's Animate panel shows as picked for a text clip. A plain
+/// title carries no reveal, highlight, word effect or reveal gates:
+/// those live on a caption lane's look ([`CaptionLook`]), not on a
+/// clip's motion — so the reveal half is not matched here, two rows
+/// sharing one motion triple read as the first of them, and a motion
+/// matching no triple reads as none. This is the motion-only half of
+/// the Animations tab's `library-current` match (in `studio::keyframes`,
+/// which also matches the lane look's reveal and gates); the two must
+/// agree on the motion names.
+pub(crate) fn motion_entry_index(motion: &Motion) -> i32 {
+    CAPTION_ANIMATIONS
+        .iter()
+        .position(|entry| {
+            entry.enter.map(|kind| kind.name()) == motion.enter.as_ref().map(|m| m.name.as_str())
+                && entry.exit.map(|kind| kind.name())
+                    == motion.exit.as_ref().map(|m| m.name.as_str())
+                && entry.repeat.map(|kind| kind.name())
+                    == motion.repeat.as_ref().map(|m| m.name.as_str())
+        })
+        .map_or(-1, |index| index as i32)
 }
 
 /// The library rows one Animations sub-tab shows, as their places in
