@@ -1,0 +1,29 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Bracket Typing" as a Cupcat template: words type on one by one
+# with the travelling bright word and a slide arrival.
+# Part 4: brackets hold WORDS 5–8, typed letter by letter — at ~71% the
+# bracket read "[ see how the wo ]" ("wo" mid-word).
+# Honest limit: NO bracket frame exists — CapCut shows the current words
+# inside square brackets and Cupcat has no per-word frame channel (the
+# plate is one static rectangle for the whole line), so no brackets are
+# claimed here. The typing is word-level, not per-letter.
+id = "concat.cc-tpl-bracket-typing"
+name = "Bracket Typing"
+language = "Latin"
+order = 713
+reveal = true
+highlight = "travel"
+word_fx = "slide"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Bracket Typing"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
