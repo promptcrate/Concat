@@ -381,14 +381,27 @@ impl Studio {
         });
     }
 
-    /// The preset at `index` in the Shape list: its points replace the
-    /// curve's, the clip's own from then on. An index that is not a preset
-    /// changes nothing.
+    /// The preset at `index` in the Shape list: None, Custom, then the
+    /// six ready-made curves. None takes the curve away (Constant, at the
+    /// rate the curve averaged); Custom gives a fresh level curve at the
+    /// clip's rate, to shape by hand; a ready-made curve's points replace
+    /// the curve's, the clip's own from then on. An index that is not a
+    /// tile changes nothing.
     pub fn speed_preset(&mut self, index: i32) {
-        let Some(preset) = speed_ramp::preset_by_index(index) else {
-            return;
-        };
-        self.edit_curve_points(|points, _| *points = Some(preset));
+        match index {
+            speed_ramp::TILE_NONE => self.speed_curve_mode(false),
+            speed_ramp::TILE_CUSTOM => {
+                self.edit_curve_points(|points, rate| {
+                    *points = Some(speed_ramp::level_curve(rate));
+                });
+            }
+            _ => {
+                let Some(preset) = speed_ramp::preset_by_index(index) else {
+                    return;
+                };
+                self.edit_curve_points(|points, _| *points = Some(preset));
+            }
+        }
         self.set_speed_chosen(Vec::new());
     }
 
