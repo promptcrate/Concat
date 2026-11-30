@@ -1,0 +1,31 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Line-by-line Discoloration" as a Cupcat template: the travelling
+# highlight steps across the phrase, so the live line reads brighter and
+# the rest sits dimmed.
+# Honest limit: this is a brightness step per line, NOT a colour change —
+# CapCut's active line turns YELLOW and that colour is IMPOSSIBLE (no
+# per-word/per-line colour channel). The `line_step` knob that would gate
+# the reveal at line boundaries is not built yet, so this is the Travel
+# stand-in, not a true per-line gate.
+# Part 4: LINE-by-line confirmed — at ~71% line 1 ("Watch this pop and
+# see") was YELLOW and line 2 ("how the words come") was WHITE.
+id = "concat.cc-tpl-line-discoloration"
+name = "Line-by-line Discoloration"
+language = "Latin"
+order = 714
+reveal = true
+highlight = "travel"
+word_fx = "soft"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Line-by-line Discoloration"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
