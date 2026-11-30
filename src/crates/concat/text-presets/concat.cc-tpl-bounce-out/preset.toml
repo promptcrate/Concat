@@ -1,0 +1,29 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Bounce Out" as a Cupcat template: Fade enter + Bounce exit —
+# the whole line bounces out at the end of the caption. No word-by-word
+# reveal.
+# Part 4: words bounce out one by one AS THEY ARE USED (at the caption end
+# only the last word "alive" was still visible).
+# Honest limit: a per-word exit is IMPOSSIBLE (the reveal only gates
+# arrival), so the whole-line Bounce exit is the stand-in for the
+# word-by-word bounce-out.
+id = "concat.cc-tpl-bounce-out"
+name = "Bounce Out"
+language = "Latin"
+order = 735
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+exit = { move = "bounce", seconds = 0.25 }
+
+[style]
+content = "Bounce Out"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
