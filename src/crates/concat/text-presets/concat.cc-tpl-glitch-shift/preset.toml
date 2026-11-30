@@ -1,0 +1,27 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Glitch Shift" as a Cupcat template: whole-line Jitter loop —
+# the line shifts in small rapid steps for the caption's length.
+# Honest limit: RGB/channel split is IMPOSSIBLE (no channel ops on
+# titles), so this is the jitter motion only; no colour split is rendered.
+# Part 4: text GLITCHES and SHIFTS (RGB-split, horizontal displacement);
+# at ~59% "Watch th" was the legible (glitched) text. Confirmed.
+id = "concat.cc-tpl-glitch-shift"
+name = "Glitch Shift"
+language = "Latin"
+order = 727
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.2 }
+cycle = { loop = "jitter", seconds = 0.5, amount = 1.0 }
+
+[style]
+content = "Glitch Shift"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
