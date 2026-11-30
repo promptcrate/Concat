@@ -1,0 +1,29 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Layered Fade" as a Cupcat template: the Word Fade behaviour —
+# words fade in one after another in speech order, earlier words staying
+# lit underneath, a staggered overlapping fade left to right.
+# Honest limit: if "layered" meant stacked ghost/duplicate copies of the
+# text, that would be IMPOSSIBLE (no duplicate-layer channel) — none were
+# observed, so this is the fade reading.
+# Part 4: words FADE in, layered — at ~69% "THE WORDS COME" were visible
+# (earlier words had faded out). Confirmed.
+id = "concat.cc-tpl-layered-fade"
+name = "Layered Fade"
+language = "Latin"
+order = 737
+reveal = true
+highlight = "travel"
+word_fx = "soft"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+
+[style]
+content = "Layered Fade"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
