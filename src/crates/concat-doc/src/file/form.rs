@@ -37,7 +37,7 @@ use crate::model::{
     Residual, Sequence, SequenceId, ShapeKind, ShapeShadow, ShapeStyle, Size, Sound, SoundStream,
     Speed, SpeedGraph, SpeedPoint, Stabilize, Stroke, StrokeAlign, StrokeDash, Subject, Take,
     TextAlign, TextCase, TextRun, TimeCurve, TimeMap, TimePoint, Title, VoiceKind, VoiceMix,
-    WordFx, WordHighlight, WordTime,
+    WipeDirection, WordFx, WordHighlight, WordTime,
 };
 use crate::time::{Rate, Tick, TickDur, TickLen};
 
@@ -490,6 +490,7 @@ names!(TextAlign { Left = "left", Center = "center", Right = "right" });
 names!(TextCase { Upper = "upper", Lower = "lower", Sentence = "sentence", Original = "original" });
 names!(WordHighlight { Off = "off", Travel = "travel", Fill = "fill" });
 names!(WordFx { None = "none", Soft = "soft", Pop = "pop", Slide = "slide" });
+names!(WipeDirection { Off = "off", Right = "right", Left = "left", Up = "up", Down = "down" });
 names!(ShapeKind {
     Square = "square",
     Circle = "circle",
@@ -1162,6 +1163,43 @@ impl Form for CaptionLook {
         field(out, &mut obj, "reveal", &self.reveal, &base.reveal);
         field(out, &mut obj, "highlight", &self.highlight, &base.highlight);
         field(out, &mut obj, "word_fx", &self.word_fx, &base.word_fx);
+        field(
+            out,
+            &mut obj,
+            "reveal_reverse",
+            &self.reveal_reverse,
+            &base.reveal_reverse,
+        );
+        field(out, &mut obj, "wipe", &self.wipe, &base.wipe);
+        field(
+            out,
+            &mut obj,
+            "word_group",
+            &self.word_group,
+            &base.word_group,
+        );
+        field(
+            out,
+            &mut obj,
+            "slide_alternate",
+            &self.slide_alternate,
+            &base.slide_alternate,
+        );
+        field(out, &mut obj, "wave", &self.wave, &base.wave);
+        field(
+            out,
+            &mut obj,
+            "in_out_duration",
+            &self.in_out_duration,
+            &base.in_out_duration,
+        );
+        field(
+            out,
+            &mut obj,
+            "loop_duration",
+            &self.loop_duration,
+            &base.loop_duration,
+        );
         out.close(obj);
     }
     fn get(node: &Node<'_>, cx: &mut Cx) -> R<Self> {
@@ -1174,6 +1212,13 @@ impl Form for CaptionLook {
                 "reveal" => look.reveal = bool::get(node, cx)?,
                 "highlight" => look.highlight = WordHighlight::get(node, cx)?,
                 "word_fx" => look.word_fx = WordFx::get(node, cx)?,
+                "reveal_reverse" => look.reveal_reverse = bool::get(node, cx)?,
+                "wipe" => look.wipe = WipeDirection::get(node, cx)?,
+                "word_group" => look.word_group = u32::get(node, cx)?,
+                "slide_alternate" => look.slide_alternate = bool::get(node, cx)?,
+                "wave" => look.wave = f64::get(node, cx)?,
+                "in_out_duration" => look.in_out_duration = Option::<f64>::get(node, cx)?,
+                "loop_duration" => look.loop_duration = Option::<f64>::get(node, cx)?,
                 _ => return Ok(false),
             }
             Ok(true)
