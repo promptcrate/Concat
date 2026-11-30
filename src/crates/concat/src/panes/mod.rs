@@ -16,6 +16,8 @@
 
 pub mod captions;
 pub mod export;
+pub mod footage_combo;
+pub mod footage_presets;
 pub mod glide;
 pub mod media_bin;
 pub mod monitor;
@@ -27,6 +29,7 @@ pub mod settings;
 pub mod sounds;
 pub mod speech;
 pub mod start;
+pub mod templates;
 pub mod timeline;
 pub mod voiceover;
 
