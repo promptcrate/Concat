@@ -44,6 +44,9 @@ pub enum Move {
     Spin,
     /// Turns over like a card about its upright.
     Flip,
+    /// Turns over like a card about its flat: the height squashes
+    /// where Flip squashes the width.
+    FlipVertical,
     /// Swings in like a sign on a hook; drops off its hinge on the way out.
     Swing,
     /// Squashed flat and wide, springing back to shape.
@@ -58,7 +61,7 @@ pub enum Move {
 
 impl Move {
     /// Every move, in the order the picker lists them.
-    pub const ALL: [Move; 17] = [
+    pub const ALL: [Move; 18] = [
         Move::Fade,
         Move::SlideLeft,
         Move::SlideRight,
@@ -71,6 +74,7 @@ impl Move {
         Move::Rise,
         Move::Spin,
         Move::Flip,
+        Move::FlipVertical,
         Move::Swing,
         Move::Squash,
         Move::Bounce,
@@ -93,6 +97,7 @@ impl Move {
             Move::Rise => "rise",
             Move::Spin => "spin",
             Move::Flip => "flip",
+            Move::FlipVertical => "flip-vertical",
             Move::Swing => "swing",
             Move::Squash => "squash",
             Move::Bounce => "bounce",
@@ -160,6 +165,7 @@ impl Move {
                 pose.opacity = 1.0 - travel.abs().powi(3);
             }
             Move::Flip => pose.stretch_x = (travel * std::f64::consts::FRAC_PI_2).cos(),
+            Move::FlipVertical => pose.stretch_y = (travel * std::f64::consts::FRAC_PI_2).cos(),
             Move::Swing => {
                 if s < 0.0 {
                     let p = 1.0 - gone;
@@ -671,5 +677,22 @@ mod tests {
             let pose = Cycle::Shimmer.pose(phase, 1.0);
             assert!(pose.opacity >= 0.85, "shimmer stays bright: {pose:?}");
         }
+    }
+
+    #[test]
+    fn flip_vertical_squashes_down_where_flip_squashes_across() {
+        // The mirror of Flip: the height collapses to nothing at either
+        // end and the width never moves.
+        for s in [-1.0, -0.5, 0.5, 1.0] {
+            let pose = Move::FlipVertical.pose(s);
+            assert_eq!(pose.stretch_x, 1.0, "the width never moves: {pose:?}");
+            assert!(pose.stretch_y < 1.0, "the height squashes: {pose:?}");
+        }
+        assert!(close(Move::FlipVertical.pose(-1.0).stretch_y, 0.0));
+        assert!(close(Move::FlipVertical.pose(1.0).stretch_y, 0.0));
+        assert_eq!(Move::FlipVertical.pose(0.0), Pose::REST);
+        // And Flip itself is unchanged: it squashes across, never down.
+        assert_eq!(Move::Flip.pose(-0.5).stretch_y, 1.0);
+        assert!(Move::Flip.pose(-0.5).stretch_x < 1.0);
     }
 }
