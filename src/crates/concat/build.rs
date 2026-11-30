@@ -103,6 +103,50 @@ fn main() {
         std::fs::write(out, table).expect("write bundled_cards.rs");
     }
 
+    // The transition frames that ship: cards/frames/<package id>-f<NN>.jpg,
+    // drawn on a real GPU by scripts/bundle-cards.sh beside the stills. A
+    // table of (id, step, bytes), which the transitions shelf plays from
+    // the first launch, before the machine's own card round has drawn any
+    // frames. An empty folder - no frames bundled yet - is an empty table,
+    // and the shelf falls back to the frames on disk alone.
+    {
+        let root =
+            std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir"))
+                .join("cards")
+                .join("frames");
+        println!("cargo:rerun-if-changed={}", root.display());
+        let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&root)
+            .map(|entries| {
+                entries
+                    .filter_map(|entry| entry.ok())
+                    .map(|entry| entry.path())
+                    .filter(|path| path.extension().is_some_and(|ext| ext == "jpg"))
+                    .collect()
+            })
+            .unwrap_or_default();
+        files.sort();
+        let mut table = String::from("pub static FRAMES: &[(&str, u8, &[u8])] = &[\n");
+        for file in &files {
+            println!("cargo:rerun-if-changed={}", file.display());
+            let stem = file
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .expect("a frame's name");
+            let (id, step) = stem
+                .rsplit_once("-f")
+                .and_then(|(id, step)| step.parse::<u8>().ok().map(|step| (id, step)))
+                .expect("a frame is named <id>-f<NN>");
+            table.push_str(&format!(
+                "    ({id:?}, {step}, include_bytes!({:?})),\n",
+                file.display().to_string()
+            ));
+        }
+        table.push_str("];\n");
+        let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("out dir"))
+            .join("bundled_frames.rs");
+        std::fs::write(out, table).expect("write bundled_frames.rs");
+    }
+
     // The .exe's icon. The window's own is set in app.slint, but Explorer,
     // the Start menu and a pinned taskbar button read the file's resources,
     // and without one they show Windows' generic program icon. Needs the
