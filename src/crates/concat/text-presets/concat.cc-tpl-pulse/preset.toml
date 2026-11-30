@@ -1,0 +1,22 @@
+# CapCut "Pulse" as a Cupcat template: the whole line pulses for the
+# caption's length. Whole-line loop only: no word-by-word reveal, no
+# travelling highlight.
+id = "concat.cc-tpl-pulse"
+name = "Pulse"
+language = "Latin"
+order = 702
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+cycle = { loop = "pulse", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Pulse"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.085
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
