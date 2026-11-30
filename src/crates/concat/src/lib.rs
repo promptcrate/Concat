@@ -45,6 +45,7 @@ mod keymap;
 mod meters;
 mod motion_tiles;
 mod platform;
+mod transition_frames;
 /// What a backend's hooks say of the window, for safe start: it drew a
 /// frame, or the person used it. On a desktop `DropHandler` says it. See
 /// `start_watch`.
@@ -465,6 +466,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     let dark = studio.prefs.dark.unwrap_or(true);
     app.global::<Theme>().set_dark(dark);
     motion_tiles::install(&app);
+    // The transitions shelf's animated cards, from the frames a previous
+    // run drew; a fresh machine gains them when its first card round ends
+    // (see Studio::cards_arrived).
+    transition_frames::install(&app);
     // Windows puts a dialog's OK before its Cancel; macOS and Linux after.
     app.global::<Theme>().set_ok_first(cfg!(windows));
     // The accent is remembered by name and the names live on the Theme
@@ -753,6 +758,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             .set_library_loop(browse_rows(crate::panes::captions::loop_entries()));
         app.global::<crate::ui::CaptionAnimation>()
             .set_library_captions(browse_rows(crate::panes::captions::captions_entries()));
+        // The built-in templates: three cards, set once like the caption
+        // library — they never change while the process runs.
+        editor.set_templates(ModelRc::from(Rc::new(VecModel::from(
+            crate::panes::templates::builtin_cards(),
+        ))));
     }
 
     // Settings > About's block, gathered once: nothing in it changes while
@@ -1258,6 +1268,13 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             state.place_at_playhead(&format!("shape:{shape}:{label}"));
         }
     ));
+    // A sticker drawing from the Stickers page, named in the interface's
+    // language.
+    editor.on_library_add_sticker(on_window!(
+        |state, id: SharedString, label: SharedString| {
+            state.place_at_playhead(&format!("sticker:{id}:{label}"));
+        }
+    ));
     // A filter is a layer over a span of the timeline; an effect goes on
     // the selected clip's chain, and audio on the sound's.
     editor.on_library_apply_filter(on_window!(
@@ -1289,6 +1306,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     editor.on_library_save_template(on_window!(|state| {
         state.save_template();
+    }));
+    editor.on_library_apply_template(on_window!(|state, id: SharedString| {
+        state.apply_template(id.as_str());
     }));
     // Nothing borrowed: the dialog is asked on a turn of its own, and the
     // files it answers with are imported there; see `host::after_dialog`.
@@ -1567,6 +1587,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         backdrop.on_set_still(on_lanes!(|state, clip: bool, row: i32| {
             state.backdrop_set_still(clip, row);
         }));
+        backdrop.on_apply_to_all(on_lanes!(|state| {
+            state.backdrop_apply_to_all();
+        }));
         backdrop.on_frame(on_lanes!(|state, fill: bool| {
             state.frame_selected(fill);
         }));
@@ -1813,7 +1836,13 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // write the lane look's motion and reveal, never the clip's.
     app.global::<crate::ui::CaptionAnimation>()
         .on_motion_changed(on_window!(|state, field: ClipField, value: f32| {
-            state.set_caption_motion(field, f64::from(value));
+            // The footer checkbox, read at pick time: the state lives
+            // on the global, not in the callback's arguments, so the
+            // pickers' handlers stay as they are.
+            let apply_to_all = app
+                .global::<crate::ui::CaptionAnimation>()
+                .get_apply_to_all();
+            state.set_caption_motion(field, f64::from(value), apply_to_all);
         }));
     app.global::<crate::ui::CaptionAnimation>()
         .on_reveal_changed(on_window!(|state, on: bool| {
@@ -1821,7 +1850,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         }));
     app.global::<crate::ui::CaptionAnimation>()
         .on_animation_picked(on_window!(|state, index: i32| {
-            state.apply_caption_animation(index);
+            let apply_to_all = app
+                .global::<crate::ui::CaptionAnimation>()
+                .get_apply_to_all();
+            state.apply_caption_animation(index, apply_to_all);
         }));
     // The Animations tab's four sub-tabs are browse lists over the
     // same library: a row in any tab applies its whole combo through
