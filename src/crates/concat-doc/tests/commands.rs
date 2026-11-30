@@ -13,8 +13,8 @@ use concat_doc::model::{
     Background, BeatMarks, CaptionLook, Color, ColorRange, Content, Cover, Crop, Cutout,
     CutoutMode, Ease, Effect, EffectId, Frame, Item, ItemId, LaneId, LinkKind, Mask, MaskId, Media,
     MediaId, MediaKind, Model, Motion, Move, SequenceId, ShapeStyle, Size, SpeedGraph, SpeedPoint,
-    Stabilize, Stroke, Subject, Take, TimeCurve, TimeMap, Title, VoiceKind, VoiceMix, WordFx,
-    WordHighlight,
+    Stabilize, Stroke, Subject, Take, TimeCurve, TimeMap, Title, VoiceKind, VoiceMix,
+    WipeDirection, WordFx, WordHighlight,
 };
 use concat_doc::{
     Budget, Document, Entry as Step, History, Origin, TICKS_PER_SECOND, Tick, TickDur, TickLen,
@@ -997,11 +997,25 @@ fn a_restyle_keeps_the_timed_keys_and_lands_the_word_knobs() {
     };
     assert_eq!(title.word_timings.len(), 3);
     assert_eq!(title.word_timings[1].start, 0.3);
+    // And it starts forward: the reverse knob is off.
+    assert_eq!(
+        effect_of(&h)
+            .params
+            .get("reverse")
+            .and_then(|param| param.value),
+        Some(0.0),
+        "placed forward"
+    );
 
     let mut restyled = CaptionLook::default();
     restyled.reveal = true;
     restyled.highlight = WordHighlight::Travel;
     restyled.word_fx = WordFx::Pop;
+    restyled.reveal_reverse = true;
+    restyled.wipe = WipeDirection::Left;
+    restyled.word_group = 2;
+    restyled.slide_alternate = true;
+    restyled.wave = 0.5;
     exec(
         &mut h,
         Command::SetCaptionLook {
@@ -1040,6 +1054,15 @@ fn a_restyle_keeps_the_timed_keys_and_lands_the_word_knobs() {
     assert_eq!(value("soften"), 0.5, "pop fades in");
     assert_eq!(value("flash"), 1.0, "pop flashes on arrival");
     assert_eq!(value("slide"), 0.0, "pop does not slide");
+    assert_eq!(value("reverse"), 1.0, "reversed words arrive last-first");
+    assert_eq!(value("wipe"), 2.0, "wiped right to left");
+    assert_eq!(value("word_group"), 2.0, "two words arrive together");
+    assert_eq!(
+        value("slide_alt"),
+        1.0,
+        "words slide from alternating sides"
+    );
+    assert_eq!(value("wave"), 0.5, "words bob on the travelling wave");
 }
 
 // ----- Moving and cutting -----
