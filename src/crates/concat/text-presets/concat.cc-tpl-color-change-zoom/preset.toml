@@ -1,0 +1,30 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Color Change & Zoom" as a Cupcat template: ZoomIn enter +
+# Travel highlight with a flash on arrival, word by word.
+# Part 4 CORRECTS the Part 3 reading: this is PROGRESSIVE word-by-word —
+# words in progress turn yellow and zoom, earlier words stay white and
+# normal size (at ~71% "see how the words" were yellow and zoomed). It is
+# NOT whole-line-at-once.
+# Honest limit: the yellow colour is IMPOSSIBLE (no per-word animated
+# recolour), so this is the zoom + brighten stand-in; the zoom is
+# whole-line, the brighten travels word by word.
+id = "concat.cc-tpl-color-change-zoom"
+name = "Color Change & Zoom"
+language = "Latin"
+order = 719
+reveal = true
+highlight = "travel"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "zoom-in", seconds = 0.3 }
+
+[style]
+content = "Color Change & Zoom"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
