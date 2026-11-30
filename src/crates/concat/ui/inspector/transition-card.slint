@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jareer Abdullah
+
+// A transition's shelf card, playing its cut: the frames the card
+// pipeline drew — the still to its turned copy at TRANSITION_FRAMES
+// steps of progress (see concat-host cards.rs) — cycled on a 33 ms
+// timer while the pointer is on the card or it is the one picked, and
+// resting on the mid-cut still otherwise, the way MotionCard rests on
+// its mid-move pose. Where no frames exist yet for an id — the card
+// round has not drawn them, or the machine draws no cards at all — the
+// card is the still alone, exactly as the shelf showed before.
+//
+// The frames arrive through the TransitionFrames global, set from Rust
+// once the card round has drawn them; the global starts empty, so a
+// shelf with no frames yet is a shelf of stills, never an error. The
+// loop and the pace are the two knobs the CapCut study may still move:
+// `repeat` (loop, or play once and rest on the incoming picture) and the
+// timer's 33 ms interval. Nothing here assumes how CapCut's own tiles
+// behave — the mechanism only plays the frames it is given.
+
+import { Theme } from "../theme/theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Payload } from "../primitives/primitives.slint";
+import { CatalogueEntryData } from "./clip-inspector.slint";
+
+/// One transition's frames, in play order, keyed by the package id.
+export struct TransitionFramesEntry {
+    id: string,
+    frames: [image],
+}
+
+/// Every transition's frames, set from Rust once the card round has
+/// drawn them — see concat-host `transition_frames` — and empty until
+/// then, while the shelf shows the stills alone.
+export global TransitionFrames {
+    in property <[TransitionFramesEntry]> entries;
+}
+
+component TransitionCard inherits Rectangle {
+    in property <string> id;
+    /// The card's still, at CUT_AT: what the card rests on, and what it
+    /// shows where no frames exist. Empty while that is still being
+    /// drawn, and on a machine that draws no cards.
+    in property <image> still;
+    /// The cut's frames, in play order; empty is a still card.
+    in property <[image]> frames;
+    in property <string> label;
+    in property <bool> selected;
+    in property <bool> enabled: true;
+    in property <string> payload;
+    in property <Glyph> glyph: Glyph.transition;
+    /// Loop the cut, or play it once and rest on the incoming picture.
+    /// The CapCut study may still move this; loop is the standing guess.
+    in property <bool> repeat: true;
+
+    callback applied();
+
+    property <int> frame: 0;
+    property <bool> showing-frame: root.playing && root.frames.length > 0;
+    property <bool> playing: root.enabled && (touch.has-hover || root.selected)
+        && root.frames.length > 0;
+
+    changed playing => { root.frame = 0; }
+
+    Timer {
+        interval: 33ms;
+        running: root.playing && (root.repeat || root.frame < root.frames.length - 1);
+        triggered => {
+            root.frame = Math.mod(root.frame + 1, Math.max(1, root.frames.length));
+        }
+    }
+
+    opacity: drag.dragging ? 0.45 : 1.0;
+
+    drag := DragArea {
+        data: Payload.of(root.payload);
+        // Empty on a click-only page, where it resolves to an empty image
+        // and draws nothing — the same one property that decides whether
+        // the card drags at all.
+        drag-image: Payload.preview(root.payload);
+        drag-image-offset-x: -8;
+        drag-image-offset-y: -4;
+        allow-copy: true;
+
+        touch := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: root.enabled ? pointer : default;
+            clicked => { root.applied(); }
+
+            tile := Rectangle {
+                y: 0;
+                width: root.width;
+                height: root.width;
+                border-radius: Theme.r-lg;
+                background: Theme.well;
+                border-width: root.selected ? 2px : (touch.has-hover ? 1px : 0px);
+                border-color: root.selected ? Theme.accent : Theme.line-strong;
+                clip: true;
+
+                if root.still.width > 0 || root.showing-frame: Image {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    source: root.showing-frame ? root.frames[root.frame] : root.still;
+                    image-fit: cover;
+                }
+
+                // No artwork at all: the mark stands in, the way a
+                // CatalogueCard shows its glyph for an artless entry.
+                if !root.showing-frame && root.still.width == 0: Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: root.glyph;
+                    size: 22px;
+                    tint: Theme.fg-dim;
+                }
+
+                // The selected wash, over the picture and under the ring:
+                // the accent at wash strength, so the picked transition
+                // reads as picked at a glance.
+                if root.selected: Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    background: Theme.accent-soft;
+                }
+            }
+
+            // The plus is its own touch area, so that on a showing card
+            // it adds where the tile around it only shows. Always there
+            // and shown on hover, rather than made on hover: it has to
+            // keep itself on screen while the pointer is over it, whether
+            // or not the tile still counts that as hovered.
+            Rectangle {
+                x: parent.width - self.width - 4px;
+                y: parent.height - self.height - 4px;
+                width: 20px;
+                height: 20px;
+                border-radius: Theme.r-xs;
+                background: plus.has-hover ? Theme.accent : Theme.scrim;
+                visible: root.enabled && (touch.has-hover || plus.has-hover);
+
+                plus := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.applied(); }
+                }
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: Glyph.plus;
+                    size: 11px;
+                    tint: plus.has-hover ? Theme.on-accent : Theme.on-scrim;
+                }
+            }
+        }
+
+        Text {
+            x: 0;
+            y: tile.height + 4px;
+            width: root.width;
+            height: 14px;
+            text: root.label;
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+/// The transitions shelf's grid: one TransitionCard per entry, in the
+/// same columns as ShelfGrid, so a transition tile sits where it always
+/// sat and only its picture moves. The still card is always there; the
+/// animated card lies over it, exactly covering it, only where the card
+/// round has drawn frames for that id — the top card takes the presses,
+/// so the two never fight, and where there are no frames the still card
+/// is the whole tile.
+export component TransitionShelf inherits Rectangle {
+    in property <[CatalogueEntryData]> entries;
+    /// The mark for an entry with no artwork; see CatalogueItemData.
+    in property <Glyph> glyph: Glyph.transition;
+    /// Names the page for the timeline: "transition" makes every card
+    /// here a drag source that leaves a transition clip.
+    in property <string> payload-kind;
+
+    callback applied(id: string, label: string);
+
+    property <length> gap: Theme.gap;
+    property <length> min-card: 88px;
+    property <int> cols: Math.max(1,
+        Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: root.card-w + 4px + 14px;
+    property <int> rows: Math.ceil(root.entries.length / root.cols);
+
+    height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
+
+    for entry[index] in root.entries: Rectangle {
+        x: Math.mod(index, root.cols) * (root.card-w + root.gap);
+        y: Math.floor(index / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+
+        TransitionCard {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            id: entry.id;
+            still: entry.art;
+            label: entry.name;
+            glyph: root.glyph;
+            payload: "\{root.payload-kind}:\{entry.id}:\{entry.name}";
+            applied => { root.applied(entry.id, entry.name); }
+        }
+
+        // The animated card, over the still one, only where the card
+        // round has drawn frames for this id. Slint has no lookup from a
+        // model by id, so one card is made per frames entry and only the
+        // matching one has a size: the rest are zero-size and invisible,
+        // take no presses and run no timer, and the match covers the
+        // still tile exactly and takes its presses.
+        for f in TransitionFrames.entries: TransitionCard {
+            x: 0;
+            y: 0;
+            width: f.id == entry.id && f.frames.length > 0 ? parent.width : 0px;
+            height: f.id == entry.id && f.frames.length > 0 ? parent.height : 0px;
+            visible: f.id == entry.id && f.frames.length > 0;
+            id: entry.id;
+            still: entry.art;
+            frames: f.frames;
+            label: entry.name;
+            glyph: root.glyph;
+            payload: "\{root.payload-kind}:\{entry.id}:\{entry.name}";
+            applied => { root.applied(entry.id, entry.name); }
+        }
+    }
+}
