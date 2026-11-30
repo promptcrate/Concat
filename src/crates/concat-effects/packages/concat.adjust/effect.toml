@@ -11,11 +11,13 @@ description = "The manual colour panel every picture clip carries: exposure, ton
 
 # Three groups, in the order the panel lists them. Colour: temperature in
 # kelvin with 6500 the picture as shot, tint green to magenta, saturation
-# as a signed percent. Lightness: exposure in stops of light, then
-# brightness, contrast, highlights, shadows, whites and blacks as signed
-# percents; the last four lift or crush their end of the curve, highlights
-# and shadows the broad upper and lower halves, whites and blacks the
-# narrow extremes. Effects: sharpen, fade and vignette add from zero.
+# as a signed percent, hue as a turn in degrees either way. Lightness:
+# exposure in stops of light, then brightness, contrast, highlights,
+# shadows, whites and blacks as signed percents; the last four lift or
+# crush their end of the curve, highlights and shadows the broad upper and
+# lower halves, whites and blacks the narrow extremes. Effects: sharpen
+# signed - down softens towards a small blur, up crisps - and fade,
+# vignette and grain add from zero.
 # Wheels: lift, gamma and gain, each a hue to push towards and a master.
 # Curves: luma, then red, green and blue.
 #
@@ -53,6 +55,16 @@ max = 100
 default = 0
 step = 1
 unit = "%"
+
+[[param]]
+key = "hue"
+group = "Color"
+label = "Hue"
+min = -50
+max = 50
+default = 0
+step = 1
+unit = "°"
 
 [[param]]
 key = "exposure"
@@ -128,6 +140,16 @@ unit = "%"
 key = "sharpen"
 group = "Effects"
 label = "Sharpen"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "grain"
+group = "Effects"
+label = "Grain"
 min = 0
 max = 100
 default = 0
