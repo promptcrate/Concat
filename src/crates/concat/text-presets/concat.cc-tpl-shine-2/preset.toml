@@ -1,0 +1,28 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Shine II" as a Cupcat template: whole-line Fade enter with a
+# Shimmer loop — the Shimmer stand-in for the shine. No word-by-word
+# reveal.
+# Honest limit: shine/glow skin is dropped (no glow field) — this is the
+# brightness shimmer only, not a shining sweep.
+# Part 4: a shine/glint sweeps across the whole line in white — not visible
+# in a still. Confirmed.
+id = "concat.cc-tpl-shine-2"
+name = "Shine II"
+language = "Latin"
+order = 742
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+enter = { move = "fade", seconds = 0.25 }
+cycle = { loop = "shimmer", seconds = 1.0, amount = 1.0 }
+
+[style]
+content = "Shine II"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
