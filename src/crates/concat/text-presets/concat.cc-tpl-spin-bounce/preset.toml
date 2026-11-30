@@ -1,0 +1,29 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Spin and bounce" as a Cupcat template: the whole line spins in
+# and bounces — Spin enter + Bounce, whole-line motion. No word-by-word
+# reveal, no travelling highlight.
+# Part 4: words SPIN (rotate) and BOUNCE (up and down) into place; at ~71%
+# "see how the words" were visible in white (motion not captured in a
+# still). Confirmed.
+# A preset carries one enter move, so the bounce half is carried on the
+# exit slot (whole-line Bounce move) rather than a second entrance.
+id = "concat.cc-tpl-spin-bounce"
+name = "Spin and bounce"
+language = "Latin"
+order = 720
+highlight = "off"
+word_fx = "none"
+offsetY = 0.3
+
+[animation]
+enter = { move = "spin", seconds = 0.4 }
+exit = { move = "bounce", seconds = 0.25 }
+
+[style]
+content = "Spin and bounce"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
