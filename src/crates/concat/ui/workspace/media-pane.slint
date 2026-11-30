@@ -9,8 +9,10 @@ import { HairlineSplitter } from "splitter.slint";
 import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
 import { ClipField, ClipKind, ClipTextField, SelectedClipData, TextAlignment } from "../timeline/model.slint";
 import { CatalogueEntryData, Library } from "../inspector/clip-inspector.slint";
-import { Param, ParamFormat, SearchField, SwitchRow } from "../inspector/controls.slint";
+import { Check, Param, ParamFormat, SearchField, SwitchRow } from "../inspector/controls.slint";
 import { MotionPicker, MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
+import { TransitionShelf } from "../inspector/transition-card.slint";
+import { StickersPanel } from "stickers.slint";
 import { TextPanel } from "../inspector/text-panel.slint";
 import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { TextPresetData } from "../inspector/style-picker.slint";
@@ -20,7 +22,7 @@ import { Wave } from "../primitives/wave.slint";
 import { ContextMenu, MenuItemData } from "../primitives/context-menu.slint";
 import { SourcePreview } from "source-preview.slint";
 import { Sounds, SoundList, VoiceList } from "audio-page.slint";
-import { CaptionAnimation, CaptionAnimationEntry, CaptionsForm, CaptionsSheetData, CaptionStyles } from "../dialogs/captions.slint";
+import { CaptionAnimRow, CaptionAnimation, CaptionAnimationEntry, CaptionNoneRow, CaptionsForm, CaptionsSheetData, CaptionStyles } from "../dialogs/captions.slint";
 
 export { SourcePreview }
 
@@ -38,6 +40,19 @@ export enum MediaKind { video, audio, image }
 /// value here and not the absence of one. `speech` is the Generated group's
 /// shelf: what the editor read aloud, which the Media rows leave out.
 export enum MediaFilter { all, video, audio, images, speech, processed }
+
+/// One built-in template, as the Templates page's card shows it: the
+/// id Rust is handed back when the card is clicked, the name and one
+/// line about it, how long it runs, and how many slots it asks the
+/// person to fill with their own media.
+export struct TemplateCardData {
+    id: string,
+    name: string,
+    blurb: string,
+    /// seconds
+    duration: float,
+    slots: int,
+}
 
 export struct MediaItemData {
     id: int,
@@ -1768,6 +1783,91 @@ export component ShapeGrid inherits Rectangle {
 // ── the pane ─────────────────────────────────────────────────────────────────
 
 // Centred placeholder for a page with nothing on it.
+// One built-in template: a slot glyph, the name and one line about it,
+// and on the right how long it runs and how many slots it asks the
+// person to fill. A click lays it at the playhead at once, the way
+// CapCut's template tiles apply on click with no preview dialog first;
+// the slots it leaves are filled by dropping your own media onto them.
+component TemplateRow inherits Rectangle {
+    in property <TemplateCardData> item;
+
+    callback applied();
+
+    height: 52px;
+    border-radius: Theme.r;
+    background: card.has-hover ? Theme.field : Colors.transparent;
+
+    card := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.applied(); }
+
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: Theme.gap;
+
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 32px;
+                    height: self.width;
+                    border-radius: Theme.r-sm;
+                    background: Theme.field;
+
+                    Icon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        glyph: Glyph.slot;
+                        size: parent.width * 0.5;
+                        tint: Theme.fg-muted;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+
+                Text {
+                    text: root.item.name;
+                    color: Theme.fg;
+                    font-size: Theme.fs;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.item.blurb;
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs-sm;
+                    overflow: elide;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+
+                Text {
+                    text: Fmt.short-duration(root.item.duration);
+                    color: Theme.fg;
+                    font-family: Theme.font-technical;
+                    font-size: Theme.fs-sm;
+                    horizontal-alignment: right;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.item.slots == 1 ? I18n.t("mediaPane.templateSlot")
+                        : "\{root.item.slots} " + I18n.t("mediaPane.templateSlots");
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs-xs;
+                    horizontal-alignment: right;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}
+
 component Empty inherits VerticalLayout {
     in property <Glyph> glyph;
     in property <string> text;
@@ -1794,179 +1894,6 @@ component Empty inherits VerticalLayout {
     }
 }
 
-/// One row of the Animations tab's library: the entry's name and
-/// family, an auto-playing preview of the slot's own motion, and the
-/// read-along mode badge where the entry travels or fills. `slot` is
-/// 0 In, 1 Out, 2 Loop, 3 Captions, and picks which motion the "Aa"
-/// previews: the entrance, the exit, the loop, or the entrance the
-/// Captions row arrives on. The badge is what makes the Captions rows
-/// readable before picking: TRAVEL is one live word, FILL is the fill
-/// that stays lit.
-component CaptionAnimRow inherits Rectangle {
-    in property <CaptionAnimationEntry> entry;
-    in property <int> slot;
-    in property <bool> current;
-
-    callback picked();
-
-    height: 36px;
-    border-radius: 12px;
-    border-width: 1px;
-    border-color: root.current ? #6366f1 : #252c40;
-    background: root.current ? #202638 : #181c29;
-
-    /// The row's auto-playing preview: the entry's own motion for the
-    /// slot, looped at a small wander so the "Aa" stays in its corner
-    /// while it moves. The stretch in a pose (sx, sy) has no Slint
-    /// equivalent, as on the cards.
-    property <[MotionPose]> preview-frames: root.slot == 1
-        ? (root.entry.exit >= 0 ? MotionTiles.exit[root.entry.exit].frames : [])
-        : root.slot == 2
-        ? (root.entry.cycle >= 0 ? MotionTiles.cycle[root.entry.cycle].frames : [])
-        : root.entry.enter >= 0 ? MotionTiles.enter[root.entry.enter].frames
-        : root.entry.cycle >= 0 ? MotionTiles.cycle[root.entry.cycle].frames : [];
-    property <int> preview-frame: 0;
-    property <MotionPose> preview-pose: root.preview-frames.length > 0
-        ? root.preview-frames[Math.mod(root.preview-frame, root.preview-frames.length)]
-        : { dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1, sx: 1, sy: 1 };
-
-    Timer {
-        interval: 33ms;
-        running: root.preview-frames.length > 0;
-        triggered => {
-            root.preview-frame = Math.mod(root.preview-frame + 1, Math.max(1, root.preview-frames.length));
-        }
-    }
-
-    HorizontalLayout {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-        padding-left: 10px;
-        padding-right: root.entry.highlight > 0 ? 112px : 56px;
-        spacing: 8px;
-
-        Text {
-            text: root.entry.name;
-            color: #f1f5f9;
-            font-size: Theme.fs;
-            vertical-alignment: center;
-        }
-
-        Text {
-            text: root.entry.family;
-            color: #94a3b8;
-            font-size: Theme.fs-sm;
-            vertical-alignment: center;
-        }
-    }
-
-    Text {
-        text: "Aa";
-        color: #818cf8;
-        font-size: 16px;
-        width: 44px;
-        height: parent.height;
-        x: parent.width - 56px + 24px * root.preview-pose.dx;
-        y: 10px * root.preview-pose.dy;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        opacity: root.preview-pose.opacity;
-        transform-rotation: root.preview-pose.rotation * 1deg;
-        transform-scale: root.preview-pose.scale;
-    }
-
-    /// The read-along mode badge, so the new Travel/Fill behaviour is
-    /// visible on the row before picking: the entry's highlight, not
-    /// just its whole-line motion.
-    if root.entry.highlight > 0: Rectangle {
-        width: 52px;
-        height: 18px;
-        x: parent.width - 112px;
-        y: 9px;
-        border-radius: 9px;
-        background: #6366f1;
-        Text {
-            text: root.entry.highlight == 1 ? "TRAVEL" : "FILL";
-            color: #ffffff;
-            font-size: 9px;
-            font-weight: Theme.weight-title;
-            width: parent.width;
-            height: parent.height;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
-    }
-
-    TouchArea {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-        mouse-cursor: pointer;
-        clicked => { root.picked(); }
-    }
-}
-
-/// The None tile that opens each sub-tab's list: the animation
-/// cleared. The struck circle is the app's None mark, as the motion
-/// picker's None card wears it (a close glyph in a ring), since the
-/// bundled font carries no ⊘ glyph of its own.
-component CaptionNoneRow inherits Rectangle {
-    in property <bool> current;
-
-    callback picked();
-
-    height: 36px;
-    border-radius: 12px;
-    border-width: 1px;
-    border-color: root.current ? #6366f1 : #252c40;
-    background: root.current ? #202638 : #181c29;
-
-    HorizontalLayout {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-        padding-left: 10px;
-        padding-right: 10px;
-        spacing: 8px;
-        alignment: center;
-
-        Rectangle {
-            width: 18px;
-            height: 18px;
-            border-radius: 9px;
-            border-width: 1.5px;
-            border-color: #94a3b8;
-
-            Icon {
-                glyph: Glyph.close;
-                size: 10px;
-                tint: #94a3b8;
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-            }
-        }
-
-        Text {
-            text: I18n.t("common.none");
-            color: #f1f5f9;
-            font-size: Theme.fs;
-            vertical-alignment: center;
-        }
-    }
-
-    TouchArea {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-        mouse-cursor: pointer;
-        clicked => { root.picked(); }
-    }
-}
 
 /// The Captions page's panel, under the generation form: three tabs for
 /// the captions already on the timeline. Templates lists the text
@@ -2030,13 +1957,15 @@ component CaptionsPanel inherits VerticalLayout {
         I18n.t("motion.slideUp"), I18n.t("motion.slideDown"), I18n.t("motion.zoomIn"),
         I18n.t("motion.zoomOut"), I18n.t("motion.pop"), I18n.t("motion.drop"),
         I18n.t("motion.rise"), I18n.t("motion.spin"), I18n.t("motion.flip"),
-        I18n.t("motion.swing"), I18n.t("motion.squash"),
+        I18n.t("motion.flipVertical"), I18n.t("motion.swing"), I18n.t("motion.squash"),
+        I18n.t("motion.bounce"), I18n.t("motion.elastic"), I18n.t("motion.stomp"),
     ];
     /// The loops' names in Cycle::ALL's order.
     property <[string]> loops: [
         I18n.t("motion.pulse"), I18n.t("motion.heartbeat"), I18n.t("motion.float"),
         I18n.t("motion.wiggle"), I18n.t("motion.sway"), I18n.t("motion.jitter"),
         I18n.t("motion.spinLoop"), I18n.t("motion.flicker"), I18n.t("motion.breathe"),
+        I18n.t("motion.drift"), I18n.t("motion.shimmer"),
     ];
 
     padding-left: 8px;
@@ -2178,6 +2107,10 @@ component CaptionsPanel inherits VerticalLayout {
 
             if root.anim-page == 0: MotionPicker {
                 tiles: MotionTiles.enter;
+                // The Captions pickers play on the staged two-men still
+                // (photo 5), not the clip panel's motion still — so the
+                // two pickers don't show pixel-identical tiles.
+                picture: @image-url("../assets/captions-still.jpg");
                 labels: root.moves;
                 none-label: I18n.t("common.none");
                 current: CaptionAnimation.motion-in;
@@ -2186,6 +2119,7 @@ component CaptionsPanel inherits VerticalLayout {
 
             if root.anim-page == 1: MotionPicker {
                 tiles: MotionTiles.exit;
+                picture: @image-url("../assets/captions-still.jpg");
                 labels: root.moves;
                 none-label: I18n.t("common.none");
                 current: CaptionAnimation.motion-out;
@@ -2194,6 +2128,7 @@ component CaptionsPanel inherits VerticalLayout {
 
             if root.anim-page == 2: MotionPicker {
                 tiles: MotionTiles.cycle;
+                picture: @image-url("../assets/captions-still.jpg");
                 labels: root.loops;
                 none-label: I18n.t("common.none");
                 current: CaptionAnimation.motion-loop;
@@ -2236,6 +2171,47 @@ component CaptionsPanel inherits VerticalLayout {
                 rail: true;
                 help: I18n.t("captions.durationAfterTile");
                 changed(v) => { CaptionAnimation.loop-duration-changed(v); }
+            }
+
+            // CapCut's "Apply to all" checkbox at the bottom of the
+            // Animation popup (Parts 4–5): unchecked by default, beside
+            // the duration controls, shared across the four sub-tabs as
+            // the footer is. When on, a pick in any sub-tab lands on
+            // every caption lane; when off, only on the first lane —
+            // the lane whose look the tab shows. The label is a tap
+            // target too, as the tick rows above are.
+            HorizontalLayout {
+                padding-left: Theme.pad;
+                padding-right: Theme.pad;
+                spacing: 8px;
+                min-height: Theme.h;
+
+                VerticalLayout {
+                    alignment: center;
+                    Check {
+                        checked: CaptionAnimation.apply-to-all;
+                        toggled(on) => { CaptionAnimation.apply-to-all = on; }
+                    }
+                }
+
+                head := Rectangle {
+                    horizontal-stretch: 1;
+                    Text {
+                        x: 0;
+                        width: parent.width;
+                        height: parent.height;
+                        text: I18n.t("captions.applyToAll");
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { CaptionAnimation.apply-to-all = !CaptionAnimation.apply-to-all; }
+                    }
+                }
             }
         }
 
@@ -2373,6 +2349,9 @@ export component MediaPane inherits Rectangle {
     /// Stickers page: add the figure `shape` names at the playhead, as a
     /// clip called `label`.
     callback add-shape(shape: string, label: string);
+    /// Stickers page: add the sticker drawing `id` names at the playhead,
+    /// as a clip called `label`.
+    callback add-sticker(id: string, label: string);
     /// Catalogue pages: apply to the selected clip; Rust validates & explains.
     callback apply-effect(effect-id: string);
     callback apply-transition(transition-id: string);
@@ -2386,6 +2365,10 @@ export component MediaPane inherits Rectangle {
     callback apply-audio(effect-id: string);
     /// Templates page: open the save-as-template flow for this project.
     callback save-template();
+    /// The built-in templates, for the Templates page's gallery.
+    in property <[TemplateCardData]> templates;
+    /// A built-in template's card clicked: lay it at the playhead.
+    callback apply-template(id: string);
     /// Adjustments page: bring in `.cube` tables as looks of the user's own.
     callback import-lut();
     /// Adjustments page: lay an adjustment layer at the playhead, called
@@ -2427,6 +2410,8 @@ export component MediaPane inherits Rectangle {
     property <bool> captions-open: true;
     /// The Text page's shelf: 0 = Styles, 1 = Languages.
     property <int> text-category;
+    /// The Stickers page's shelf: 0 = Shapes, 1 = Graphics.
+    property <int> sticker-category;
     property <bool> stickers-open: true;
     property <bool> transitions-open: true;
     property <bool> effects-open: true;
@@ -2529,9 +2514,21 @@ export component MediaPane inherits Rectangle {
                         padding-right: 4px;
                         spacing: 2px;
 
+                        // CapCut's order (firsthand analysis Part 6 §STEP 1):
+                        // Media, Templates, Elements, Audio, Text, Captions,
+                        // Transcript, Effects, Transitions, Filters.
                         // The page number is the last one handed out, not
                         // the place in the rail: Audio is 8, Captions 9,
-                        // Adjustments 7.
+                        // Adjustments 7. Transcript has no page yet — there
+                        // is no transcript panel in the library pane — so
+                        // no entry stands in for it, and Brand kit is a
+                        // trial upsell and stays out. Adjustments is not
+                        // one of CapCut's pages either; it stays last as
+                        // Cupcat's own LUT / adjustment-layer library.
+                        // "Elements" is the Stickers page (tab 2) under
+                        // CapCut's name: its shelves are Shapes and
+                        // Graphics, which is what Elements holds here —
+                        // stock video and photos are not on it yet.
                         LibraryTab {
                             height: 48px;
                             label-size: Theme.fs-xs;
@@ -2539,6 +2536,22 @@ export component MediaPane inherits Rectangle {
                             label: I18n.t("common.media");
                             current: root.tab == 0;
                             clicked => { root.tab = 0; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.slot;
+                            label: I18n.t("mediaPane.templates");
+                            current: root.tab == 6;
+                            clicked => { root.tab = 6; }
+                        }
+                        LibraryTab {
+                            height: 48px;
+                            label-size: Theme.fs-xs;
+                            glyph: Glyph.shapes;
+                            label: I18n.t("mediaPane.elements");
+                            current: root.tab == 2;
+                            clicked => { root.tab = 2; }
                         }
                         LibraryTab {
                             height: 48px;
@@ -2567,10 +2580,10 @@ export component MediaPane inherits Rectangle {
                         LibraryTab {
                             height: 48px;
                             label-size: Theme.fs-xs;
-                            glyph: Glyph.sticker;
-                            label: I18n.t("mediaPane.stickers");
-                            current: root.tab == 2;
-                            clicked => { root.tab = 2; }
+                            glyph: Glyph.sparkle;
+                            label: I18n.t("common.effects");
+                            current: root.tab == 4;
+                            clicked => { root.tab = 4; }
                         }
                         LibraryTab {
                             height: 48px;
@@ -2579,14 +2592,6 @@ export component MediaPane inherits Rectangle {
                             label: I18n.t("mediaPane.transitions");
                             current: root.tab == 3;
                             clicked => { root.tab = 3; }
-                        }
-                        LibraryTab {
-                            height: 48px;
-                            label-size: Theme.fs-xs;
-                            glyph: Glyph.sparkle;
-                            label: I18n.t("common.effects");
-                            current: root.tab == 4;
-                            clicked => { root.tab = 4; }
                         }
                         LibraryTab {
                             height: 48px;
@@ -2603,14 +2608,6 @@ export component MediaPane inherits Rectangle {
                             label: I18n.t("mediaPane.adjustments");
                             current: root.tab == 7;
                             clicked => { root.tab = 7; }
-                        }
-                        LibraryTab {
-                            height: 48px;
-                            label-size: Theme.fs-xs;
-                            glyph: Glyph.slot;
-                            label: I18n.t("mediaPane.templates");
-                            current: root.tab == 6;
-                            clicked => { root.tab = 6; }
                         }
                     }
                 }
@@ -2819,9 +2816,11 @@ export component MediaPane inherits Rectangle {
                             }
                         }
 
-                        // Stickers: the one shelf there is, Shapes, so its row
-                        // is always the current one. Pictures and animated
-                        // stickers are shelves for another day.
+                        // Stickers: two shelves now — the shapes, and the
+                        // graphics. "Graphics" is a literal, not a locale
+                        // key: the locale test requires every key in all
+                        // 26 locales, and a mediaPane key for one sidebar
+                        // row is follow-up work, not this stream's.
                         if root.tab == 2: VerticalLayout {
                             spacing: 1px;
                             CategoryHeading {
@@ -2833,7 +2832,14 @@ export component MediaPane inherits Rectangle {
                             if root.stickers-open: CategoryRow {
                                 height: 24px;
                                 label: I18n.t("mediaPane.shapes");
-                                current: true;
+                                current: root.sticker-category == 0;
+                                clicked => { root.sticker-category = 0; }
+                            }
+                            if root.stickers-open: CategoryRow {
+                                height: 24px;
+                                label: "Graphics";
+                                current: root.sticker-category == 1;
+                                clicked => { root.sticker-category = 1; }
                             }
                         }
 
@@ -3243,12 +3249,24 @@ export component MediaPane inherits Rectangle {
 
                     // The figures. Each card is one shape, placed at the
                     // playhead on a click or dragged onto a lane.
-                    if root.tab == 2: HorizontalLayout {
+                    if root.tab == 2 && root.sticker-category == 0: HorizontalLayout {
                         padding: 8px;
 
                         ShapeGrid {
                             horizontal-stretch: 1;
                             placed(shape, label) => { root.add-shape(shape, label); }
+                        }
+                    }
+
+                    // The graphics. Each card is one sticker drawing,
+                    // placed at the playhead on a click or dragged onto
+                    // a lane, where it lands as a ~1.5 s overlay clip.
+                    if root.tab == 2 && root.sticker-category == 1: VerticalLayout {
+                        padding: 8px;
+
+                        StickersPanel {
+                            horizontal-stretch: 1;
+                            placed(id, label) => { root.add-sticker(id, label); }
                         }
                     }
 
@@ -3259,14 +3277,16 @@ export component MediaPane inherits Rectangle {
                             shelf: 3;
                             placeholder: I18n.t1("common.searchKind", I18n.t("mediaPane.transition"));
                         }
-                        ShelfGrid {
+                        TransitionShelf {
                             entries: root.catalogue-transitions;
                             glyph: Glyph.transition;
                             // A card drags onto the timeline as a transition
                             // clip (#621); a click lays one on the selected
                             // cut, or at the playhead. No audition overlay.
+                            // The cards play their cut on hover where the
+                            // card round has drawn frames for them, and rest
+                            // on the mid-cut still where it has not.
                             payload-kind: "transition";
-                            auditions: false;
                             applied(id, label) => { root.apply-transition(id); }
                         }
                     }
@@ -3398,21 +3418,44 @@ export component MediaPane inherits Rectangle {
                         text: I18n.t("mediaPane.noLutsYet");
                     }
 
-                    // Templates: the save affordance, then the gallery of saved
-                    // templates, which shows its empty state until one is saved.
-                    if root.tab == 6: HorizontalLayout {
+                    // Templates: the built-ins first — a click lays one
+                    // at the playhead — then the save affordance and the
+                    // gallery of saved templates, which shows its empty
+                    // state until one is saved.
+                    if root.tab == 6: VerticalLayout {
                         padding: 8px;
+                        spacing: 8px;
 
-                        ImportButton {
-                            label: I18n.t("mediaPane.saveProjectTemplate");
-                            glyph: Glyph.slot;
-                            clicked => { root.save-template(); }
+                        Text {
+                            text: I18n.t("mediaPane.builtInTemplates");
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-sm;
+                            font-weight: Theme.weight-title;
                         }
-                    }
-
-                    if root.tab == 6: Empty {
-                        glyph: Glyph.slot;
-                        text: I18n.t("mediaPane.noTemplatesYetMark");
+                        VerticalLayout {
+                            spacing: 2px;
+                            for entry in root.templates: TemplateRow {
+                                item: entry;
+                                applied => { root.apply-template(entry.id); }
+                            }
+                        }
+                        Text {
+                            text: I18n.t("mediaPane.templatesHint");
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-prose;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            ImportButton {
+                                label: I18n.t("mediaPane.saveProjectTemplate");
+                                glyph: Glyph.slot;
+                                clicked => { root.save-template(); }
+                            }
+                        }
+                        Empty {
+                            glyph: Glyph.slot;
+                            text: I18n.t("mediaPane.noTemplatesYetMark");
+                        }
                     }
                 }
             }
