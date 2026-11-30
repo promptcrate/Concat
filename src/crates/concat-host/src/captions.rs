@@ -11,7 +11,7 @@
 //! all is one `SetCaptionLook` rather than an edit to every caption.
 
 use concat_doc::commands::{Command, Cue};
-use concat_doc::model::{CaptionLook, Motion, Title, WordFx, WordHighlight};
+use concat_doc::model::{CaptionLook, Motion, Title, WipeDirection, WordFx, WordHighlight};
 use concat_doc::{Tick, TickLen};
 
 /// Where a caption sits, by the sheet's row: a frame-height fraction from
@@ -136,6 +136,15 @@ pub fn caption_look(
         reveal,
         highlight,
         word_fx,
+        reveal_reverse: false,
+        wipe: WipeDirection::default(),
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+        // Fresh captions start on the proportional timing: no user
+        // duration is set until the Animations tab sets one.
+        in_out_duration: None,
+        loop_duration: None,
     }
 }
 
