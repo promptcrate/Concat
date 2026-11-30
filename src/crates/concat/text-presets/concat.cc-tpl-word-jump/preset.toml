@@ -1,0 +1,28 @@
+# Verified vs Part 4 (2026-11-30) — third-pass deep dive on the 10-word caption.
+# CapCut "Teleportation" as a Cupcat template, honest name "Word Jump":
+# Pop enter + Travel highlight + Pop word fx — each word jumps in with
+# a flash as spoken.
+# Honest limit: nothing teleports — there is no per-word position jump
+# (no per-word transform), so the "jump" is the pop arrival + flash.
+# Part 4: cumulative — each word TELEPORTS in (appears instantly at its
+# final position, no slide/fade); at ~60% words 1–7 were visible. Confirmed.
+id = "concat.cc-tpl-word-jump"
+name = "Word Jump"
+language = "Latin"
+order = 736
+reveal = true
+highlight = "travel"
+word_fx = "pop"
+offsetY = 0.3
+
+[animation]
+enter = { move = "pop", seconds = 0.25 }
+
+[style]
+content = "Word Jump"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.012
+strokeColor = "#000000"
