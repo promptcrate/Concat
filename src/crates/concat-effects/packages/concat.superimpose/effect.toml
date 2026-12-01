@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.superimpose"
+name = "Superimpose"
+kind = "transition"
+category = "Dissolve"
+order = 3
+description = "The two shots lie on top of each other in the middle of the cut, a double exposure that resolves into the next shot."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
