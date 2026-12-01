@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "concat.starburst"
+name = "Starburst"
+kind = "effect"
+category = "Light"
+order = 92
+intensity = "amount"
+description = "Rays of light bursting from the middle of the frame, a bright core where they meet, the picture shining through them."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "rays"
+label = "Rays"
+type = "int"
+min = 4
+max = 16
+default = 8
+step = 1
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
