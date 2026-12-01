@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.helix-turn"
+name = "Helix Turn"
+kind = "transition"
+category = "Spin"
+order = 19
+description = "The frame twists like a screw thread, the twist strongest at the rim, and the next shot unwinds out of the same twist."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
