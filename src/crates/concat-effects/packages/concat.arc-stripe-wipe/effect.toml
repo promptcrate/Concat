@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.arc-stripe-wipe"
+name = "Arc Stripe Wipe"
+kind = "transition"
+category = "Wipe"
+order = 35
+description = "The frame is cut into concentric arc stripes that turn to the next shot one after another, round and round, outwards."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
