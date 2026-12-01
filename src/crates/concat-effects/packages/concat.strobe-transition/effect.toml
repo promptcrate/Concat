@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.strobe-transition"
+name = "Strobe Cut"
+kind = "transition"
+category = "Distort"
+order = 21
+description = "The cut strobes between the two shots in quick flashes, the flashes landing on the next shot more and more often until it stays."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
