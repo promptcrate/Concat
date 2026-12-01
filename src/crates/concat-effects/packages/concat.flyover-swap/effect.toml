@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.flyover-swap"
+name = "Flyover Swap"
+kind = "transition"
+category = "Slide"
+order = 23
+description = "The old shot lifts away overhead, shrinking as it goes, and the next shot flies in from below to take its place."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
