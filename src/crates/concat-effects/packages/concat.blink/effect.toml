@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.blink"
+name = "Blink"
+kind = "transition"
+category = "Basic"
+order = 4
+description = "The picture blinks out to black and back, the next shot there when the eye opens again."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
