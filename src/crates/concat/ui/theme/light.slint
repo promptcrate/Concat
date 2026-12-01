@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
 // The light palette — the same tokens as `dark.slint`, answered for a window
-// that is mostly white.
+// that is mostly warm paper.
 //
 // Read the dark palette's header first: it is where the relationships a
 // palette has to keep are written down, and this file only records where it
@@ -42,37 +42,39 @@
 // stage stays black because a tinted ground behind picture is a tinted
 // picture — a light theme does not get to relight the footage.
 //
-// The greys carry a trace of blue as they darken, the way `page` does in the
-// dark palette. It is what keeps a large field of light grey from going warm
-// and reading as paper.
+// The greys carry a trace of warmth as they darken, the way `page` does in
+// the dark palette. It is what keeps a large field of light grey from going
+// cold and reading as office paper: this is the same warm paper the dark
+// palette's ink is the shadow of.
 import { Accent } from "accent.slint";
 
 export global Light {
     // surfaces
     //
-    // The panes are near-white and the ground under them is a soft grey, which
-    // is the same arrangement as the dark palette read the other way up: the
-    // panes are the lit thing, the ground is not, and the step between them is
-    // the gutter. `raised` is the only pure white in the window and is spent
-    // where something genuinely floats — a menu, a tooltip, a dialog sheet.
-    out property <color> panel: #f8f7fc;
-    out property <color> raised: #ffffff;
-    out property <color> well: #e4e1ee;
-    out property <color> field: #f1f0f7;
-    out property <color> field-hover: #eae8f3;
-    out property <color> field-active: #dcd8ea;
+    // The panes are warm off-white and the ground under them is a soft
+    // greige, which is the same arrangement as the dark palette read the
+    // other way up: the panes are the lit thing, the ground is not, and the
+    // step between them is the gutter. `raised` is the only pure white in
+    // the window and is spent where something genuinely floats — a menu, a
+    // tooltip, a dialog sheet.
+    out property <color> panel: #faf6ef;
+    out property <color> raised: #fffdf8;
+    out property <color> well: #e9e1d3;
+    out property <color> field: #f3ecdf;
+    out property <color> field-hover: #ece3d2;
+    out property <color> field-active: #ddd2bd;
 
     // the launch screen's own ladder — see the dark palette for why it
     // exists. Deeper here too, which on this side of the switch means a
     // greyer page and panes that stop short of white: the launcher is the
     // one screen with no picture on it, and it is allowed to be the quiet
     // room the rest of the app is not.
-    out property <color> launch-page: #c6c3d4;
-    out property <color> launch-panel: #efedf5;
-    out property <color> launch-well: #d9d6e4;
-    out property <color> launch-raised: #f8f7fc;
-    out property <color> launch-field: #e4e1ee;
-    out property <color> launch-field-active: #d0cddd;
+    out property <color> launch-page: #d5cbb6;
+    out property <color> launch-panel: #f0e9db;
+    out property <color> launch-well: #ded4c1;
+    out property <color> launch-raised: #faf6ef;
+    out property <color> launch-field: #e9e1d3;
+    out property <color> launch-field-active: #d5c9b2;
 
     // hairlines — black-alpha, the mirror of the dark palette's white-alpha,
     // so they hold on panel, well, and ground alike. A shade heavier than a
@@ -82,18 +84,19 @@ export global Light {
     out property <color> line-strong: #00000038;  // rgb(0 0 0 / 0.22)
 
     // text — the three steps of the dark palette's ramp, matched on contrast
-    // against `panel` rather than by inverting the channels.
-    out property <color> fg: #17161f;
-    out property <color> fg-muted: #5a5768;
-    out property <color> fg-dim: #8b8798;
+    // against `panel` rather than by inverting the channels. Warm ink on warm
+    // paper, so the text and the ground read as one material.
+    out property <color> fg: #211a13;
+    out property <color> fg-muted: #6b5f50;
+    out property <color> fg-dim: #97897a;
     // Away from a light ground is down, not up; see the dark palette.
     out property <color> fg-hot: #000000;
 
     // accents
     //
-    // The dark palette's six, each taken down to where a near-white ground
-    // can hold it. At these values each clears 4.5:1 against `panel` as ink
-    // and white clears 5:1 on it as a fill, which
+    // The dark palette's six, each taken down to where a warm near-white
+    // ground can hold it. At these values each clears 4.5:1 against `panel`
+    // as ink and white clears 5:1 on it as a fill, which
     // is what lets one token keep doing both jobs — the 41 places that tint a
     // glyph or a border with it and the 26 that fill a control with it are
     // the same token, and
@@ -107,24 +110,24 @@ export global Light {
     // `soft` is the colour at 18%.
     //
     // The same order as `dark.slint` and as `accent-names` in theme.slint.
-    // Violet is first, and the default: the Aurora signature, taken down to
-    // where a near-white ground can hold it.
+    // Ember is first, and the default: the Ember Studio signature, taken down
+    // to where a warm near-white ground can hold it.
     out property <[Accent]> accents: [
-        { accent: #6a2fe0, hover: #5724c2, soft: #6a2fe02e, on: #ffffff },   // violet
-        { accent: #1f66d1, hover: #1a55b0, soft: #1f66d12e, on: #ffffff },   // sky
-        { accent: #4d7c0f, hover: #3f680b, soft: #4d7c0f2e, on: #ffffff },   // lime
-        { accent: #cf2468, hover: #b01d58, soft: #cf24682e, on: #ffffff },   // rose
+        { accent: #c93a08, hover: #a82f06, soft: #c93a082e, on: #ffffff },   // ember
         { accent: #b4530a, hover: #98450a, soft: #b4530a2e, on: #ffffff },   // amber
-        { accent: #0f7a6e, hover: #0c665c, soft: #0f7a6e2e, on: #ffffff },   // mint
+        { accent: #0f7a6e, hover: #0c665c, soft: #0f7a6e2e, on: #ffffff },   // teal
+        { accent: #cf2468, hover: #b01d58, soft: #cf24682e, on: #ffffff },   // rose
+        { accent: #4d7c0f, hover: #3f680b, soft: #4d7c0f2e, on: #ffffff },   // lime
+        { accent: #556f28, hover: #465c20, soft: #556f282e, on: #ffffff },   // sage
     ];
     out property <color> green: #248a3d;
     out property <color> on-green: #ffffff;
     /// The light amber accent's: dark enough to read as a mark on white.
     out property <color> warn: #b4530a;
 
-    // The Rail's dragger. White rather than the dark palette's near-white,
-    // and with a heavier edge: on a light panel a pale chip has nothing but
-    // that hairline and its shadow to stand it off the rail.
+    // The Rail's dragger. White rather than the dark palette's warm
+    // off-white, and with a heavier edge: on a light panel a pale chip has
+    // nothing but that hairline and its shadow to stand it off the rail.
     out property <color> grip: #ffffff;
     out property <color> grip-active: #ffffff;
     out property <color> grip-edge: #00000061;      // rgb(0 0 0 / 0.38)
@@ -153,6 +156,8 @@ export global Light {
     out property <color> kind-image-well: #f4e8fe;
     out property <color> kind-text: #bb538c;
     out property <color> kind-text-well: #fce6f2;
+    out property <color> kind-caption: #e07b12;
+    out property <color> kind-caption-well: #fdeeda;
     out property <color> kind-filter: #5a4fd1;
     out property <color> kind-filter-well: #e9e6fd;
     out property <color> kind-effect: #e04f37;
@@ -173,20 +178,20 @@ export global Light {
     // lane" where the grid only answers "where in time". The ruler is a step
     // under the darker of the two, so the strip carrying the timestamps is the
     // floor of the pane and the banding starts below it.
-    out property <color> lane: #eae8f2;
-    out property <color> lane-alt: #e4e1ec;
-    out property <color> ruler: #f8f7fc;
+    out property <color> lane: #eae2d1;
+    out property <color> lane-alt: #e4dbc7;
+    out property <color> ruler: #faf6ef;
     /// The vertical rules. 13% black, under `line-strong` for the same reason
     /// the dark palette's 14% white is: the grid places a clip, it does not
     /// compete with one.
     out property <color> grid: #0000001e;
-    // Aurora violet, the default accent's colour, as a colour of its own; see the
+    // Teal, the playhead's own colour, as a colour of its own; see the
     // dark palette. Settings > Appearance can put any colour in its place.
-    out property <color> playhead: #6a2fe0;
+    out property <color> playhead: #0f7a6e;
     // Drawn on the audio clip's own light ground, so it is a *darker* wash of
     // the kind's hue — the dark palette's light one would vanish into it.
     out property <color> wave: #16703bb3;          // 0.7 alpha
-    out property <color> wave-video: #5b3fb0b3;    // 0.7 alpha, the video's violet
+    out property <color> wave-video: #2f5cb0b3;    // 0.7 alpha, the video's blue
     out property <color> wave-hot: #e07b00d9;      // 0.85 alpha, the part over the hot line
     out property <color> wave-clip: #d70015e6;     // 0.9 alpha, the part over the clip line
 
@@ -227,9 +232,10 @@ export global Light {
     // picture. This is the one place a light theme is asked to stay dark.
     out property <color> stage: #000000;
     out property <color> on-stage-dim: #ffffff6b;
-    // Dark here too, for the same reason as the stage, but lifted well off
-    // black so it sits in a light window as a card rather than a hole.
-    out property <color> sample-ground: #4a4459;
+    // Dark here too, for the same reason as the stage, but a warm umber
+    // lifted well off black so it sits in a light window as a card rather
+    // than a hole.
+    out property <color> sample-ground: #4a3f31;
 
     // The sheet that covers the window behind a dialog. Lighter than the dark
     // palette's — it only has to push a light window back far enough for a
@@ -257,6 +263,6 @@ export global Light {
     // panel for the gutters to read as gaps rather than as seams, and still a
     // step under the darkest surface inside a pane, so a pane's floor never
     // mistakes itself for the space between panes.
-    out property <color> page: #d9d6e3;
-    out property <color> page-fg-muted: #5a5768;
+    out property <color> page: #d3c7b0;
+    out property <color> page-fg-muted: #6b5f50;
 }
