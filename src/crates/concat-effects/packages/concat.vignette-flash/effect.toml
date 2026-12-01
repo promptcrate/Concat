@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "concat.vignette-flash"
+name = "Vignette Flash"
+kind = "effect"
+category = "Flash"
+order = 91
+intensity = "amount"
+description = "Darkened corners drawing the eye to the middle, struck by one burst of light at the start of the clip that fades back."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 70
+step = 1
+unit = "%"
+
+[[param]]
+key = "length"
+label = "Length"
+min = 0
+max = 100
+default = 30
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
+
+[card]
+moment = 0.05
