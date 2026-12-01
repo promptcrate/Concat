@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.flip-zoom"
+name = "Flip Zoom"
+kind = "transition"
+category = "Spin"
+order = 23
+description = "The shot flips over like a card and rushes towards the viewer as it turns, the next shot landing large and settling back."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
