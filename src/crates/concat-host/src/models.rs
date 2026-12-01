@@ -32,8 +32,10 @@ use concat_core::Halt;
 
 use crate::net::Cause;
 
-/// The repository the mirror lives on.
-pub const REPO: &str = "jub0t/Concat";
+/// The repository the mirror lives on: Cupcat's own fork. Until a
+/// `models-v1` release is mirrored onto it, the mirror answers 404 and a
+/// download falls through to the upstream source, which is still tried.
+pub const REPO: &str = "promptcrate/Concat";
 
 /// The release every model is mirrored on.
 ///

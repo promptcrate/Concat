@@ -75,6 +75,63 @@ const CUT_AT: f32 = 0.4;
 /// card's resting picture and its fallback.
 pub const TRANSITION_FRAMES: usize = 12;
 
+/// How many frames an effect's animated card holds: the same twelve as
+/// a transition's, a thirtieth of a second apart on the shelf, so one
+/// loop is just under half a second.
+pub const EFFECT_FRAMES: usize = 12;
+
+/// The seconds of clip time an effect's frames sample: one second, in
+/// `EFFECT_FRAMES` steps of a twelfth — so the last frame sits at
+/// 11/12 s, one step short of a whole second. A whole second would land
+/// the last frame on the next beat for the 120 BPM defaults (beat-pulse,
+/// zoom-pulse and beat-shake all beat at 120), and the card would open
+/// and close on the same hit.
+const EFFECT_SPAN: f64 = 1.0;
+
+/// The effects whose cards animate: the time-based families only, each
+/// by id — a grade has no motion to show, and animating one would be
+/// fake, so nothing here is guessed from a name: every id below reads
+/// `frame.time` or `frame.clip_time` in its shader, and its look visibly
+/// changes across the span at its defaults.
+///
+/// Left still on purpose:
+/// - one-shot bursts (`concat.flash`, `concat.impact`): their motion is
+///   a single decay from the clip's start, so a looping card would show
+///   the burst firing again every half second, which the effect never
+///   does on a clip;
+/// - `concat.film-grain`: its grain shivers, but the look is a static
+///   grade — the card stays a still;
+/// - `concat.adjust`: time feeds only its dither hash, so the look does
+///   not move;
+/// - every grade, mono and vignette: no time input at all.
+///
+/// There is no shimmer package in the catalogue today, so that family
+/// has no frames; one lands here with its id when it does.
+const TIME_BASED: &[&str] = &[
+    // Beat: a hit on every beat from the clip's start.
+    "concat.beat-pulse",
+    "concat.beat-shake",
+    // Pulse: the picture breathes on a cycle.
+    "concat.bloom-pulse",
+    "concat.zoom-pulse",
+    // Glitch: the signal re-dealt several times a second.
+    "concat.glitch",
+    // Flicker, and the unsteady-playback family around it.
+    "concat.flicker",
+    "concat.old-film",
+    "concat.vhs-tracking",
+    // Ripple-motion: the picture itself moves — shaken, falling, turning,
+    // drifting.
+    "concat.shake",
+    "concat.prism-shake",
+    "concat.falling-dust",
+    "concat.kaleidoscope",
+    "concat.light-leak",
+    // Strobe-like: flashes at a steady speed.
+    "concat.strobe",
+    "concat.rgb-flash",
+];
+
 /// The words a text effect's card sets over the still.
 const TITLE: &str = "Big Title";
 
@@ -154,6 +211,53 @@ impl Card {
         matches!(self.drawing, Drawing::Cut(_))
     }
 
+    /// Whether this card is one of the time-based effects: its id is in
+    /// `TIME_BASED` and its drawing is a picture through a pass — a
+    /// transition's cut and a title are never effect frames, whatever
+    /// their id. A grade has no motion to show, so anything not listed
+    /// here is not time-based, and its card stays a still.
+    pub fn is_time_based(&self) -> bool {
+        matches!(self.drawing, Drawing::Picture { .. }) && TIME_BASED.contains(&self.id.as_str())
+    }
+
+    /// The frames of an effect's animated card, kept under `dir`: the
+    /// effect at `EFFECT_FRAMES` moments from the clip's start, a twelfth
+    /// of a second apart, each named after the moment it draws —
+    /// `<id>-<fingerprint>-f<NN>.jpg` — so a frame is never mistaken for
+    /// the still, whose moment is `MOMENT` (or the package's `[card]`
+    /// moment) and whose name carries no `-f<NN>` tail. The moments are
+    /// the clip's own time: a beat, a pulse, a glitch deal and a strobe
+    /// are all counted from the clip's start, and the card renders at
+    /// that time, so the frames are the motion itself, not a re-timing
+    /// of it. Anything but a time-based effect has no frames.
+    pub fn effect_frames(&self, dir: &Path) -> Vec<Card> {
+        if !self.is_time_based() {
+            return Vec::new();
+        }
+        (0..EFFECT_FRAMES)
+            .map(|step| {
+                let moment = step as f64 * EFFECT_SPAN / EFFECT_FRAMES as f64;
+                let name = format!(
+                    "{}-{:016x}-f{:02}.jpg",
+                    self.id,
+                    fingerprint(&self.drawing, moment),
+                    step
+                );
+                Card {
+                    id: self.id.clone(),
+                    path: dir.join(name),
+                    drawing: self.drawing.clone(),
+                    moment,
+                }
+            })
+            .collect()
+    }
+
+    /// Whether the card is drawn and kept.
+    pub fn is_drawn(&self) -> bool {
+        self.path.is_file()
+    }
+
     /// The frames of a transition's animated card, kept under `dir`: the
     /// cut at `TRANSITION_FRAMES` steps from progress 0 to 1, each named
     /// after the step it draws — `<id>-<fingerprint>-f<NN>.jpg` — so a
@@ -184,11 +288,6 @@ impl Card {
             })
             .collect()
     }
-
-    /// Whether the card is drawn and kept.
-    pub fn is_drawn(&self) -> bool {
-        self.path.is_file()
-    }
 }
 
 /// Every card the catalogue's picture packages have, kept under `dir`.
@@ -209,17 +308,33 @@ pub fn transition_frames(catalogue: &Catalogue, dir: &Path) -> Vec<Card> {
         .collect()
 }
 
+/// Every time-based effect's animated frames, kept under `dir`: what a
+/// shelf reads to play an effect's motion, and what [`prune`] keeps
+/// beside the stills. The stills themselves come from [`cards`].
+pub fn effect_frames(catalogue: &Catalogue, dir: &Path) -> Vec<Card> {
+    cards(catalogue, dir)
+        .iter()
+        .flat_map(|card| card.effect_frames(dir))
+        .collect()
+}
+
 /// Removes every kept card under `dir` that is not one of `cards`: an
 /// older drawing of a package that has changed, or the card of one that
 /// is gone. A transition's frames are kept with its still, and a stale
-/// frame is swept with it. Anything in the folder that is not named like
-/// a card is left.
+/// frame is swept with it, and the same holds for an effect's frames.
+/// Anything in the folder that is not named like a card is left.
 pub fn prune(dir: &Path, cards: &[Card]) {
     let mut keep: HashSet<PathBuf> = cards.iter().map(|card| card.path.clone()).collect();
     keep.extend(
         cards
             .iter()
             .flat_map(|card| card.frames(dir))
+            .map(|frame| frame.path),
+    );
+    keep.extend(
+        cards
+            .iter()
+            .flat_map(|card| card.effect_frames(dir))
             .map(|frame| frame.path),
     );
     let keep: HashSet<&Path> = keep.iter().map(PathBuf::as_path).collect();
@@ -472,6 +587,24 @@ impl Painter {
         Ok(paths)
     }
 
+    /// Draws every frame of an effect card under `dir` and returns their
+    /// paths, in play order. Only a time-based effect card has frames: a
+    /// frame is the effect drawn at its own moment, through the same
+    /// [`Painter::draw`] the still goes through, so no second draw path
+    /// exists to drift from it.
+    pub fn draw_effect_frames(&mut self, card: &Card, dir: &Path) -> Result<Vec<PathBuf>, String> {
+        let frames = card.effect_frames(dir);
+        if frames.is_empty() {
+            return Err(format!("{} has no effect frames", card.id));
+        }
+        let mut paths = Vec::with_capacity(frames.len());
+        for frame in &frames {
+            self.draw(frame)?;
+            paths.push(frame.path.clone());
+        }
+        Ok(paths)
+    }
+
     /// The title a text effect's card treats, set once: white words with a
     /// shadow, centred, over nothing, and the order its words reveal in.
     fn title(&mut self, width: u32, height: u32) -> Result<(Arc<Frame>, Arc<RevealMap>), String> {
@@ -553,6 +686,8 @@ fn turned(still: &Frame) -> Frame {
 /// in the same round by the same painter, so a shelf that has the still
 /// has the motion too — and a still drawn before frames existed gains
 /// them on its next redraw, which an `EDITION` bump forces for every card.
+/// A time-based effect's still arrives with its frames the same way
+/// ([`Card::effect_frames`]); a still-look effect has no frames to draw.
 ///
 /// On a software adapter - WARP, lavapipe, the Android emulator's
 /// SwiftShader, a safe start's CONCAT_GPU=software - none are drawn unless
@@ -612,6 +747,10 @@ pub fn draw_all(
                 if card.is_transition() {
                     if let Err(error) = painter.draw_frames(card, dir) {
                         log::warn!("card {} frames: {error}", card.id);
+                    }
+                } else if card.is_time_based() {
+                    if let Err(error) = painter.draw_effect_frames(card, dir) {
+                        log::warn!("card {} effect frames: {error}", card.id);
                     }
                 }
             }
@@ -731,6 +870,34 @@ mod tests {
         let mut drawn = 0;
         draw_all(&dir, &cards, None, |batch, _| drawn += batch.len());
         assert_eq!(drawn, cards.len(), "every card is drawn");
+    }
+
+    /// Draws every transition's still and its frames into
+    /// `CONCAT_CARDS_OUT` on this machine's GPU, for
+    /// `scripts/bundle-cards.sh` to copy the frames into the binary's
+    /// set, so a fresh install plays the cuts without a card round:
+    /// `CONCAT_CARDS_OUT=/tmp/cards cargo test -p concat-host --lib --
+    /// --ignored draw_transition_cards`.
+    #[test]
+    #[ignore = "needs a GPU and writes the cards to a folder of your choosing"]
+    fn draw_transition_cards() {
+        let dir = PathBuf::from(std::env::var("CONCAT_CARDS_OUT").expect("CONCAT_CARDS_OUT"));
+        let cards: Vec<Card> = cards(Catalogue::builtin(), &dir)
+            .into_iter()
+            .filter(Card::is_transition)
+            .collect();
+        assert_eq!(cards.len(), 31, "every transition has a card");
+        let mut drawn = 0;
+        draw_all(&dir, &cards, None, |batch, _| drawn += batch.len());
+        assert_eq!(drawn, cards.len(), "every transition still is drawn");
+        for card in &cards {
+            let drawn_frames = card
+                .frames(&dir)
+                .iter()
+                .filter(|frame| frame.is_drawn())
+                .count();
+            assert_eq!(drawn_frames, TRANSITION_FRAMES, "{}", card.id);
+        }
     }
 
     #[test]
@@ -943,6 +1110,158 @@ mod tests {
             .find(|card| !card.is_transition())
             .expect("an effect card");
         assert!(effect.frames(dir).is_empty(), "an effect has no frames");
+    }
+
+    /// A time-based effect's frames span its motion in `EFFECT_FRAMES`
+    /// steps, each named of its own and none of them the still: the
+    /// moments run from the clip's start, a twelfth of a second apart,
+    /// one step short of a whole second. A still-look effect — a grade,
+    /// a mono, film grain, a vignette — has no frames, and neither does
+    /// a transition, whose frames are its cut.
+    #[test]
+    fn effect_frames_span_the_motion() {
+        let catalogue = Catalogue::builtin();
+        let dir = Path::new("cards");
+        let all = cards(catalogue, dir);
+        let timed: Vec<&Card> = all.iter().filter(|card| card.is_time_based()).collect();
+        assert_eq!(
+            timed.len(),
+            TIME_BASED.len(),
+            "every time-based effect has a card"
+        );
+        assert_eq!(
+            effect_frames(catalogue, dir).len(),
+            TIME_BASED.len() * EFFECT_FRAMES,
+            "every time-based effect has every frame"
+        );
+        for card in &timed {
+            let frames = card.effect_frames(dir);
+            assert_eq!(frames.len(), EFFECT_FRAMES, "{}", card.id);
+            let mut seen = HashSet::new();
+            for (step, frame) in frames.iter().enumerate() {
+                assert!(frame.is_time_based(), "{}", frame.path.display());
+                assert!(
+                    (frame.moment - step as f64 * EFFECT_SPAN / EFFECT_FRAMES as f64).abs()
+                        < f64::EPSILON,
+                    "{} frame {step}",
+                    card.id
+                );
+                assert_ne!(frame.path, card.path, "a frame is not the still");
+                assert!(seen.insert(frame.path.clone()), "two frames share a name");
+                assert!(frame.path.starts_with(dir), "{}", frame.path.display());
+            }
+            assert_eq!(
+                frames.first().expect("a first frame").moment,
+                0.0,
+                "from the clip's start"
+            );
+            assert!(
+                (frames.last().expect("a last frame").moment - 11.0 / 12.0).abs() < 1e-9,
+                "one step short of a whole second"
+            );
+        }
+        // The still-look effects stay still: a grade, a mono, film grain,
+        // a vignette — and a one-shot burst, whose loop would mislead.
+        for id in [
+            "concat.mono",
+            "concat.vignette",
+            "concat.film-grain",
+            "concat.adjust",
+            "concat.flash",
+            "concat.impact",
+        ] {
+            let card = all
+                .iter()
+                .find(|card| card.id == id)
+                .unwrap_or_else(|| panic!("{id} has a card"));
+            assert!(!card.is_time_based(), "{id} is not time-based");
+            assert!(card.effect_frames(dir).is_empty(), "{id} has no frames");
+        }
+        let transition = all
+            .iter()
+            .find(|card| card.is_transition())
+            .expect("a transition card");
+        assert!(
+            transition.effect_frames(dir).is_empty(),
+            "a transition has no effect frames"
+        );
+    }
+
+    /// The frames show the motion, not twelve copies of one still: for
+    /// flicker — a new random light level every twelfth of a second at
+    /// its default speed, so its frames step once per frame — the first,
+    /// middle and last frames all differ from each other, and every
+    /// time-based effect's first and last frames differ. Drawn small
+    /// (96 px) so the check stays quick; the moments, not the size, are
+    /// what is under test.
+    ///
+    /// Over a hundred cards is an hour and more on Windows' software
+    /// adapter: the CI job that ran it there was killed at ninety minutes
+    /// every time. So on a software adapter the test runs only where the
+    /// job says the GPU tests must (`CONCAT_REQUIRE_GPU`, which Linux CI
+    /// sets for its lavapipe), and skips otherwise, saying so.
+    #[test]
+    fn effect_frames_show_the_motion() {
+        let Some(compositor) = WgpuCompositor::new() else {
+            eprintln!("no usable GPU adapter; skipping");
+            return;
+        };
+        if compositor.on_software_adapter() && std::env::var_os("CONCAT_REQUIRE_GPU").is_none() {
+            eprintln!("a software adapter only, and CONCAT_REQUIRE_GPU is not set; skipping");
+            return;
+        }
+        let dir = scratch("effect-frames-show");
+        let still = still_in(&dir).expect("the still");
+        transition_still_in(&dir).expect("the transition still");
+        title_still_in(&dir).expect("the title still");
+        let mut painter = Painter::new(compositor, &still, 96, 96).expect("a painter");
+        let catalogue = Catalogue::builtin();
+        let all = cards(catalogue, &dir);
+        let mean_diff = |a: &Frame, b: &Frame| {
+            a.pixels()
+                .iter()
+                .zip(b.pixels())
+                .map(|(a, b)| f64::from(a.abs_diff(*b)))
+                .sum::<f64>()
+                / a.pixels().len() as f64
+        };
+        let flicker = all
+            .iter()
+            .find(|card| card.id == "concat.flicker")
+            .expect("a flicker card");
+        let frames = flicker.effect_frames(&dir);
+        assert_eq!(frames.len(), EFFECT_FRAMES);
+        let first = painter.frame(&frames[0]).expect("the first frame draws");
+        let middle = painter
+            .frame(&frames[EFFECT_FRAMES / 2])
+            .expect("the middle frame draws");
+        let last = painter
+            .frame(&frames[EFFECT_FRAMES - 1])
+            .expect("the last frame draws");
+        for (name, a, b) in [
+            ("first-last", &first, &last),
+            ("first-middle", &first, &middle),
+            ("middle-last", &middle, &last),
+        ] {
+            let diff = mean_diff(a, b);
+            eprintln!("flicker {name}: {diff:.2}");
+            assert!(diff > 1.0, "flicker {name} differ by {diff:.2}");
+        }
+        for card in all.iter().filter(|card| card.is_time_based()) {
+            let frames = card.effect_frames(&dir);
+            let first = painter.frame(&frames[0]).expect("the first frame draws");
+            let last = painter
+                .frame(&frames[EFFECT_FRAMES - 1])
+                .expect("the last frame draws");
+            let diff = mean_diff(&first, &last);
+            eprintln!("{:40} first-last {diff:6.2}", card.id);
+            assert!(
+                diff > 0.05,
+                "{}: its first and last frames differ by {diff:.2}",
+                card.id
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Pruning sweeps away a transition frame no package draws any more
