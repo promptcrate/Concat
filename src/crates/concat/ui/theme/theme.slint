@@ -57,7 +57,7 @@ export global Theme {
     /// Settings > Appearance picks it (lib.rs, `on_settings_accent_changed`)
     /// the way it picks `dark`, and it retones the window the same way.
     /// Remembered by name rather than by number, so a list that grows or
-    /// reorders keeps everyone's choice; 0 is Violet, the default. One past
+    /// reorders keeps everyone's choice; 0 is Ember, the default. One past
     /// the last name is the custom colour, `accent-custom`.
     in-out property <int> accent-choice: 0;
     /// A colour picked by hand in place of any on the list. Read only while
@@ -74,7 +74,7 @@ export global Theme {
     /// name is the English word Settings shows for it, and the id it is
     /// remembered under in settings.json, lower-cased; the dialog holds the
     /// same list wrapped for translation, in this order.
-    out property <[string]> accent-names: ["Violet", "Sky", "Lime", "Rose", "Amber", "Mint"];
+    out property <[string]> accent-names: ["Ember", "Amber", "Teal", "Rose", "Lime", "Sage"];
     /// The playhead's colour when one was picked by hand in Settings >
     /// Appearance, in place of the palette's own. Read only while
     /// `playhead-is-custom`, and one colour under both palettes, for the
@@ -82,8 +82,8 @@ export global Theme {
     /// Grey until picked, so the dot that offers it reads as a blank.
     in-out property <color> playhead-custom: #808080;
     /// Which colour the playhead wears: an index into `accent-names`, each
-    /// worn as the palette that is on has it - the first, Sky, is the
-    /// palette's own playhead - or one past them for `playhead-custom`.
+    /// worn as the palette that is on has it - index 0 is the palette's own
+    /// playhead - or one past them for `playhead-custom`.
     /// Settings > Appearance sets it (lib.rs, `on_settings_playhead_chosen`).
     in-out property <int> playhead-choice: 0;
     /// The playhead wears `playhead-custom` rather than one of the list.
@@ -106,11 +106,17 @@ export global Theme {
     // technical` is for timecode, the ruler, clip labels, paths, dimensions,
     // counts — anything you read as a *value* rather than as language.
     //
-    // Both are Hanken Grotesk, the one face this build bundles (app.slint).
+    // `font` is Figtree, a warm geometric grotesque with true italics, and
+    // `font-technical` is IBM Plex Mono, so a timecode reads as a reading and
+    // its digits never shift as the numbers change. Both are bundled
+    // (app.slint) as static instances — Figtree's are cut from its variable
+    // font at the weights the design uses, Plex Mono ships static — because
+    // Slint cannot load a variable font.
+    //
     // The split between the roles stays so that the two can differ again
     // without touching a single element.
-    out property <string> font: "Hanken Grotesk";
-    out property <string> font-technical: "Hanken Grotesk";
+    out property <string> font: "Figtree";
+    out property <string> font-technical: "IBM Plex Mono";
     /// The scale. `fs` is the body size everything inherits; the two either
     /// side of it are the dense readout and the panel title. `xl` is for the
     /// few lines that are content rather than chrome — a project's name in a
@@ -143,20 +149,21 @@ export global Theme {
     out property <int> weight-body: 400;
     out property <int> weight-title: 600;
     /// The launch screen's heading, and the wordmark in the title bar. The one
-    /// weight above `title`, and the only place the type gets to be loud. Bold
+    /// weight above `title`, and the only place the type gets to be loud. ExtraBold
     /// is bundled, so this names it exactly.
-    out property <int> weight-display: 700;
+    out property <int> weight-display: 800;
 
     // ── shape ────────────────────────────────────────────────────────────
     //
-    // radii
-    out property <length> r-xs: 4px;
-    out property <length> r-sm: 6px;
-    out property <length> r: 10px;
-    out property <length> r-lg: 16px;
+    // radii — a cut tighter than the panels are wide: square enough to read
+    // as a studio tool, round enough that nothing in the window is sharp.
+    out property <length> r-xs: 3px;
+    out property <length> r-sm: 5px;
+    out property <length> r: 8px;
+    out property <length> r-lg: 14px;
     /// The dialog sheet, and nothing smaller. A modal is the largest rounded
     /// thing in the window and wants a corner to match.
-    out property <length> r-xl: 20px;
+    out property <length> r-xl: 18px;
 
     // metrics
     out property <length> h: 30px;        // standard control height
@@ -248,6 +255,10 @@ export global Theme {
     out property <color> kind-image-well: dark ? Dark.kind-image-well : Light.kind-image-well;
     out property <color> kind-text: dark ? Dark.kind-text : Light.kind-text;
     out property <color> kind-text-well: dark ? Dark.kind-text-well : Light.kind-text-well;
+    /// A caption-lane title: orange, the way a caption track reads at a
+    /// glance, so it is never mistaken for a plain title (pink).
+    out property <color> kind-caption: dark ? Dark.kind-caption : Light.kind-caption;
+    out property <color> kind-caption-well: dark ? Dark.kind-caption-well : Light.kind-caption-well;
     out property <color> kind-filter: dark ? Dark.kind-filter : Light.kind-filter;
     out property <color> kind-filter-well: dark ? Dark.kind-filter-well : Light.kind-filter-well;
     out property <color> kind-effect: dark ? Dark.kind-effect : Light.kind-effect;
@@ -341,13 +352,13 @@ export global Theme {
     // which colour is *offered* moves: a title already painted keeps its
     // colour, because the colour is in the document and not in the theme.
     // A custom accent has one colour, not two, so it takes the first slot
-    // and the sky keeps the second.
+    // and the default accent keeps the second.
     out property <[color]> swatches: [
         #ffffff, #f5f5f7, #a1a1a6, #6e6e73, #15220a, #000000,
         accent-is-custom ? accent-custom : Dark.accents[accent-choice].accent,
         accent-is-custom ? Dark.accents[0].accent : Light.accents[accent-choice].accent,
         #30d158, #ffd60a, #f09e2f, #ff453a,
-        #e8355e, #8b5cf6, #4d8df6, #142640,
+        #e8355e, #e85d26, #2bb3a8, #241a12,
     ];
     /// What a title's plate is set to when the switch is turned on. A colour
     /// and not a flag: turning it off is clearing it, and this is what "on"
