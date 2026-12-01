@@ -21,9 +21,9 @@ use std::sync::Arc;
 
 use concat_core::Halt;
 use concat_core::motion::{Cycle as CycleKind, Move as MoveKind};
-use concat_doc::commands::{Command, Cue, WordTiming};
+use concat_doc::commands::{ClipMove, Command, Cue, Edge, WordTiming};
 use concat_doc::model::{
-    CaptionLook, Content, LaneId, Loop, Model, Motion, Move, Title, WipeDirection, WordFx,
+    CaptionLook, Content, ItemId, LaneId, Loop, Model, Motion, Move, Title, WipeDirection, WordFx,
     WordHighlight,
 };
 use concat_host::captions::{CAPTION_OFFSETS, CAPTION_SIZES, place_captions};
@@ -83,6 +83,20 @@ pub enum CaptionsMsg {
     ExportSrt,
     /// Where they go.
     ExportSrtTo(PathBuf),
+    /// The Captions page's list: select the row's caption.
+    ListSelected(String),
+    /// Play from the row's caption's start.
+    ListPlayed(String),
+    /// Delete the row's caption.
+    ListDeleted(String),
+    /// The row's words, edited in place.
+    ListTextEdited(String, String),
+    /// The row's span, edited in place, in seconds.
+    ListTimingEdited(String, f32, f32),
+    /// Add a caption after the last one, in the next 3-second slot.
+    ListAdded(String),
+    /// Merge the row's caption with the next one.
+    ListMerged(String),
 }
 
 /// The clip a transcription is running over, as the finished segments
@@ -171,6 +185,36 @@ pub(crate) fn first_caption_on(doc: &Model, lane: LaneId) -> Option<String> {
     doc_view::on_lane(doc, lane)
         .find(|(_, clip)| doc_view::kind(doc, clip) == Kind::Text)
         .map(|(id, _)| id.to_string())
+}
+
+/// The Captions page's list: every caption on the lanes, in time order,
+/// with its words and its span in seconds.
+pub(crate) fn caption_entries(doc: &Model) -> Vec<crate::ui::CaptionEntryData> {
+    let mut entries: Vec<crate::ui::CaptionEntryData> = Vec::new();
+    for lane in caption_lanes(doc) {
+        for (id, clip) in doc_view::on_lane(doc, lane) {
+            if doc_view::kind(doc, clip) != Kind::Text {
+                continue;
+            }
+            let Some(title) = doc_view::title(clip) else {
+                continue;
+            };
+            let start = doc_view::start_s(clip);
+            let len = concat_doc::TickDur::from(clip.len).display_seconds();
+            entries.push(crate::ui::CaptionEntryData {
+                id: id.to_string().into(),
+                text: title.content.clone().into(),
+                start: start as f32,
+                end: (start + len) as f32,
+            });
+        }
+    }
+    entries.sort_by(|a, b| {
+        a.start
+            .partial_cmp(&b.start)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    entries
 }
 
 /// The preview tile's fit, in characters: the study caption "Watch
@@ -415,7 +459,197 @@ impl CaptionsPane {
             CaptionsMsg::ImportSrtFrom(path) => self.import_srt(studio, &path),
             CaptionsMsg::ExportSrt => self.ask_export_srt(studio),
             CaptionsMsg::ExportSrtTo(path) => self.export_srt(studio, &path),
+            // The Captions page's list. Every row action first selects
+            // the row's caption, so the right rail follows it and the
+            // single-clip operations below have their target.
+            CaptionsMsg::ListSelected(id) => {
+                if is_caption(studio.doc(), &id) {
+                    studio.selection = vec![id];
+                }
+            }
+            CaptionsMsg::ListPlayed(id) => {
+                if !is_caption(studio.doc(), &id) {
+                    return;
+                }
+                let Some(start) = doc_view::item_by(studio.doc(), &id).map(doc_view::start_s)
+                else {
+                    return;
+                };
+                studio.selection = vec![id];
+                studio.seek(start as f32);
+                if !studio.playing {
+                    studio.play_toggle();
+                }
+            }
+            CaptionsMsg::ListDeleted(id) => {
+                if !is_caption(studio.doc(), &id) {
+                    return;
+                }
+                studio.selection = vec![id];
+                studio.delete_selected();
+            }
+            CaptionsMsg::ListTextEdited(id, text) => {
+                if !is_caption(studio.doc(), &id) {
+                    return;
+                }
+                studio.selection = vec![id];
+                studio.clip_set_words(&text, -1);
+                studio.clip_commit();
+            }
+            CaptionsMsg::ListTimingEdited(id, start, end) => {
+                self.list_retime(studio, &id, f64::from(start), f64::from(end));
+            }
+            CaptionsMsg::ListAdded(text) => self.list_add(studio, text),
+            CaptionsMsg::ListMerged(id) => self.list_merge(studio, &id),
         }
+    }
+
+    /// Retime a caption from the list's fields, in seconds: a move for
+    /// the start, a tail trim for the end, one batch where both change.
+    /// A span never under 0.2 s, never before zero — the fields clamp
+    /// the same way, so what is typed is what lands. The trim's delta
+    /// is measured after the move, so a start that moved with the end
+    /// does not trim twice.
+    fn list_retime(&mut self, studio: &mut Studio, id: &str, start: f64, end: f64) {
+        if !is_caption(studio.doc(), id) {
+            return;
+        }
+        let Some(item) = doc_view::parse::<ItemId>(id) else {
+            return;
+        };
+        let Some(clip) = doc_view::item_by(studio.doc(), id) else {
+            return;
+        };
+        let old_start = doc_view::start_s(clip);
+        let old_end = old_start + concat_doc::TickDur::from(clip.len).display_seconds();
+        let start = start.max(0.0);
+        let end = end.max(start + 0.2);
+        let moved = start - old_start;
+        let mut commands = Vec::new();
+        if moved.abs() > 1e-6 {
+            commands.push(Command::MoveClips {
+                moves: vec![ClipMove {
+                    item,
+                    start: doc_view::tick(start),
+                    lane: None,
+                }],
+            });
+        }
+        let delta = (end - old_end) - moved;
+        if delta.abs() > 1e-6 {
+            commands.push(Command::TrimClip {
+                item,
+                edge: Edge::Tail,
+                delta: doc_view::dur(delta),
+                ripple: false,
+            });
+        }
+        if commands.is_empty() {
+            return;
+        }
+        studio.apply(Command::Batch { commands });
+    }
+
+    /// Add a caption after the last one, in the next 3-second slot, in
+    /// the look the lane already has (or the sheet's, where there is no
+    /// lane yet). A typed caption has no speech to time its words by,
+    /// so its word timings are empty and the reveal spreads them
+    /// evenly. The new caption is selected, so the right rail shows it.
+    fn list_add(&mut self, studio: &mut Studio, text: String) {
+        let text = text.trim().to_owned();
+        if text.is_empty() {
+            return;
+        }
+        let lanes = caption_lanes(studio.doc());
+        let (start, look) = match lanes.first() {
+            Some(lane) => {
+                let end = lanes
+                    .iter()
+                    .flat_map(|lane| {
+                        doc_view::on_lane(studio.doc(), *lane)
+                            .filter(|(_, clip)| doc_view::kind(studio.doc(), clip) == Kind::Text)
+                            .map(|(_, clip)| {
+                                doc_view::start_s(clip)
+                                    + concat_doc::TickDur::from(clip.len).display_seconds()
+                            })
+                    })
+                    .fold(0.0, f64::max);
+                let look = doc_view::lane(studio.doc(), *lane)
+                    .and_then(|lane| lane.captions.as_ref())
+                    .map(|look| (look.offset_y, look.title.font_size))
+                    .unwrap_or_else(|| self.look());
+                (end, look)
+            }
+            None => (0.0, self.look()),
+        };
+        let (base, font, motion, reveal, highlight, word_fx) = caption_base(studio);
+        let cue = Cue {
+            start: doc_view::tick(start),
+            len: doc_view::len(3.0),
+            words: text,
+            word_timings: Vec::new(),
+        };
+        let Some(command) = place_captions(
+            vec![cue],
+            look,
+            base.as_ref(),
+            motion,
+            reveal,
+            highlight,
+            word_fx,
+        ) else {
+            return;
+        };
+        place_and_reveal(studio, font, vec![command]);
+        studio.notify(&tf("captions.addedCaptions", &["1"]), false);
+        if let Some(last) = caption_entries(studio.doc()).into_iter().last() {
+            studio.selection = vec![last.id.to_string()];
+        }
+    }
+
+    /// Merge a caption with the next one: the words run together with
+    /// no space, the way CapCut's Merge concatenates them, over the two
+    /// captions' whole span. The words go through the inspector's echo
+    /// and commit, the span through one batch that removes the second
+    /// first — the trim to the second's end would otherwise stop at the
+    /// second's start, the clip beside it. Two undo steps, not one:
+    /// there is no command that sets a title's words.
+    fn list_merge(&mut self, studio: &mut Studio, id: &str) {
+        if !is_caption(studio.doc(), id) {
+            return;
+        }
+        let entries = caption_entries(studio.doc());
+        let Some(at) = entries.iter().position(|entry| entry.id.as_str() == id) else {
+            return;
+        };
+        let Some(next) = entries.get(at + 1) else {
+            return;
+        };
+        let (first, second) = (entries[at].clone(), next.clone());
+        let words = format!("{}{}", first.text, second.text);
+        let Some(first_id) = doc_view::parse::<ItemId>(first.id.as_str()) else {
+            return;
+        };
+        let Some(second_id) = doc_view::parse::<ItemId>(second.id.as_str()) else {
+            return;
+        };
+        studio.selection = vec![first.id.to_string()];
+        studio.clip_set_words(&words, -1);
+        studio.clip_commit();
+        studio.apply(Command::Batch {
+            commands: vec![
+                Command::RemoveClips {
+                    items: vec![second_id],
+                    ripple: false,
+                },
+                Command::TrimClip {
+                    item: first_id,
+                    edge: Edge::Tail,
+                    delta: doc_view::dur(f64::from(second.end) - f64::from(first.end)),
+                    ripple: false,
+                },
+            ],
+        });
     }
 
     /// A SubRip file's cues as captions where the file times them, with
@@ -1126,14 +1360,15 @@ pub(crate) struct CaptionAnimationEntry {
 
 /// The library the Captions page's Animations tab browses: every entry
 /// differs from every other by name and by combo, so a pick always
-/// changes something. 240 entries: the 110 that were there, plus six
+/// changes something. 312 entries: the 110 that were there, plus six
 /// on the new Bounce, Elastic, Stomp, Drift and Shimmer primitives,
 /// plus Flip Down on the new FlipVertical move, plus 101 CapCut-port
 /// In / Out / Loop DIRECT entries (Build #10, Stream A), plus
 /// Backspace Out and Quick Erase on the reversed reveal gate, plus
 /// seven Wipe entries on the spatial gate, plus 2 Plus 1 on the
 /// grouped reveal, plus Interlace Slide and Cross Combo on the
-/// alternating slide, plus ten Wave entries on the travelling wave.
+/// alternating slide, plus ten Wave entries on the travelling wave,
+/// plus 72 CapCut-port DIRECT entries (Build #12).
 /// Families: Bright, Word by Word, Flow, Glitch and Showcase, then Pop,
 /// Bounce, Slide, Zoom, Spin and Fade, then Viral Pop & Bounce, Kinetic
 /// & Smooth, Karaoke & Highlight, Flip & Turn, Glitch & FX,
@@ -4802,6 +5037,1176 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         slide_alternate: false,
         wave: 1.0,
     },
+    // CapCut port (Build #12): DIRECT rows the 240-entry library did not
+    // yet carry — In sparkle skeletons, Out fades, Loop glitch/glow stand-ins
+    // and Captions-tab word behaviours — each under its honest Cupcat name,
+    // skin words (glow, sparkle, colour, blur, particles) dropped from the
+    // names, and each combo mechanically deduped against the 240 above.
+    // Word by Word, CapCut port (Build #12).
+    // Word by Word, popping in and dropping out below: the sparkle build, skin dropped.
+    CaptionAnimationEntry {
+        name: "Word Build",
+        family: "Word by Word",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::SlideDown),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, rising softly under a shimmer: the crystal build, skin dropped.
+    CaptionAnimationEntry {
+        name: "Crystal Rise",
+        family: "Word by Word",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, zooming in and dropping out below: the prism build, skin dropped.
+    CaptionAnimationEntry {
+        name: "Prism Build",
+        family: "Word by Word",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Drop),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, sliding in from the left and out below: the crystal sweep, skin dropped.
+    CaptionAnimationEntry {
+        name: "Crystal Sweep",
+        family: "Word by Word",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::SlideDown),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, rising with a pop arrival: the spark rise, skin dropped.
+    CaptionAnimationEntry {
+        name: "Spark Rise",
+        family: "Word by Word",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, rising softly and zooming out: the gift rise, skin dropped.
+    CaptionAnimationEntry {
+        name: "Gift Rise",
+        family: "Word by Word",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, rising with the fill staying lit: the golden rise, skin dropped.
+    CaptionAnimationEntry {
+        name: "Golden Rise",
+        family: "Word by Word",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, zooming in softly on a slow breathe: the bloom rise, skin dropped.
+    CaptionAnimationEntry {
+        name: "Bloom Rise",
+        family: "Word by Word",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Breathe),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, zooming in and sliding down: the spark gather, skin dropped.
+    CaptionAnimationEntry {
+        name: "Spark Gather",
+        family: "Word by Word",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::SlideDown),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, sliding up softly: the ice rise, skin dropped.
+    CaptionAnimationEntry {
+        name: "Ice Rise",
+        family: "Word by Word",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, bouncing in with a pop arrival under a shimmer: the shard build, skin dropped.
+    CaptionAnimationEntry {
+        name: "Shard Build",
+        family: "Word by Word",
+        enter: Some(MoveKind::Bounce),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, popping in softly under a shimmer: the glitter gather, skin dropped.
+    CaptionAnimationEntry {
+        name: "Glitter Gather",
+        family: "Word by Word",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, rising with the fill staying lit, softly: the laurel rise, skin dropped.
+    CaptionAnimationEntry {
+        name: "Laurel Rise",
+        family: "Word by Word",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, sliding up and out below: the bracket typing, brackets dropped (no per-word frame).
+    CaptionAnimationEntry {
+        name: "Bracket Typing",
+        family: "Word by Word",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::SlideDown),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, popping in on a heartbeat: the beats, tempo locking dropped (no audio channel).
+    CaptionAnimationEntry {
+        name: "Beat Words",
+        family: "Word by Word",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Heartbeat),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, appearing whole with no arrival effect: the teleport, honestly instant.
+    CaptionAnimationEntry {
+        name: "Word Jump",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slide, CapCut port (Build #12).
+    // Slide, sweeping in from the right under a shimmer, words sliding: the glint sweep, skin dropped.
+    CaptionAnimationEntry {
+        name: "Glint Sweep",
+        family: "Slide",
+        enter: Some(MoveKind::SlideRight),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slide, streaming in from the left under a shimmer, words sliding: the star stream, skin dropped.
+    CaptionAnimationEntry {
+        name: "Star Stream",
+        family: "Slide",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slide, trailing in from the right under a shimmer: the gold trail, skin dropped.
+    CaptionAnimationEntry {
+        name: "Gold Trail",
+        family: "Slide",
+        enter: Some(MoveKind::SlideRight),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slide, trailing in from the left, drifting, words sliding: the star trail, skin dropped.
+    CaptionAnimationEntry {
+        name: "Star Trail",
+        family: "Slide",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Drift),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slide, sweeping in from the right, flickering, words popping: the ember sweep, skin dropped.
+    CaptionAnimationEntry {
+        name: "Ember Sweep",
+        family: "Slide",
+        enter: Some(MoveKind::SlideRight),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flicker),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slide, trailing down under a shimmer: the shimmer trail (Sparkle Trail), skin dropped.
+    CaptionAnimationEntry {
+        name: "Shimmer Trail",
+        family: "Slide",
+        enter: Some(MoveKind::SlideDown),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slide, scrolling up, words sliding in as spoken: the caption scroll.
+    CaptionAnimationEntry {
+        name: "Caption Scroll",
+        family: "Slide",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Drift),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pop, CapCut port (Build #12).
+    // Pop, popping in and zooming out under a shimmer: the spark pop, skin dropped.
+    CaptionAnimationEntry {
+        name: "Spark Pop",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pop, popping in and swinging out: the wing pop, skin dropped.
+    CaptionAnimationEntry {
+        name: "Wing Pop",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Swing),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pop, popping in under a shimmer, words popping: the particle pop, particles dropped.
+    CaptionAnimationEntry {
+        name: "Particle Pop",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pop, popping in and dropping out, words popping: the ink print, ink dropped.
+    CaptionAnimationEntry {
+        name: "Ink Pop",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Drop),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pop, zooming in big with the fill staying lit: the big firm words.
+    CaptionAnimationEntry {
+        name: "Big Firm",
+        family: "Pop",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Wipe, CapCut port (Build #12).
+    // Wipe, uncovered left to right under a shimmer: the crystal wipe, blur dropped.
+    CaptionAnimationEntry {
+        name: "Crystal Wipe",
+        family: "Wipe",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Right,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Wipe, uncovered right to left under a shimmer: the dust wipe, blur dropped.
+    CaptionAnimationEntry {
+        name: "Dust Wipe",
+        family: "Wipe",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Left,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Wipe, uncovered left to right on a pulse: the spark wipe, blur dropped.
+    CaptionAnimationEntry {
+        name: "Spark Wipe",
+        family: "Wipe",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pulse),
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Right,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Wipe, uncovered top to bottom under a shimmer: the glint wipe, blur dropped.
+    CaptionAnimationEntry {
+        name: "Glint Wipe",
+        family: "Wipe",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Up,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Wipe, uncovered left to right with the travelling highlight, words sliding: the highlight slide bar, honestly a wipe.
+    CaptionAnimationEntry {
+        name: "Highlight Slide",
+        family: "Wipe",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Right,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Wave, CapCut port (Build #12).
+    // Wave, a second ripple: the same travelling wave as Ripple, words popping instead of soft.
+    CaptionAnimationEntry {
+        name: "Ripple II",
+        family: "Wave",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.5,
+    },
+    // Glitch, CapCut port (Build #12).
+    // Glitch, jittering with words arriving whole: the channel shift, channel split dropped.
+    CaptionAnimationEntry {
+        name: "Jitter Shift",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, zooming in and jittering, words flashing in: the colour glitch, colour dropped.
+    CaptionAnimationEntry {
+        name: "Glitch Flash",
+        family: "Glitch",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, jittering with words sliding in: the icy scatter, ice dropped.
+    CaptionAnimationEntry {
+        name: "Ice Scatter",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, zooming in and jittering, words arriving whole: the scatter fade, ice dropped.
+    CaptionAnimationEntry {
+        name: "Scatter Fade",
+        family: "Glitch",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, popping in and sliding down, jittering: the rose jitter, colour dropped.
+    CaptionAnimationEntry {
+        name: "Rose Jitter",
+        family: "Glitch",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::SlideDown),
+        repeat: Some(CycleKind::Jitter),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, zooming in and sliding down, jittering: the aqua glitch, colour dropped.
+    CaptionAnimationEntry {
+        name: "Aqua Glitch",
+        family: "Glitch",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::SlideDown),
+        repeat: Some(CycleKind::Jitter),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, dropping in and zooming out, jittering: the amber glitch, colour dropped.
+    CaptionAnimationEntry {
+        name: "Amber Glitch",
+        family: "Glitch",
+        enter: Some(MoveKind::Drop),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Jitter),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, swinging in and zooming out, jittering: the prism glitch, colour dropped.
+    CaptionAnimationEntry {
+        name: "Prism Glitch",
+        family: "Glitch",
+        enter: Some(MoveKind::Swing),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Jitter),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, jittering with the fill staying lit, words arriving whole: the ghosting, echo copies dropped.
+    CaptionAnimationEntry {
+        name: "Ghost Jitter",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, flickering with words arriving whole: the terminal cursor, cursor glyph dropped.
+    CaptionAnimationEntry {
+        name: "Cursor Blink",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flicker),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, jittering and zooming out, words sliding in: the VHS look, tracking artefacts dropped.
+    CaptionAnimationEntry {
+        name: "VHS Jitter",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Jitter),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, sliding in from the left and jittering, words popping: the glitch shift, RGB split dropped.
+    CaptionAnimationEntry {
+        name: "Glitch Shift",
+        family: "Glitch",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, sliding in from the right and jittering, words popping: the shake left and right.
+    CaptionAnimationEntry {
+        name: "Side Shake",
+        family: "Glitch",
+        enter: Some(MoveKind::SlideRight),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Jitter),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch, sliding in from the right, flickering: the flame streak, flame dropped.
+    CaptionAnimationEntry {
+        name: "Streak Flicker",
+        family: "Glitch",
+        enter: Some(MoveKind::SlideRight),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flicker),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, CapCut port (Build #12).
+    // Fade, fading in and zooming out, words softening in: the RGB settle, channel split dropped.
+    CaptionAnimationEntry {
+        name: "Settle Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, shrinking in on a slow breathe: the dilute, fading out thin.
+    CaptionAnimationEntry {
+        name: "Dilute",
+        family: "Fade",
+        enter: Some(MoveKind::ZoomOut),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Breathe),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, fading in and dropping out under a shimmer: the rain fade.
+    CaptionAnimationEntry {
+        name: "Rain Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Drop),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, fading in and sliding down under a shimmer: the golden dissolve, gold dropped.
+    CaptionAnimationEntry {
+        name: "Golden Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::SlideDown),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, fading in under a shimmer, words popping: the spark fade.
+    CaptionAnimationEntry {
+        name: "Spark Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, fading in and sliding down, drifting: the echo fade, echo copies dropped.
+    CaptionAnimationEntry {
+        name: "Echo Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::SlideDown),
+        repeat: Some(CycleKind::Drift),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, fading in on a slow breathe, words arriving whole: the ink blur, blur dropped.
+    CaptionAnimationEntry {
+        name: "Blur Fade",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Breathe),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, sliding in from the left under a shimmer, words arriving whole: the scan glow, glow dropped.
+    CaptionAnimationEntry {
+        name: "Scan Pass",
+        family: "Fade",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, zooming in under a shimmer, words arriving whole: the glint pass, gold dropped.
+    CaptionAnimationEntry {
+        name: "Glint Pass",
+        family: "Fade",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, popping in under a shimmer: the shine pass, gold dropped.
+    CaptionAnimationEntry {
+        name: "Shine Pass",
+        family: "Fade",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, fading in and sliding down, words flashing in: the flashback.
+    CaptionAnimationEntry {
+        name: "Flash Back",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::SlideDown),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Zoom, CapCut port (Build #12).
+    // Zoom, zooming in on a heartbeat, words popping: the star converge, skin dropped.
+    CaptionAnimationEntry {
+        name: "Star Converge",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Heartbeat),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Zoom, zooming in and out on a slow breathe: the gold shell-out, gold dropped.
+    CaptionAnimationEntry {
+        name: "Shell Out",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Breathe),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Zoom, zooming in and out with the fill staying lit, words popping: the zoom and colour up, colour dropped.
+    CaptionAnimationEntry {
+        name: "Zoom & Brighten",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Zoom, starting large and zooming out, words softening in: the zoom out, per-word shrink dropped.
+    CaptionAnimationEntry {
+        name: "Zoom Out",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomOut),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flip & Turn, CapCut port (Build #12).
+    // Flip & Turn, flipping in, words sliding with the travelling highlight: the flip discoloration, colour dropped.
+    CaptionAnimationEntry {
+        name: "Flip Travel",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Flip),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flip & Turn, swinging in and resting flat: the twist, held tilt dropped (no static rotation).
+    CaptionAnimationEntry {
+        name: "Tilted Line",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Swing),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flip & Turn, flipping in on a pulse: the 3D text flip, true 3D dropped.
+    CaptionAnimationEntry {
+        name: "Flat Flip Loop",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Flip),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Bright, CapCut port (Build #12).
+    // Bright, rising under a shimmer: the satin glow, glow dropped.
+    CaptionAnimationEntry {
+        name: "Satin Shimmer",
+        family: "Bright",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Bright, fading in under a shimmer, words softening in: the iridescent glow, rainbow dropped.
+    CaptionAnimationEntry {
+        name: "Iridescent Shimmer",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Bright, zooming in under a shimmer, words popping: the ember glow, glow dropped.
+    CaptionAnimationEntry {
+        name: "Ember Shimmer",
+        family: "Bright",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flow, CapCut port (Build #12).
+    // Flow, sliding down under a shimmer: the liquid glow, glow dropped.
+    CaptionAnimationEntry {
+        name: "Liquid Shimmer",
+        family: "Flow",
+        enter: Some(MoveKind::SlideDown),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Karaoke & Highlight, CapCut port (Build #12).
+    // Karaoke & Highlight, sliding down with the travelling highlight, words arriving whole: the line-by-line discoloration, yellow dropped.
+    CaptionAnimationEntry {
+        name: "Line Discoloration",
+        family: "Karaoke & Highlight",
+        enter: Some(MoveKind::SlideDown),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Spin, CapCut port (Build #12).
+    // Spin, spinning in and bouncing out, words popping: the spin and bounce.
+    CaptionAnimationEntry {
+        name: "Spin Bounce",
+        family: "Spin",
+        enter: Some(MoveKind::Spin),
+        exit: Some(MoveKind::Bounce),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
 ];
 
 /// The motion a library entry spells, at the pickers' own lengths: half
@@ -4998,6 +6403,34 @@ pub(crate) fn motion_entry_index(motion: &Motion) -> i32 {
 /// pass found In + Loop + Captions do not visibly combine — the In
 /// effect's output is what is seen, Loop and Captions suppressed even
 /// after the entrance finishes — so there is no per-slot merge.
+/// The entry's fixed highlight colour for the library row's preview,
+/// with whether it is a wash behind the live word rather than the
+/// word's own colour: CapCut's yellow/green active word, and the black
+/// bar of Highlight Slide. From the firsthand study's sampled stills
+/// (CAPCUT-CAPTIONS-TAB-SPEC.md §46 / CAPTIONS-TAB-COVERAGE.md): the
+/// active word is yellow in Word Fade (Yellow Shell), Highlight Travel,
+/// Interlace Slide, Cross Combo and Word Zoom; green in Karaoke Word
+/// Fill, Word Pop and Sing-Along Fill (Karaoke Pop); and Highlight
+/// Slide is a sliding black bar with white words. Nothing else in the
+/// library carries an observed colour, so the rest get `None` and the
+/// row keeps its indigo stand-in. PREVIEW ONLY: the render has no
+/// per-word colour channel and still brightens/dims the live word —
+/// the colour is what the tile shows, the way CapCut's tiles show it.
+/// The hues are the app's own yellow/green standing in for CapCut's.
+pub(crate) fn highlight_color(entry: &CaptionAnimationEntry) -> Option<(slint::Color, bool)> {
+    let yellow = slint::Color::from_rgb_u8(255, 214, 10);
+    let green = slint::Color::from_rgb_u8(48, 209, 88);
+    let black = slint::Color::from_rgb_u8(0, 0, 0);
+    match entry.name {
+        "Word Fade" | "Highlight Travel" | "Interlace Slide" | "Cross Combo" | "Word Zoom" => {
+            Some((yellow, false))
+        }
+        "Karaoke Word Fill" | "Word Pop" | "Sing-Along Fill" => Some((green, false)),
+        "Highlight Slide" => Some((black, true)),
+        _ => None,
+    }
+}
+
 fn browse_entries(
     carries: impl Fn(&CaptionAnimationEntry) -> bool,
     same_value: impl Fn(&CaptionAnimationEntry, &CaptionAnimationEntry) -> bool,
@@ -5230,6 +6663,32 @@ fn wrap_caption(sentence: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::{script_captions, source_label};
+
+    /// Every entry the highlight-colour map names is really in the
+    /// library: a renamed entry must not silently lose its colour.
+    #[test]
+    fn highlight_colors_name_real_entries() {
+        for name in [
+            "Word Fade",
+            "Highlight Travel",
+            "Interlace Slide",
+            "Cross Combo",
+            "Word Zoom",
+            "Karaoke Word Fill",
+            "Word Pop",
+            "Sing-Along Fill",
+            "Highlight Slide",
+        ] {
+            let entry = super::CAPTION_ANIMATIONS
+                .iter()
+                .find(|entry| entry.name == name);
+            assert!(entry.is_some(), "{name} is in the library");
+            assert!(
+                super::highlight_color(entry.expect("in the library")).is_some(),
+                "{name} has a highlight colour"
+            );
+        }
+    }
 
     /// A file's cues land as one edit, a short one and a two-line one
     /// kept as they were, and the captions written out read back as the

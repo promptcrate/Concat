@@ -29,6 +29,7 @@ pub mod settings;
 pub mod sounds;
 pub mod speech;
 pub mod start;
+pub mod stock;
 pub mod templates;
 pub mod timeline;
 pub mod voiceover;

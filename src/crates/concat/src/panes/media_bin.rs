@@ -60,6 +60,8 @@ pub enum MediaMsg {
     Import(Vec<PathBuf>),
     /// The import's worker is done probing.
     Imported(Vec<Result<MediaSummary, String>>),
+    /// A stock card clicked: the bundled clip, by its id.
+    StockAdd(String),
     /// Everything selected goes on the timeline at the playhead.
     AddSelectedAtPlayhead,
     /// The phone's Add: what was picked, in the order it was picked, onto
@@ -109,6 +111,11 @@ pub struct MediaBin {
     pub sort: usize,
     /// The cards' pictures by media id.
     pub thumbs: HashMap<String, slint::Image>,
+    /// A stock clip whose import is still probing: the materialised
+    /// file, laid at the playhead when its import answers (see
+    /// `Imported` below). A second stock click while one is in flight
+    /// replaces it — the last click wins; both clips land in the bin.
+    stock_pending: Option<PathBuf>,
     /// A card's waveform path by media id, with the peaks it was drawn
     /// from and the duration it spans: the rows are rebuilt on every
     /// publish, thirty times a second in playback, and the path is the
@@ -225,7 +232,46 @@ impl MediaBin {
                     |studio, _, _, results| studio.handle(Msg::Media(MediaMsg::Imported(results))),
                 );
             }
+            MediaMsg::StockAdd(id) => {
+                // A stock card clicked: write the bundled clip out where
+                // the import can probe it, then import it the way a
+                // picked file comes in. The probe runs off-thread; the
+                // placement waits for the import's answer below.
+                if studio.session.is_none() {
+                    return;
+                }
+                let Some(clip) = crate::panes::stock::by_id(&id) else {
+                    return;
+                };
+                let dir = studio.host.dirs.data.join("stock");
+                match crate::panes::stock::materialise(clip, &dir) {
+                    Ok(path) => {
+                        self.stock_pending = Some(path.clone());
+                        spawn_in_project(
+                            move || vec![media::probe(&path.to_string_lossy())],
+                            |studio, _, _, results| {
+                                studio.handle(Msg::Media(MediaMsg::Imported(results)))
+                            },
+                        );
+                    }
+                    Err(error) => {
+                        studio.notify(&tf("stock.couldNotWrite", &[&error.to_string()]), true);
+                    }
+                }
+            }
             MediaMsg::Imported(results) => {
+                // A stock clip's import is the one batch whose probe
+                // carries the pending file: only that batch spends the
+                // pending path, so a user's own import in flight beside
+                // it leaves the stock placement waiting for its own.
+                let pending = self.stock_pending.take();
+                let pending_here = pending.as_ref().is_some_and(|pending| {
+                    results.iter().any(|result| {
+                        result.as_ref().is_ok_and(|summary| {
+                            summary.path == pending.to_string_lossy().into_owned()
+                        })
+                    })
+                });
                 let mut commands = Vec::new();
                 let mut failures = Vec::new();
                 for result in results {
@@ -240,20 +286,39 @@ impl MediaBin {
                 if !commands.is_empty() {
                     let before: HashSet<MediaId> = studio.committed().media.ids().collect();
                     studio.apply(Command::Batch { commands });
+                    let fresh: Vec<MediaId> = studio
+                        .committed()
+                        .media
+                        .ids()
+                        .filter(|id| !before.contains(id))
+                        .collect();
                     // On a phone the files just brought in come back picked,
                     // in the order the system's picker gave them, so Add is
                     // the one tap left between the picker and the timeline.
                     if crate::platform::phone() {
-                        let fresh: Vec<String> = studio
-                            .committed()
-                            .media
-                            .ids()
-                            .filter(|id| !before.contains(id))
-                            .map(|id| id.to_string())
-                            .collect();
-                        if !fresh.is_empty() {
-                            self.selected = fresh.iter().cloned().collect();
-                            self.picked = fresh;
+                        let fresh_names: Vec<String> =
+                            fresh.iter().map(|id| id.to_string()).collect();
+                        if !fresh_names.is_empty() {
+                            self.selected = fresh_names.iter().cloned().collect();
+                            self.picked = fresh_names;
+                        }
+                    }
+                    // The stock clip's import answering: lay the fresh
+                    // media at the playhead, the way a catalogue card's
+                    // click applies it.
+                    if let Some(pending) = pending.as_ref().filter(|_| pending_here) {
+                        let placed = fresh.iter().find(|id| {
+                            studio.committed().media.get(**id).is_some_and(|media| {
+                                media.path == pending.to_string_lossy().into_owned()
+                            })
+                        });
+                        if let Some(media) = placed {
+                            studio.apply(Command::AddClipsInSequence {
+                                media: vec![*media],
+                                start: doc_view::tick(f64::from(studio.playhead.max(0.0))),
+                                lane: None,
+                                ripple: false,
+                            });
                         }
                     }
                 }
@@ -268,6 +333,14 @@ impl MediaBin {
                         },
                         false,
                     );
+                }
+                // Not this batch's stock clip: the pending path stays
+                // put for the import that does carry it. (A failed
+                // stock probe leaves it behind too — the next import
+                // of that same file then lays it at the playhead,
+                // which is what the click asked for.)
+                if !pending_here {
+                    self.stock_pending = pending;
                 }
             }
             MediaMsg::AddSelectedAtPlayhead => {
