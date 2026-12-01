@@ -102,6 +102,9 @@ export struct ClipData {
     id: string,
     name: string,
     kind: ClipKind,
+    /// A caption-lane title: wears the caption orange, not the text pink,
+    /// and a CC badge before its words.
+    is-caption: bool,
     /// index into the track list as the lanes draw it, top lane first
     row: int,
     /// seconds from the start of the timeline
@@ -437,6 +440,10 @@ export struct SelectedClipData {
     frame-height: int,
     name: string,
     kind: ClipKind,
+    /// A caption: a title on a lane that keeps a caption look. The
+    /// inspector reads it to show the caption rail — Template, Style,
+    /// Animations on the right — instead of the title's Basic/Animate.
+    is-caption: bool,
     /// Seconds, and the ceiling on a fade: longer than half the clip and the
     /// two ramps would overlap.
     duration: float,

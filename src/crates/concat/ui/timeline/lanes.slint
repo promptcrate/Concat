@@ -191,8 +191,9 @@ component Clip inherits Rectangle {
     callback hovered(x: length);
     callback hover-ended();
 
-    property <color> mark: Paint.mark(root.item.kind);
-    property <color> well: Paint.well(root.item.kind);
+    // A caption-lane title wears the caption orange, not the text pink.
+    property <color> mark: root.item.is-caption ? Theme.kind-caption : Paint.mark(root.item.kind);
+    property <color> well: root.item.is-caption ? Theme.kind-caption-well : Paint.well(root.item.kind);
     property <Glyph> badge: Paint.badge(root.item.kind);
 
     /// The coloured name strip; the rest of the clip is its body. A title
@@ -512,7 +513,20 @@ component Clip inherits Rectangle {
         border-bottom-right-radius: root.all-strip ? Theme.r : 0px;
         background: root.mark;
 
-        if root.marked && root.width > 20px: Icon {
+        // A caption's badge is its letters, CC, in the header's ink —
+        // a glyph would read as a title's mark, not a caption's.
+        if root.marked && root.item.is-caption && root.width > 20px: Text {
+            x: 6px;
+            y: 0;
+            height: parent.height;
+            text: "CC";
+            color: Theme.clip-ink;
+            font-size: 10px;
+            font-weight: Theme.weight-title;
+            vertical-alignment: center;
+        }
+
+        if root.marked && !root.item.is-caption && root.width > 20px: Icon {
             x: 6px;
             y: (parent.height - self.height) / 2;
             glyph: root.badge;
