@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.summer-mood"
+name = "Summer Mood"
+kind = "filter"
+category = "Scenery"
+order = 90
+intensity = "amount"
+description = "Warm sun and a lift of colour, the picture as a long summer afternoon feels."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
