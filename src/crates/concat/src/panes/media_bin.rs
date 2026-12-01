@@ -134,6 +134,7 @@ impl Default for MediaBin {
             filter: MediaFilter::All,
             sort: 0,
             thumbs: HashMap::new(),
+            stock_pending: None,
             waves: Default::default(),
         }
     }

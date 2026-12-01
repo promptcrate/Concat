@@ -601,7 +601,7 @@ impl CaptionsPane {
             return;
         };
         place_and_reveal(studio, font, vec![command]);
-        studio.notify(&tf("captions.addedCaptions", &["1"]), false);
+        studio.notify(&tf("captions.addedCaptions", &[&"1"]), false);
         if let Some(last) = caption_entries(studio.doc()).into_iter().last() {
             studio.selection = vec![last.id.to_string()];
         }
