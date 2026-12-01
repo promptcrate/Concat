@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.arc-sweep"
+name = "Arc Sweep"
+kind = "transition"
+category = "Wipe"
+order = 34
+description = "A sweeping arm turns round the centre while its reach grows, the next shot filling the swept arc as it opens."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
