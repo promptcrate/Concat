@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "concat.jitter-blur"
+name = "Jitter Blur"
+kind = "effect"
+category = "Blur"
+order = 91
+intensity = "amount"
+description = "The picture juddering a few pixels and smearing along its own shake, never settling, never sharp."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
