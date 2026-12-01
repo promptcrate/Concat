@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.card-flick"
+name = "Card Flick"
+kind = "transition"
+category = "Spin"
+order = 25
+description = "The shot flicks over like a card snapped between fingers, a short sharp turn with a little lift, the next shot on its back."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
