@@ -5,6 +5,10 @@
 # Copies the effect cards a run of Concat drew on a real GPU into
 # src/crates/concat/cards/, one <package id>.jpg each, which the binary
 # carries: what a shelf shows until a machine has drawn its own (#416).
+# A transition's animated frames go beside them, into cards/frames/ as
+# <package id>-f<NN>.jpg, which the binary carries too: what the
+# transitions shelf plays from the first launch, before the machine's
+# own card round has drawn any frames.
 #
 # Run the app once on the build being bundled, let the Effects, Filters
 # and Transitions shelves fill in, quit, then run this. With no argument it
@@ -34,3 +38,24 @@ for card in "$from"/*-????????????????.jpg; do
   count=$((count + 1))
 done
 echo "bundled $count cards into $out ($(du -sh "$out" | cut -f1))"
+
+# A transition's frames, drawn by the same round beside its still:
+# <id>-<16 hex>-f<NN>.jpg in the card folder, <id>-f<NN>.jpg in the
+# bundle. The stills' glob above cannot match one - a frame ends in
+# -f<NN>.jpg, not in a 16-hex fingerprint - so this loop is its own.
+mkdir -p "$out/frames"
+rm -f "$out/frames"/*.jpg
+frames=0
+for frame in "$from"/*-????????????????-f[0-9][0-9].jpg; do
+  [ -f "$frame" ] || continue
+  name="$(basename "$frame")"
+  step="${name##*-f}"
+  step="${step%.jpg}"
+  base="${name%-f??.jpg}"
+  id="${base%-????????????????}"
+  # Only the built-ins: a user's own package has no folder here.
+  [ -d "$root/src/crates/concat-effects/packages/$id" ] || continue
+  cp "$frame" "$out/frames/$id-f$step.jpg"
+  frames=$((frames + 1))
+done
+echo "bundled $frames transition frames into $out/frames"
