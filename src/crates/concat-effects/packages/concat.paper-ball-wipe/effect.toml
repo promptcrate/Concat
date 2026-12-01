@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.paper-ball-wipe"
+name = "Paper Ball Wipe"
+kind = "transition"
+category = "Wipe"
+order = 29
+description = "A crumpled ball of paper opens from the centre, its ragged edge spreading until it covers the frame, the next shot inside."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
