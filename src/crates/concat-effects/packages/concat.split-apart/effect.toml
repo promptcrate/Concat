@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.split-apart"
+name = "Split Apart"
+kind = "transition"
+category = "Slide"
+order = 21
+description = "The frame tears in two down the middle and each half slides away, the next shot waiting underneath with a soft shadow along the parting edges."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
