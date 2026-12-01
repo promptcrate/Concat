@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.ink-wipe"
+name = "Ink Wipe"
+kind = "transition"
+category = "Wipe"
+order = 30
+description = "Black ink drags in from the left in blotches, the next shot surfacing through it with a dark wet edge where the ink is still spreading."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
