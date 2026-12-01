@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.stretch-wipe"
+name = "Stretch Wipe"
+kind = "transition"
+category = "Wipe"
+order = 23
+description = "The outgoing shot stretches sideways as it leaves and the next shot slides in over it from the left, settling unstretched."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
