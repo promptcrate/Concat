@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.expanding-ring"
+name = "Expanding Ring"
+kind = "transition"
+category = "Wipe"
+order = 32
+description = "A bright ring grows out from the centre, the next shot inside it, the old shot still showing beyond the ring until it passes."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
