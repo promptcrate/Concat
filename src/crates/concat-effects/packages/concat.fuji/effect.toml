@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.fuji"
+name = "Fuji"
+kind = "filter"
+category = "Retro"
+order = 92
+intensity = "amount"
+description = "A film look: lifted shadows, a gentle toe and shoulder, greens kept honest."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
