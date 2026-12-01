@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.negative-switch"
+name = "Negative Switch"
+kind = "transition"
+category = "Basic"
+order = 3
+description = "The old shot turns into its own negative and the next shot cuts in through it, the inversion unwinding as it lands."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
