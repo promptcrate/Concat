@@ -11,6 +11,7 @@ import { ClipField, ClipKind, ClipTextField, SelectedClipData, TextAlignment } f
 import { CatalogueEntryData, Library } from "../inspector/clip-inspector.slint";
 import { Check, Param, ParamFormat, SearchField, SwitchRow } from "../inspector/controls.slint";
 import { MotionPicker, MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
+import { EffectCard, EffectFrames } from "../inspector/effect-card.slint";
 import { TransitionShelf } from "../inspector/transition-card.slint";
 import { StickersPanel } from "stickers.slint";
 import { TextPanel } from "../inspector/text-panel.slint";
@@ -22,7 +23,7 @@ import { Wave } from "../primitives/wave.slint";
 import { ContextMenu, MenuItemData } from "../primitives/context-menu.slint";
 import { SourcePreview } from "source-preview.slint";
 import { Sounds, SoundList, VoiceList } from "audio-page.slint";
-import { CaptionAnimRow, CaptionAnimation, CaptionAnimationEntry, CaptionNoneRow, CaptionsForm, CaptionsSheetData, CaptionStyles } from "../dialogs/captions.slint";
+import { CaptionAnimRow, CaptionAnimation, CaptionAnimationEntry, CaptionListView, CaptionNoneRow, CaptionsForm, CaptionsSheetData, CaptionStyles } from "../dialogs/captions.slint";
 
 export { SourcePreview }
 
@@ -888,6 +889,152 @@ component MediaGrid inherits Rectangle {
     }
 }
 
+// ── the stock library ────────────────────────────────────────────────────────
+
+// One clip of the built-in stock library, as Rust publishes it: the id
+// Rust is handed back when the card is clicked, the name the card shows,
+// how long it runs, and its still, already decoded. The clips ship in
+// the app, so the still is always there; there is no empty state here.
+export struct StockClipData {
+    id: string,
+    name: string,
+    /// seconds
+    duration: float,
+    thumbnail: image,
+}
+
+/// The built-in stock library: the clips that ship in the app, in the
+/// order the Media page shows them. Rust publishes `items` — the list
+/// never changes — and a card's click comes back through `added`, which
+/// lays the clip at the playhead.
+export global StockLibrary {
+    in property <[StockClipData]> items;
+    callback added(id: string);
+}
+
+// A stock card: the still, its length stamped on it, and the name under
+// it — the bin's card, without the bin's selection, removal, or drag. A
+// click lays the clip at the playhead, the way a catalogue card's click
+// applies it; there is nothing to select first, and nothing to take out.
+component StockCard inherits Rectangle {
+    in property <StockClipData> stock-clip;
+
+    callback added();
+
+    card := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.added(); }
+        double-clicked => { root.added(); }
+
+        thumb := Rectangle {
+            y: 0;
+            height: root.width * 9 / 16;
+            border-radius: Theme.r-lg;
+            background: Theme.kind-video-well;
+            border-width: 1px;
+            border-color: card.has-hover ? Theme.accent : Theme.line;
+            clip: true;
+
+            animate border-color { duration: 120ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+
+            if root.stock-clip.thumbnail.width > 0: Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.stock-clip.thumbnail;
+                image-fit: cover;
+            }
+
+            if root.stock-clip.thumbnail.width == 0: Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: Glyph.film;
+                size: 26px;
+                tint: Theme.kind-video.with-alpha(0.32);
+            }
+
+            // Its length, bottom right, on its own scrim because what is
+            // behind it is a video frame and cannot be relied on for
+            // contrast — the bin's stamp, in the same place.
+            Rectangle {
+                x: parent.width - self.width - 4px;
+                y: parent.height - self.height - 4px;
+                width: stamp.width + 7px;
+                height: stamp.height + 2px;
+                border-radius: Theme.r-xs;
+                background: Theme.scrim;
+
+                stamp := Text {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    text: Fmt.short-duration(root.stock-clip.duration);
+                    color: Theme.on-scrim;
+                    font-family: Theme.font-technical;
+                    font-size: Theme.fs-xs;
+                }
+            }
+
+            // The add, top right on hover: the card's whole job, made
+            // visible where the pointer already is.
+            if card.has-hover: Rectangle {
+                x: parent.width - self.width - 4px;
+                y: 4px;
+                width: 20px;
+                height: 20px;
+                border-radius: Theme.r-xs;
+                background: Theme.accent;
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: Glyph.plus;
+                    size: 11px;
+                    tint: Theme.on-accent;
+                }
+            }
+        }
+
+        Text {
+            y: thumb.height + 4px;
+            width: root.width;
+            height: 14px;
+            text: root.stock-clip.name;
+            color: card.has-hover ? Theme.fg : Theme.fg-muted;
+            font-size: Theme.fs-sm;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// The stock shelf, in the same columns as the bin's grid: the same
+// auto-fill arithmetic, so a stock card sits where a bin card would.
+component StockGrid inherits Rectangle {
+    in property <[StockClipData]> items;
+
+    callback added(id: string);
+
+    property <length> gap: Theme.gap;
+    property <length> min-card: 88px;
+
+    property <int> cols: Math.max(1,
+        Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    /// thumbnail + the 4px gap + one line of label
+    property <length> card-h: root.card-w * 9 / 16 + 4px + 14px;
+    property <int> rows: Math.ceil(root.items.length / root.cols);
+
+    height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
+
+    for entry[index] in root.items: StockCard {
+        x: Math.mod(index, root.cols) * (root.card-w + root.gap);
+        y: Math.floor(index / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        stock-clip: entry;
+        added => { root.added(entry.id); }
+    }
+}
+
 // ── the catalogue pages ──────────────────────────────────────────────────────
 
 // One entry of the transitions or effects catalogue. Display data only: the
@@ -1110,10 +1257,10 @@ component CatalogueCard inherits Rectangle {
     }
 }
 
-// One preset, as a card: its sample - "Aa", or a word of its own writing -
+// One preset, as a card: its sample - real words of its own writing -
 // drawn in its look, on a dark
 // square so a white title reads as it will on footage, with the plate
-// behind it when the look has one. The same two letters at the same size
+// behind it when the look has one. The same words at the same size
 // on every card so the looks compare - a caption preset is small on the
 // frame, but its card is about its face and colours, not its size - the
 // names being underneath.
@@ -1305,6 +1452,106 @@ export component ShelfGrid inherits Rectangle {
 
         auditioned => { root.auditioned(entry.id); }
         applied => { root.applied(entry.id, entry.name); }
+    }
+}
+
+// The effects and filters shelves' grid: one still CatalogueCard per
+// entry, in the same columns as ShelfGrid, so a tile sits where it always
+// sat and only its picture moves. The still card is always there; the
+// animated card lies over it, exactly covering it, only where the card
+// round has drawn frames for that id — the top card takes the presses,
+// so the two never fight, and where there are no frames the still card
+// is the whole tile. The animated card carries the still card's presses
+// (click shows, double-click or plus applies), so the shelf behaves
+// exactly as it did with the still alone.
+//
+// This lives beside ShelfGrid rather than in effect-card.slint because
+// its still layer is a CatalogueCard, local to this file: importing that
+// into effect-card.slint would cycle back through this file's import of
+// EffectCard.
+export component EffectShelf inherits Rectangle {
+    in property <[CatalogueEntryData]> entries;
+    /// The mark for an entry with no artwork; see CatalogueItemData.
+    in property <Glyph> glyph: Glyph.sparkle;
+    /// Names the page for the timeline: "filter" makes every card here a drag
+    /// source that leaves a layer clip, and empty leaves the page click-only.
+    in property <string> payload-kind;
+
+    callback applied(id: string, label: string);
+    /// See CatalogueCard: a shelf whose cards show before they add.
+    in property <bool> auditions;
+    in property <string> auditioning;
+    callback auditioned(id: string);
+    /// Name-only cards, half the height: for a shelf whose entries have no
+    /// picture - sound. A picture shelf keeps its card shape while a card
+    /// is still being drawn, its glyph standing in.
+    in property <bool> compact;
+
+    property <length> gap: Theme.gap;
+    property <length> min-card: 88px;
+    property <int> cols: Math.max(1,
+        Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: root.compact ? root.card-w / 2
+        : root.card-w + 4px + 14px;
+    property <int> rows: Math.ceil(root.entries.length / root.cols);
+
+    height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
+
+    for entry[index] in root.entries: Rectangle {
+        x: Math.mod(index, root.cols) * (root.card-w + root.gap);
+        y: Math.floor(index / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+
+        CatalogueCard {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            item: {
+                id: entry.id,
+                label: entry.name,
+                enabled: true,
+                art: entry.art,
+                glyph: root.glyph,
+            };
+            compact: root.compact;
+            payload: root.payload-kind == "" ? ""
+                : "\{root.payload-kind}:\{entry.id}:\{entry.name}";
+            auditions: root.auditions;
+            auditioning: root.auditions && root.auditioning == entry.id;
+
+            auditioned => { root.auditioned(entry.id); }
+            applied => { root.applied(entry.id, entry.name); }
+        }
+
+        // The animated card, over the still one, only where the card
+        // round has drawn frames for this id. Slint has no lookup from a
+        // model by id, so one card is made per frames entry and only the
+        // matching one has a size: the rest are zero-size and invisible,
+        // take no presses and run no timer, and the match covers the
+        // still tile exactly and takes its presses. A sound never
+        // matches — no frames exist for it — so the compact audio cards
+        // are the still ones alone.
+        for f in EffectFrames.entries: EffectCard {
+            x: 0;
+            y: 0;
+            width: f.id == entry.id && f.frames.length > 0 ? parent.width : 0px;
+            height: f.id == entry.id && f.frames.length > 0 ? parent.height : 0px;
+            visible: f.id == entry.id && f.frames.length > 0;
+            id: entry.id;
+            still: entry.art;
+            frames: f.frames;
+            label: entry.name;
+            glyph: root.glyph;
+            auditions: root.auditions;
+            auditioning: root.auditions && root.auditioning == entry.id;
+            payload: root.payload-kind == "" ? ""
+                : "\{root.payload-kind}:\{entry.id}:\{entry.name}";
+            auditioned => { root.auditioned(entry.id); }
+            applied => { root.applied(entry.id, entry.name); }
+        }
     }
 }
 
@@ -1906,7 +2153,9 @@ component Empty inherits VerticalLayout {
 /// In/Out and Loop duration footer - all of which write the lane look,
 /// never the clip's own motion. The clip's Animate panel is untouched:
 /// it stays the visual motion panel for non-caption clips.
-component CaptionsPanel inherits VerticalLayout {
+// Exported: the right rail (config-pane.slint) shows this panel when a
+// caption is selected, so it must be importable from there.
+export component CaptionsPanel inherits VerticalLayout {
     /// The selected clip, for the Style tab's text inspector.
     in property <SelectedClipData> selected-clip;
     /// The faces this build bundles, for the Style tab's font picker.
@@ -1926,6 +2175,10 @@ component CaptionsPanel inherits VerticalLayout {
     /// Which tab is up: 0 Templates, 1 Style, 2 Animations. In-out
     /// so the library can open it on the Animations tab.
     in-out property <int> tab;
+    /// Whether the panel draws its own tab strip. Off on the right
+    /// rail, where the rail's strip is the control and the panel
+    /// follows `tab`.
+    in property <bool> show-tabs: true;
     /// Which motion page is up: 0 In, 1 Out, 2 Loop.
     property <int> anim-page;
     /// Which animation sub-tab is up: 0 In, 1 Out, 2 Loop, 3 Captions.
@@ -1974,7 +2227,7 @@ component CaptionsPanel inherits VerticalLayout {
     padding-bottom: 8px;
     spacing: Theme.gap;
 
-    SegmentedControl {
+    if root.show-tabs: SegmentedControl {
         options: [I18n.t("mediaPane.templates"), I18n.t("textPanel.style"), I18n.t("captions.animations")];
         current <=> root.tab;
     }
@@ -1984,10 +2237,34 @@ component CaptionsPanel inherits VerticalLayout {
     // 1.18 - a layout's height always depends on its parent's height, so
     // a wrapper Rectangle sized to the grid is a binding loop - so the
     // studio identity is carried by the cards themselves.
-    if root.tab == 0: PresetGrid {
-        studio: true;
-        items: CaptionStyles.matches;
-        applied(id) => { CaptionStyles.picked(id); }
+    // Two grids, the way CapCut's Presets tab splits them: Styles
+    // above — every look but the CapCut templates, each showing
+    // CapCut's "Text" sample — and Templates below, the cc-tpl
+    // presets showing CapCut's "THE QUICK BROWN FOX" pangram.
+    if root.tab == 0: VerticalLayout {
+        spacing: Theme.gap;
+
+        Text {
+            text: I18n.t("textPanel.style");
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+        }
+        PresetGrid {
+            studio: true;
+            items: CaptionStyles.styles;
+            applied(id) => { CaptionStyles.picked(id); }
+        }
+
+        Text {
+            text: I18n.t("mediaPane.templates");
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+        }
+        PresetGrid {
+            studio: true;
+            items: CaptionStyles.templates;
+            applied(id) => { CaptionStyles.picked(id); }
+        }
     }
 
     if root.tab == 1 && root.selected-clip.present && root.selected-clip.kind == ClipKind.text: TextPanel {
@@ -2239,6 +2516,10 @@ export component MediaPane inherits Rectangle {
     /// how many of the whole bin are selected, not how many of `items` are
     in property <int> selected-count;
     in property <bool> importing;
+    // The built-in stock library lives on the StockLibrary global
+    // beside it: Rust publishes the list once, and a card's click
+    // comes back through the global's `added` — not through this
+    // pane, which would have to forward both through the seat.
 
     /// What the bin is narrowed to. Rust's: a row of the sidebar reports
     /// its pick and the answer comes back here, so the editor can narrow
@@ -2251,10 +2532,11 @@ export component MediaPane inherits Rectangle {
     in property <CaptionsSheetData> captions;
     in property <[string]> caption-models;
     in property <[string]> caption-languages;
-    /// The selected clip, for the Captions page's Style tab: the text
-    /// inspector it shows. See Editor.selected-clip.
+    /// The selected clip, for the Captions page: the caption list
+    /// marks it, and the right rail styles it. See Editor.selected-clip.
     in property <SelectedClipData> selected-clip;
-    /// The faces this build bundles, for the Style tab's font picker.
+    /// The faces this build bundles, for the caption list's and the
+    /// rail's font pickers.
     in property <[string]> font-families;
     /// See Editor.captions-jump-token: turn to the Captions page.
     in property <int> captions-jump-token;
@@ -2263,22 +2545,15 @@ export component MediaPane inherits Rectangle {
         root.captions-open = true;
     }
     /// See Editor.captions-anim-jump-token: turn to the Captions page
-    /// with the Captions panel on its Animations tab, after captions
-    /// were generated or a caption was selected.
+    /// after captions were generated or a caption was selected. The
+    /// Animations tab itself is the right rail's business: the same
+    /// token reaches the inspector, which opens on Animations when a
+    /// caption is selected.
     in property <int> captions-anim-jump-token;
     changed captions-anim-jump-token => {
         root.tab = 9;
         root.captions-open = true;
-        root.captions-panel-tab = 2;
     }
-    /// The Captions panel's tab, kept in step with the panel: the
-    /// Animations jump writes 2 here, and a tap on the panel's tabs
-    /// writes back. It is set through this property, not the panel
-    /// itself: the panel sits under `if root.tab == 9`, and Slint
-    /// cannot reach an id inside an `if` from outside it. The panel
-    /// takes this when it is made, so the jump lands even when the
-    /// panel was not up yet.
-    property <int> captions-panel-tab: 0;
     /// The Captions page is up: Rust lists the clips with sound and the
     /// languages only while it is, as it does for the phone's sheet.
     property <bool> showing-captions: root.tab == 9;
@@ -3142,6 +3417,32 @@ export component MediaPane inherits Rectangle {
                         }
                     }
 
+                    // Stock Footage: the clips that ship in the app, under
+                    // the bin and apart from it — they are not imports, so
+                    // they are not filtered, sorted, or removed with the
+                    // bin, and they show while the bin is still empty.
+                    // A click lays one at the playhead.
+                    if root.tab == 0 && StockLibrary.items.length > 0: VerticalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        padding-bottom: 8px;
+                        spacing: 8px;
+
+                        Text {
+                            text: I18n.t("mediaPane.stockFootage");
+                            color: Theme.fg;
+                            font-size: Theme.fs-sm;
+                            font-weight: Theme.weight-title;
+                            vertical-alignment: center;
+                        }
+
+                        StockGrid {
+                            horizontal-stretch: 1;
+                            items: StockLibrary.items;
+                            added(id) => { StockLibrary.added(id); }
+                        }
+                    }
+
                     // Mine: the user's own sounds, copied in and kept across
                     // projects. The import is the page's head, and its rows
                     // are the sounds, newest first.
@@ -3221,20 +3522,13 @@ export component MediaPane inherits Rectangle {
                             import-srt => { root.captions-import-srt(); }
                             export-srt => { root.captions-export-srt(); }
                         }
-                        CaptionsPanel {
+                        // The Template/Style/Animations panel used to sit
+                        // here, under the form. It lives on the right rail
+                        // now, beside the selected caption — the Captions
+                        // page keeps the generation form and the caption
+                        // list, the way CapCut splits them.
+                        CaptionListView {
                             horizontal-stretch: 1;
-                            tab <=> root.captions-panel-tab;
-                            selected-clip: root.selected-clip;
-                            font-families: root.font-families;
-                            clip-set(field, value) => { root.clip-set(field, value); }
-                            clip-set-text(field, value) => { root.clip-set-text(field, value); }
-                            clip-set-words(text, caret) => { root.clip-set-words(text, caret); }
-                            clip-select-words(anchor, cursor) => { root.clip-select-words(anchor, cursor); }
-                            clip-reset-words => { root.clip-reset-words(); }
-                            clip-set-colour(field, value) => { root.clip-set-colour(field, value); }
-                            clip-commit => { root.clip-commit(); }
-                            import-font => { root.import-font(); }
-                            text-style-default => { root.text-style-default(); }
                         }
                     }
                     if root.tab == 1: HorizontalLayout {
@@ -3307,7 +3601,11 @@ export component MediaPane inherits Rectangle {
                             reloads: true;
                             reload => { root.reload-packages(); }
                         }
-                        ShelfGrid {
+                        // Time-based effects play their motion on hover
+                        // where the card round has drawn frames for them,
+                        // and rest on the still where it has not; a
+                        // still-look effect is a still by design.
+                        EffectShelf {
                             entries: root.audio-shelf ? root.catalogue-audio : root.catalogue-effects;
                             glyph: root.audio-shelf ? Glyph.waveform : Glyph.sparkle;
                             // A sound has no picture: its cards are the compact kind.
@@ -3356,7 +3654,10 @@ export component MediaPane inherits Rectangle {
                             reloads: true;
                             reload => { root.reload-packages(); }
                         }
-                        ShelfGrid {
+                        // Time-based filters play their motion on hover
+                        // where the card round has drawn frames for them,
+                        // and rest on the still where it has not.
+                        EffectShelf {
                             entries: root.catalogue-filters;
                             payload-kind: "filter";
                             auditions: true;
