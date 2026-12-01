@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.shutter-slam"
+name = "Shutter Slam"
+kind = "transition"
+category = "Wipe"
+order = 36
+description = "Horizontal slats slam shut over the old shot, then open again on the next shot."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
