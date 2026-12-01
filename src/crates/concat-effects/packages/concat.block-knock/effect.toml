@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.block-knock"
+name = "Block Knock"
+kind = "transition"
+category = "Dissolve"
+order = 21
+description = "The frame is knocked away block by block in a scattered order, each block shrinking as it goes, the next shot behind."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
