@@ -119,6 +119,32 @@ fn timed_starts(title: &crate::model::Title, len: TickLen) -> Vec<TickDur> {
 /// `highlight`, `soften`, `slide` and `flash` constant from the look,
 /// so a restyle keeps the same per-word behaviour instead of silently
 /// dropping it.
+/// The per-word staggered entrance a revealing caption takes: the
+/// entrance moves word by word, not the whole line at once — CapCut's
+/// captions animate word by word, and a whole-clip Pose entrance moves
+/// the line as one block. Derived from the look, never stored: on
+/// where the look reveals and carries an entrance, off otherwise.
+/// Direction follows the entrance — slides go their own way; anything
+/// else rises, the honest translation stand-in for a scale or rotation
+/// entrance, which needs per-word rectangles the baked map does not
+/// carry. Returns (stagger amplitude, direction 0 up / 1 down /
+/// 2 left / 3 right).
+fn stagger_for(look: &CaptionLook) -> (f64, f64) {
+    if !look.reveal {
+        return (0.0, 0.0);
+    }
+    let Some(enter) = look.motion.enter.as_ref() else {
+        return (0.0, 0.0);
+    };
+    let dir = match enter.name.as_str() {
+        "slide-down" => 1.0,
+        "slide-left" => 2.0,
+        "slide-right" => 3.0,
+        _ => 0.0,
+    };
+    (1.0, dir)
+}
+
 fn reveal_params(
     len: TickLen,
     title: &crate::model::Title,
@@ -137,6 +163,10 @@ fn reveal_params(
         WordFx::Pop => (0.5, 0.0, 1.0),
         WordFx::Slide => (0.5, 1.0, 0.0),
     };
+    // Staggering carries the arrival motion, so the slide gate is
+    // forced off while it runs — otherwise a word would rise twice.
+    let (stagger, stagger_dir) = stagger_for(look);
+    let slide = if stagger > 0.0 { 0.0 } else { slide };
     let highlight = match look.highlight {
         WordHighlight::Off | WordHighlight::Unknown(_) => 0.0,
         WordHighlight::Travel => 1.0,
@@ -185,6 +215,8 @@ fn reveal_params(
         ("word_group".to_owned(), constant(word_group)),
         ("slide_alt".to_owned(), constant(slide_alt)),
         ("wave".to_owned(), constant(wave)),
+        ("stagger".to_owned(), constant(stagger)),
+        ("stagger_dir".to_owned(), constant(stagger_dir)),
     ]
 }
 
@@ -359,6 +391,12 @@ impl Ed<'_> {
             item.name = first_line(&cue.words);
             item.picture.offset_y.value = look.offset_y;
             item.picture.motion = look.motion.clone();
+            // As in set_caption_look: a staggering caption's entrance
+            // is per-word in the reveal shader, so the whole-clip Pose
+            // entrance is dropped at the item.
+            if stagger_for(&look).0 > 0.0 {
+                item.picture.motion.enter = None;
+            }
             if look.reveal {
                 item.effects.push(Entry::Known(reveal_effect(
                     self.mint()?,
@@ -438,6 +476,15 @@ impl Ed<'_> {
                     item.content = Content::Title(restyled);
                     item.picture.offset_y.value = look.offset_y;
                     item.picture.motion = look.motion.clone();
+                    // A staggering caption's entrance is per-word in the
+                    // reveal shader; the whole-clip Pose entrance would
+                    // move the line as one block on top of it, so it is
+                    // dropped at the item — the lane look still holds
+                    // the entrance, so the pickers and the
+                    // library-current match keep showing the pick.
+                    if stagger_for(&look).0 > 0.0 {
+                        item.picture.motion.enter = None;
+                    }
                     if look.reveal {
                         // One already there keeps its place in the chain
                         // and is re-keyed on the caption's kept word
