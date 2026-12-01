@@ -1553,10 +1553,10 @@ mod tests {
         let catalogue = Catalogue::builtin();
         assert_eq!(
             catalogue.of_kind(Kind::Transition).count(),
-            31,
-            "28 transitions plus flip, shake and diagonal wipe"
+            63,
+            "60 transitions plus flip, shake and diagonal wipe"
         );
-        assert_eq!(catalogue.packages().count(), 158, "155 packages plus 3");
+        assert_eq!(catalogue.packages().count(), 220, "217 packages plus 3");
         // Flip: one flat card turning over, beside Cube's box; Shake: the
         // join trembling, beside the shake effects on one shot; Diagonal
         // Wipe: corner to corner, beside Linear Wipe's straight travel.
