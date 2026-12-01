@@ -1,4 +1,4 @@
-struct Params { progress: f32, word_step: f32, highlight: f32, soften: f32, slide: f32, flash: f32, reverse: f32, wipe: f32, word_group: f32, slide_alt: f32, wave: f32 }
+struct Params { progress: f32, word_step: f32, highlight: f32, soften: f32, slide: f32, flash: f32, reverse: f32, wipe: f32, word_group: f32, slide_alt: f32, wave: f32, stagger: f32, stagger_dir: f32 }
 
 // A title word by word: the reveal map holds each word's order across
 // the clip, 0 for the first word and `(n - 1) / n` for the last of `n`
@@ -103,6 +103,39 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let index = floor(order / step + 0.5);
         let phase = 6.2831855 * (index * 0.25 - params.progress * 2.0);
         at = vec2<f32>(at.x, at.y + params.wave * 0.02 * sin(phase));
+    }
+    // A staggered entrance: each word travels in as it arrives, one
+    // after another down the line, instead of the whole line moving at
+    // once. The offset runs over the word's first span after arrival
+    // (age in [0, 1)), easing out as it settles; a settled word
+    // samples where it sits. Direction is the entrance's: 0 up (rise
+    // from below), 1 down (drop from above), 2 left (slide in from
+    // the left), 3 right (slide in from the right). Alternating flips
+    // it by word parity, like the slide. A scale or rotation entrance
+    // has no per-word form here — the baked picture carries no word
+    // rectangles — so those entrances rise instead, and the whole-clip
+    // Pose entrance is dropped for a staggering caption, so the line
+    // is not moved twice.
+    if (is_word && params.wipe < 0.5 && params.stagger > 0.0 && age >= 0.0 && age < 1.0) {
+        let settle = 1.0 - age;
+        var dir = params.stagger_dir;
+        if (params.slide_alt > 0.5) {
+            let index = floor(order / step + 0.5);
+            if (index - floor(index * 0.5) * 2.0 > 0.5) {
+                if (dir < 0.5) { dir = 1.0; } else if (dir < 1.5) { dir = 0.0; }
+                else if (dir < 2.5) { dir = 3.0; } else { dir = 2.0; }
+            }
+        }
+        let push = settle * settle * params.stagger * 0.02;
+        if (dir < 0.5) {
+            at = vec2<f32>(at.x, at.y + push);
+        } else if (dir < 1.5) {
+            at = vec2<f32>(at.x, at.y - push);
+        } else if (dir < 2.5) {
+            at = vec2<f32>(at.x - push, at.y);
+        } else {
+            at = vec2<f32>(at.x + push, at.y);
+        }
     }
     var c = sample(at);
     if (is_word && params.wipe < 0.5 && params.highlight > 0.0 && params.word_step > 0.0 && age >= 0.0) {
