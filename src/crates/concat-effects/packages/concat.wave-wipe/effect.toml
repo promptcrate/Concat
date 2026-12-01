@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.wave-wipe"
+name = "Wave Wipe"
+kind = "transition"
+category = "Wipe"
+order = 33
+description = "A wavy edge rolls across the frame, the next shot behind it, the wave still travelling as the wipe lands."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
