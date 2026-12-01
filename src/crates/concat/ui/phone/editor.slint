@@ -19,6 +19,7 @@ import {
     SpeedPanel, VideoPanel,
 } from "../inspector/clip-inspector.slint";
 import { TextPanel } from "../inspector/text-panel.slint";
+import { TransitionShelf } from "../inspector/transition-card.slint";
 import { ShapePanel } from "../inspector/shape-panel.slint";
 import { RoundButton, ToolItem, ToolStrip } from "controls.slint";
 import { PhoneSheet } from "sheet.slint";
@@ -1513,10 +1514,14 @@ export component PhoneEditor inherits Rectangle {
                 shelf: 3;
                 groups: Editor.transition-groups;
             }
-            ShelfGrid {
+            // The animated cards, not the stills: a card plays its cut
+            // while a finger is on it, and the card last applied keeps
+            // playing — a phone has no hover to play on. Where no frames
+            // exist yet the card is the still alone.
+            TransitionShelf {
                 entries: Editor.catalogue-transitions;
                 glyph: Glyph.transition;
-                auditions: false;
+                payload-kind: "transition";
                 applied(id, label) => { Editor.library-apply-transition(id); }
             }
         }
