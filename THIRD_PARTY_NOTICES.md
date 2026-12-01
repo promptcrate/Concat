@@ -118,6 +118,8 @@ file's licence is beside it in `src/crates/concat-text/fonts/`, as
 - **Inter**: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter). OFL. See `fonts/LICENSE-Inter.txt`.
 - **Montserrat**: Copyright 2024 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat). OFL. See `fonts/LICENSE-Montserrat.txt`.
 - **Space Grotesk**: Copyright Florian Karsten. OFL. See `fonts/LICENSE-SpaceGrotesk.txt`.
+- **Figtree**: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree). OFL. The Regular, Medium, SemiBold, Bold, ExtraBold and Italic static instances are embedded as the interface font. See `fonts/LICENSE-Figtree.txt`.
+- **IBM Plex Mono**: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex". OFL. The Regular, Medium, SemiBold and Bold static instances are embedded as the interface mono font. See `fonts/LICENSE-IBMPlexMono.txt`.
 - **Archivo Black**: Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack). OFL. See `fonts/LICENSE-ArchivoBlack.txt`.
 - **Bebas Neue**: Copyright 2010 Dharma Type. OFL. See `fonts/LICENSE-BebasNeue.txt`.
 - **Anton**: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont). OFL. See `fonts/LICENSE-Anton.txt`.
@@ -289,9 +291,4 @@ of it.
 
 ## Effect preview photograph
 
-The effect catalogue cards are drawn from a photograph by Sou Jest on
-Unsplash (https://unsplash.com/@soujest,
-https://unsplash.com/photos/2v921tlqdXE), used under the Unsplash License. The still lives at `src/crates/concat-host/assets/card-still.jpg`
-and is embedded in the app; each card is the effect's own shader run over
-it on the GPU when the app first needs the card (`concat-host`'s
-`cards.rs`).
+The effect catalogue cards are drawn from photographs supplied by the app owner (their own portraits), embedded in the app at `src/crates/concat-host/assets/card-still.jpg` (with the title, transition, motion and captions stills beside it); each card is the effect's own shader run over it on the GPU when the app first needs the card (`concat-host`'s `cards.rs`). No third-party photograph is bundled as a preview still.
