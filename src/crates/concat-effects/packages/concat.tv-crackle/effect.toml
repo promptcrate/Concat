@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "concat.tv-crackle"
+name = "TV Crackle"
+kind = "effect"
+category = "Retro"
+order = 91
+intensity = "amount"
+description = "A failing television: static dancing over the picture, scan lines across it and a faint bright band rolling slowly upward."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "lines"
+label = "Lines"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
