@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.tilt-swap"
+name = "Tilt Swap"
+kind = "transition"
+category = "Spin"
+order = 21
+description = "The old shot tilts away on its edge and the next one tilts in from the other side, like two cards dealt across the cut."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
