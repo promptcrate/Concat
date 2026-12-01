@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.tilt-card-swap"
+name = "Tilt Card Swap"
+kind = "transition"
+category = "Spin"
+order = 22
+description = "One card tips back off its edge and the next tips in behind it, both standing a little back from the frame as they turn."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
