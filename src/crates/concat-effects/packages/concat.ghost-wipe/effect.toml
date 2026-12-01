@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.ghost-wipe"
+name = "Ghost Wipe"
+kind = "transition"
+category = "Dissolve"
+order = 4
+description = "The old shot turns into a pale ghost that drifts and fades, the next shot already showing through it."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
