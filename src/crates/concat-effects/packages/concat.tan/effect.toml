@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.tan"
+name = "Tan"
+kind = "filter"
+category = "Portrait"
+order = 90
+intensity = "amount"
+description = "A warm bronze tan over skin and light, shadows held brown, not black."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
