@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "concat.film-frame"
+name = "Film Frame"
+kind = "effect"
+category = "Retro"
+order = 90
+intensity = "amount"
+description = "The picture set inside a film frame, dark borders with sprocket holes punched along the top and bottom, like a strip of stock."
+
+[[param]]
+key = "width"
+label = "Frame Width"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
