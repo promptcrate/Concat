@@ -970,16 +970,19 @@ export component SettingsDialog inherits Sheet {
                     ruled: false;
                     title: I18n.t("settings.downloads");
                     hint: I18n.t("settings.modelsFetchedFirstTime");
+                    // The sources are named by what they are, never by
+                    // the site that hosts them: no website name appears
+                    // in this menu.
                     choices: [
                         I18n.t("settings.automatic"),
                         I18n.t("settings.concatsMirror"),
-                        "hf-mirror.com",
+                        I18n.t("settings.mirrorChina"),
                         I18n.t("settings.originalSource"),
                         I18n.t("settings.customUrl"),
                     ];
                     choice-details: [
                         "",
-                        "github.com",
+                        "",
                         I18n.t("settings.forMainlandChina"),
                         I18n.t("settings.whereEachModelCame"),
                         I18n.t("settings.mirrorOwn"),
@@ -992,7 +995,6 @@ export component SettingsDialog inherits Sheet {
 
                     if root.data.download-source == 4: Field {
                         value: root.data.download-base;
-                        placeholder: "https://models.example.com/concat";
                         technical: true;
                         edited(text) => { root.download-base-edited(text); }
                     }

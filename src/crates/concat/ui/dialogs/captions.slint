@@ -5,10 +5,12 @@ import { ResizeBox } from "../primitives/resize-box.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
-import { Button, CopyChip, DialogRow, DialogSection, Modal, Progress } from "../primitives/modal.slint";
+import { Button, CopyChip, DialogRow, DialogSection, Field, Modal, Progress } from "../primitives/modal.slint";
 import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { Select } from "../primitives/select.slint";
 import { StylePicker, TextPresetData } from "../inspector/style-picker.slint";
+import { IconButton } from "../primitives/panel.slint";
+import { InspectorFmt } from "../inspector/controls.slint";
 import { ClipField } from "../timeline/model.slint";
 import { MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
 
@@ -19,6 +21,12 @@ import { MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
 export global CaptionStyles {
     /// The presets the search lets through.
     in property <[TextPresetData]> matches;
+    /// The Templates tab's Styles grid: every preset but the CapCut
+    /// templates, each showing CapCut's "Text" sample.
+    in property <[TextPresetData]> styles;
+    /// The Templates tab's Templates grid: the cc-tpl presets, each
+    /// showing CapCut's "THE QUICK BROWN FOX" pangram.
+    in property <[TextPresetData]> templates;
     /// The one the captions are set in.
     in property <TextPresetData> current;
     callback query-changed(text: string);
@@ -31,6 +39,14 @@ export global CaptionStyles {
 /// read-along mode the entry carries: 0 off, 1 Travel (one live word),
 /// 2 Fill (revealed words stay lit). `index` is the row's place in the
 /// whole library, so a sub-tab's row can name the entry it picks.
+/// `hl-color` is the entry's fixed highlight colour in the preview —
+/// CapCut's yellow/green active word, or the black bar of Highlight
+/// Slide — transparent where the entry has no colour of its own, in
+/// which case the row keeps the indigo stand-in. `hl-background` says
+/// the colour is a wash behind the live word rather than the word's own
+/// colour. PREVIEW ONLY: the render has no per-word colour channel and
+/// still brightens/dims the live word; the colour is what the tile shows,
+/// the way CapCut's tiles show it.
 export struct CaptionAnimationEntry {
     index: int,
     name: string,
@@ -40,6 +56,8 @@ export struct CaptionAnimationEntry {
     cycle: int,
     reveal: bool,
     highlight: int,
+    hl-color: color,
+    hl-background: bool,
 }
 
 /// The caption lane's animation, on the Captions page's Animations tab.
@@ -108,6 +126,36 @@ export global CaptionAnimation {
     callback loop-duration-changed(value: float);
 }
 
+/// One row of the Captions page's list: a caption's words and its span
+/// on the timeline, in seconds.
+struct CaptionEntryData {
+    id: string,
+    text: string,
+    start: float,
+    end: float,
+}
+
+/// The Captions page's list: the captions on the lanes, in time order.
+/// The list is the left page's content, the way CapCut's Captions tool
+/// lists the timed entries; the Template/Style/Animations panel lives
+/// on the right rail. Rust publishes `entries` and `selected-id`; the
+/// rows call back through here.
+export global CaptionList {
+    in property <[CaptionEntryData]> entries;
+    /// The selected caption's id, so its row reads as selected.
+    in property <string> selected-id;
+    callback selected(id: string);
+    /// Play from the caption's start.
+    callback played(id: string);
+    callback deleted(id: string);
+    callback text-edited(id: string, text: string);
+    callback timing-edited(id: string, start: float, end: float);
+    callback added(text: string);
+    /// Merge this caption with the next one: the words run together
+    /// with no space, the way CapCut's Merge concatenates them.
+    callback merged(id: string);
+}
+
 // The Animations tab's library rows, and the None tile that opens
 // each sub-tab's list. They live here, beside the CaptionAnimation
 // global both panels read, because the clip inspector's Animate
@@ -172,6 +220,25 @@ export component CaptionAnimRow inherits Rectangle {
     property <int> word-count: Math.max(1, CaptionAnimation.preview-words.length);
     property <int> live-word: Math.min(root.word-count - 1, Math.floor(root.word-phase * root.word-count));
 
+    /// Whether the highlight wash is a light colour, so the word on it
+    /// reads black rather than white: perceived lightness, the same
+    /// rule the theme uses for ink on a custom accent.
+    property <bool> hl-wash-light: (0.299 * root.entry.hl-color.red + 0.587 * root.entry.hl-color.green
+        + 0.114 * root.entry.hl-color.blue) / 255 >= 0.55;
+
+    /// How far the word at `idx` still sits from its resting line, on
+    /// the row's word walk: a word arrives late and settles into place,
+    /// the way the reveal shader staggers it — rising, except a
+    /// slide-down entrance, which settles downward. Only while the entry
+    /// reveals: without a reveal there is no per-word arrival to
+    /// stagger, and the exit slot's words leave as one line, the way
+    /// the engine's exit does.
+    pure function stagger-offset(idx: int) -> length {
+        return !root.entry.reveal || root.slot == 1 ? 0px
+            : (1 - Math.max(0, Math.min(1, root.word-phase * root.word-count - idx)))
+                * 5px * (root.entry.enter == 4 ? 1 : -1);
+    }
+
     Timer {
         interval: 33ms;
         running: root.preview-frames.length > 0 || root.entry.highlight > 0 || root.entry.reveal;
@@ -229,12 +296,13 @@ export component CaptionAnimRow inherits Rectangle {
     /// words only, up to that width, never cut mid-word — Rust caps
     /// the list before it reaches this row. Honest limit, kept here
     /// and not faked: the engine has NO per-word colour channel, so
-    /// CapCut's yellow/green active word cannot be shown — the
-    /// stand-in is brighten/dim only, a lighter indigo at full
-    /// opacity for the live word against the base indigo dimmed to
-    /// 0.45 for the rest. Per-word scale is likewise impossible in
-    /// the engine, so the live word does not grow; only its
-    /// brightness changes.
+    /// the RENDER still brightens/dims the live word — a lighter
+    /// indigo at full opacity against the base indigo dimmed to 0.45
+    /// for the rest — while the TILE shows the entry's real highlight
+    /// colour (yellow/green active word, black bar) from `hl-color`.
+    /// Per-word scale is likewise impossible in the engine, so the
+    /// live word does not grow in the render; only its brightness
+    /// changes. The tile's stagger is the shader's stagger, shown small.
     Rectangle {
         width: 58px;
         height: parent.height;
@@ -249,15 +317,34 @@ export component CaptionAnimRow inherits Rectangle {
             spacing: 2px;
             alignment: center;
 
-            for word[idx] in CaptionAnimation.preview-words: Text {
-                text: word;
-                font-size: 9px;
-                vertical-alignment: center;
-                color: root.entry.highlight > 0 && idx == root.live-word ? #c7d2fe : #818cf8;
-                opacity: root.entry.highlight == 0 && root.entry.reveal && idx > root.live-word ? 0
-                    : root.entry.highlight == 1 && idx != root.live-word ? 0.45 * root.preview-pose.opacity
-                    : root.entry.highlight == 2 && idx > root.live-word ? 0.45 * root.preview-pose.opacity
-                    : root.preview-pose.opacity;
+            // Each word in its own wash: the live word wears the
+            // entry's highlight colour — CapCut's yellow/green active
+            // word, or the black bar of Highlight Slide — and settles
+            // into place late, the stagger the shader gives it. The
+            // rest keep the dim indigo. The wash is preview only: the
+            // render has no per-word colour channel and still
+            // brightens/dims the live word.
+            for word[idx] in CaptionAnimation.preview-words: Rectangle {
+                width: word-text.preferred-width;
+                height: parent.height;
+                border-radius: 2px;
+                background: idx == root.live-word && root.entry.hl-background
+                    ? root.entry.hl-color : transparent;
+
+                word-text := Text {
+                    text: word;
+                    font-size: 9px;
+                    y: (parent.height - self.preferred-height) / 2 + root.stagger-offset(idx);
+                    color: idx == root.live-word && root.entry.hl-color.alpha > 0
+                        ? (root.entry.hl-background
+                            ? (root.hl-wash-light ? #000000 : #ffffff)
+                            : root.entry.hl-color)
+                        : idx == root.live-word && root.entry.highlight > 0 ? #c7d2fe : #818cf8;
+                    opacity: root.entry.highlight == 0 && root.entry.reveal && idx > root.live-word ? 0
+                        : root.entry.highlight == 1 && idx != root.live-word ? 0.45 * root.preview-pose.opacity
+                        : root.entry.highlight == 2 && idx > root.live-word ? 0.45 * root.preview-pose.opacity
+                        : root.preview-pose.opacity;
+                }
             }
         }
     }
@@ -376,6 +463,108 @@ export component CaptionNoneRow inherits Rectangle {
 // is the one shown and run. A transcription goes on whatever page is up,
 // and the page shows it when it is back. On a phone, and in a window too
 // narrow for the library beside the work, it is a sheet.
+
+/// The Captions page's list, under the generation form: one row per
+/// caption, in time order, with the words editable in place, the span
+/// editable as seconds, and play, merge-with-next and delete on each
+/// row — CapCut's caption list, with the panel itself on the right
+/// rail. The Add row appends a caption after the last one, in the
+/// next 3-second slot. The timing fields are plain text fields, not
+/// scrubbers: a scrub would retime on every move, one undo step per
+/// pixel. A value that is not a number is left standing until the
+/// list next changes, which re-seeds the field.
+export component CaptionListView inherits VerticalLayout {
+    property <string> new-text;
+
+    spacing: Theme.gap;
+
+    if CaptionList.entries.length == 0: Text {
+        text: I18n.t("captions.noCaptionsYet");
+        color: Theme.fg-muted;
+        font-size: Theme.fs-sm;
+        wrap: word-wrap;
+    }
+
+    for entry[idx] in CaptionList.entries: Rectangle {
+        height: Theme.h;
+        background: entry.id == CaptionList.selected-id ? Theme.accent-soft : Colors.transparent;
+        border-radius: Theme.r;
+
+        // A click on the row's gaps selects the caption; the fields
+        // and buttons above it take their own clicks.
+        TouchArea {
+            clicked => { CaptionList.selected(entry.id); }
+        }
+
+        HorizontalLayout {
+            spacing: 6px;
+            padding-left: 4px;
+            padding-right: 4px;
+
+            IconButton {
+                glyph: Glyph.play;
+                label: I18n.t("captions.playFromHere");
+                clicked => { CaptionList.played(entry.id); }
+            }
+            Field {
+                horizontal-stretch: 1;
+                value: entry.text;
+                edited(text) => { CaptionList.text-edited(entry.id, text); }
+            }
+            Field {
+                width: 56px;
+                technical: true;
+                value: InspectorFmt.fixed1(entry.start);
+                edited(text) => {
+                    if (text.is-float()) {
+                        CaptionList.timing-edited(entry.id, Math.max(0, text.to-float()), entry.end);
+                    }
+                }
+            }
+            Field {
+                width: 56px;
+                technical: true;
+                value: InspectorFmt.fixed1(entry.end);
+                edited(text) => {
+                    if (text.is-float()) {
+                        CaptionList.timing-edited(entry.id, entry.start, Math.max(text.to-float(), entry.start + 0.2));
+                    }
+                }
+            }
+            IconButton {
+                glyph: Glyph.merge;
+                label: I18n.t("captions.mergeWithNext");
+                enabled: idx + 1 < CaptionList.entries.length;
+                clicked => { CaptionList.merged(entry.id); }
+            }
+            IconButton {
+                glyph: Glyph.trash;
+                label: I18n.t("captions.deleteCaption");
+                danger: true;
+                clicked => { CaptionList.deleted(entry.id); }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Theme.gap;
+
+        Field {
+            horizontal-stretch: 1;
+            value: root.new-text;
+            placeholder: I18n.t("captions.newCaption");
+            edited(text) => { root.new-text = text; }
+        }
+        Button {
+            label: I18n.t("captions.addCaption");
+            enabled: root.new-text != "";
+            clicked => {
+                CaptionList.added(root.new-text);
+                root.new-text = "";
+            }
+        }
+    }
+}
 
 export struct CaptionsSheetData {
     open: bool,
