@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.glare-sweep"
+name = "Glare Sweep"
+kind = "transition"
+category = "Light"
+order = 17
+description = "A band of bright glare sweeps diagonally across the cut while one shot melts into the next behind it."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
