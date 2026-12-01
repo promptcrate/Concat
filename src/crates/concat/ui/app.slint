@@ -1,20 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
-// Hanken Grotesk is bundled rather than assumed: a desktop binary should look
-// the same on a machine that has never installed it. It is published as one
-// variable font, which Slint cannot load, so these are the static instances
-// at the weights the design uses - Regular for body, Medium for titles,
-// SemiBold and Bold for the headings, Italic for the one look that asks for
-// it. The files live with the title painter (concat-text/fonts), which
-// embeds the same five so a title is set in the face the interface is.
-// Licensed under the SIL Open Font License; see LICENSE-HankenGrotesk.txt.
+// Figtree and IBM Plex Mono are bundled rather than assumed: a desktop binary
+// should look the same on a machine that has never installed them. Figtree is
+// published as one variable font, which Slint cannot load, so these are static
+// instances cut from it at the weights the design uses — Regular for body,
+// Medium for titles, SemiBold and Bold for the headings, ExtraBold for the
+// display weight, Italic for the one look that asks for it — and Plex Mono
+// ships static at Regular, Medium, SemiBold and Bold for the technical face.
+// The files live with the title painter (concat-text/fonts), beside the faces
+// it embeds. Both are licensed under the SIL Open Font
+// License; see LICENSE-Figtree.txt and LICENSE-IBMPlexMono.txt.
 import { I18n } from "i18n.slint";
-import "../../concat-text/fonts/HankenGrotesk-Regular.ttf";
-import "../../concat-text/fonts/HankenGrotesk-Medium.ttf";
-import "../../concat-text/fonts/HankenGrotesk-SemiBold.ttf";
-import "../../concat-text/fonts/HankenGrotesk-Bold.ttf";
-import "../../concat-text/fonts/HankenGrotesk-Italic.ttf";
+import "../../concat-text/fonts/Figtree-Regular.ttf";
+import "../../concat-text/fonts/Figtree-Medium.ttf";
+import "../../concat-text/fonts/Figtree-SemiBold.ttf";
+import "../../concat-text/fonts/Figtree-Bold.ttf";
+import "../../concat-text/fonts/Figtree-ExtraBold.ttf";
+import "../../concat-text/fonts/Figtree-Italic.ttf";
+import "../../concat-text/fonts/IBMPlexMono-Regular.ttf";
+import "../../concat-text/fonts/IBMPlexMono-Medium.ttf";
+import "../../concat-text/fonts/IBMPlexMono-SemiBold.ttf";
+import "../../concat-text/fonts/IBMPlexMono-Bold.ttf";
 
 import { Theme } from "theme/theme.slint";
 import { Bezier, Curves, Fmt, Focus, Payload } from "util.slint";
@@ -87,6 +94,7 @@ import {
 } from "dialogs/captions.slint";
 import { Meters } from "timeline/vu-meter.slint";
 import { MotionPose, MotionTile, MotionTiles } from "inspector/motion-picker.slint";
+import { EffectFrames, EffectFramesEntry } from "inspector/effect-card.slint";
 import { TransitionFrames, TransitionFramesEntry } from "inspector/transition-card.slint";
 import { Workspace } from "workspace/workspace.slint";
 import {
@@ -148,6 +156,8 @@ export {
     MotionPose,
     MotionTile,
     MotionTiles,
+    EffectFrames,
+    EffectFramesEntry,
     TransitionFrames,
     TransitionFramesEntry,
     MediaFilter,
