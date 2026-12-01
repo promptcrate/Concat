@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.torn-wipe"
+name = "Torn Wipe"
+kind = "transition"
+category = "Wipe"
+order = 28
+description = "A ripped paper edge tears across the frame with a pale torn rim, the next shot behind the tear."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
