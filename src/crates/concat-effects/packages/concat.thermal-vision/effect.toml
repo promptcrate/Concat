@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.thermal-vision"
+name = "Thermal Vision"
+kind = "effect"
+category = "Stylised"
+order = 90
+intensity = "amount"
+description = "The picture read as heat: cold black and deep red, warm orange and yellow, the hottest parts white."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
