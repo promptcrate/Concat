@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.heart-wipe"
+name = "Heart Wipe"
+kind = "transition"
+category = "Wipe"
+order = 27
+description = "A heart grows from the centre of the frame until it has swallowed the corners, the next shot inside it."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
