@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.heat-swipe"
+name = "Heat Swipe"
+kind = "transition"
+category = "Slide"
+order = 22
+description = "The next shot slides in from the left with a hot orange glow burning along its leading edge, cooling as it settles."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
