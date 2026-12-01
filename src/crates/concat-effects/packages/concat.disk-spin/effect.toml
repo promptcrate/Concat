@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.disk-spin"
+name = "Disk Spin"
+kind = "transition"
+category = "Spin"
+order = 24
+description = "The frame spins like a record slowing to a stop, the next shot spinning up the other way, both held inside a round disc."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
