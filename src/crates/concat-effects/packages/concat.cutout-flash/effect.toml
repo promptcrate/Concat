@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.cutout-flash"
+name = "Cutout Flash"
+kind = "transition"
+category = "Light"
+order = 18
+description = "The old shot shrinks to a cutout and a white flash washes the frame, the next shot waiting underneath the flash."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
