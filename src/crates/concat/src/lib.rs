@@ -35,6 +35,7 @@ mod batch_volume;
 mod chips;
 mod doc_view;
 mod dock;
+mod effect_frames;
 mod fonts;
 mod format;
 mod gpu;
@@ -466,10 +467,16 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     let dark = studio.prefs.dark.unwrap_or(true);
     app.global::<Theme>().set_dark(dark);
     motion_tiles::install(&app);
-    // The transitions shelf's animated cards, from the frames a previous
-    // run drew; a fresh machine gains them when its first card round ends
-    // (see Studio::cards_arrived).
+    // The transitions shelf's animated cards: the frames the binary
+    // shipped with play from the first launch, and the frames a card
+    // round drew take over where it has drawn them (see
+    // Studio::cards_arrived).
     transition_frames::install(&app);
+    // The effects and filters shelves' animated cards, from the frames a
+    // previous run drew; a fresh machine gains them when its first card
+    // round ends, the same way the transitions do. A still-look effect
+    // has no frames, so its tile stays a still.
+    effect_frames::install(&app);
     // Windows puts a dialog's OK before its Cancel; macOS and Linux after.
     app.global::<Theme>().set_ok_first(cfg!(windows));
     // The accent is remembered by name and the names live on the Theme
@@ -686,6 +693,14 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             .set_matches(ModelRc::from(models.font_matches.clone()));
         app.global::<crate::ui::CaptionStyles>()
             .set_matches(ModelRc::from(models.caption_styles.clone()));
+        app.global::<crate::ui::CaptionStyles>()
+            .set_styles(ModelRc::from(models.caption_styles_grid.clone()));
+        app.global::<crate::ui::CaptionStyles>()
+            .set_templates(ModelRc::from(models.caption_templates_grid.clone()));
+        app.global::<crate::ui::CaptionList>()
+            .set_entries(ModelRc::from(models.caption_entries.clone()));
+        app.global::<crate::ui::StockLibrary>()
+            .set_items(ModelRc::from(models.stock_items.clone()));
         // The caption-animation library: the table's entries, with each
         // move and loop as its place in the pickers' lists, -1 for none.
         // It never changes while the process runs, so it is set once.
@@ -722,6 +737,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                         concat_doc::model::WordHighlight::Fill => 2,
                         concat_doc::model::WordHighlight::Unknown(_) => 0,
                     },
+                    hl_color: crate::panes::captions::highlight_color(entry)
+                        .map_or(slint::Color::from_argb_u8(0, 0, 0, 0), |(color, _)| color),
+                    hl_background: crate::panes::captions::highlight_color(entry)
+                        .is_some_and(|(_, background)| background),
                 }
             };
         app.global::<crate::ui::CaptionAnimation>()
@@ -1863,6 +1882,52 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 false
             };
             state.apply_caption_animation(index, apply_to_all);
+        }));
+    // The Captions page's list: each row's action reaches the Captions
+    // pane as a message, which selects the row's caption first.
+    app.global::<crate::ui::CaptionList>()
+        .on_selected(on_window!(|state, id: SharedString| {
+            state.handle(Msg::Captions(CaptionsMsg::ListSelected(id.to_string())));
+        }));
+    app.global::<crate::ui::CaptionList>()
+        .on_played(on_window!(|state, id: SharedString| {
+            state.handle(Msg::Captions(CaptionsMsg::ListPlayed(id.to_string())));
+        }));
+    app.global::<crate::ui::CaptionList>()
+        .on_deleted(on_window!(|state, id: SharedString| {
+            state.handle(Msg::Captions(CaptionsMsg::ListDeleted(id.to_string())));
+        }));
+    app.global::<crate::ui::CaptionList>()
+        .on_text_edited(on_window!(|state, id: SharedString, text: SharedString| {
+            state.handle(Msg::Captions(CaptionsMsg::ListTextEdited(
+                id.to_string(),
+                text.to_string(),
+            )));
+        }));
+    app.global::<crate::ui::CaptionList>()
+        .on_timing_edited(on_window!(|state,
+                                      id: SharedString,
+                                      start: f32,
+                                      end: f32| {
+            state.handle(Msg::Captions(CaptionsMsg::ListTimingEdited(
+                id.to_string(),
+                start,
+                end,
+            )));
+        }));
+    app.global::<crate::ui::CaptionList>()
+        .on_added(on_window!(|state, text: SharedString| {
+            state.handle(Msg::Captions(CaptionsMsg::ListAdded(text.to_string())));
+        }));
+    app.global::<crate::ui::CaptionList>()
+        .on_merged(on_window!(|state, id: SharedString| {
+            state.handle(Msg::Captions(CaptionsMsg::ListMerged(id.to_string())));
+        }));
+    // The Media page's Stock Footage section: a card's click lays the
+    // bundled clip at the playhead, through the bin's import.
+    app.global::<crate::ui::StockLibrary>()
+        .on_added(on_window!(|state, id: SharedString| {
+            state.handle(Msg::Media(MediaMsg::StockAdd(id.to_string())));
         }));
     // The Animations tab's four sub-tabs are browse lists over the
     // same library: a row in any tab applies its whole combo through

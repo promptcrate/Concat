@@ -298,15 +298,15 @@ pub struct Preferences {
     /// The parent folder of the last project created successfully.
     pub last_project_location: Option<String>,
     /// The accent, by the lower-cased name the theme lists it under —
-    /// "sky", "lime", ... — or as "#rrggbb" for a colour picked by hand.
+    /// "ember", "amber", ... — or as "#rrggbb" for a colour picked by hand.
     /// `None`, or a name no longer on the list, is the first one, which is
-    /// Sky.
+    /// Ember.
     pub accent: Option<String>,
     /// The playhead's colour the accent's way: the lower-cased name of one
-    /// of the accents - "sky", ... - worn as each palette has it, or
+    /// of the accents - "ember", ... - worn as each palette has it, or
     /// "#rrggbb" for a colour picked by hand in Settings > Appearance.
     /// `None`, or a name no longer on the list, is the palette's own, which
-    /// is Sky.
+    /// is Ember.
     pub playhead: Option<String>,
     /// The interface scale, as a percent from [`UI_SCALES`]: the window and
     /// everything in it are drawn this much larger than the display's own
@@ -562,7 +562,7 @@ impl Preferences {
     }
 
     /// The id an accent is remembered under: its name, lower-cased, so the
-    /// file reads `"accent": "sky"` and a hand-typed capital still matches.
+    /// file reads `"accent": "ember"` and a hand-typed capital still matches.
     pub fn accent_id(name: &str) -> String {
         name.trim().to_lowercase()
     }

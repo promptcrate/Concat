@@ -19,7 +19,7 @@
 //! offsetY = 0.3                # optional: a frame-height fraction from centre
 //! language = "Latin"           # optional: the writing it is for; Latin when absent
 //! order = 10                   # optional: where it sorts; absent sorts last, by name
-//! sample = "Aa"                # optional: what its card draws; see TextPreset::sample
+//! sample = "Watch this"      # optional: what its card draws; see TextPreset::sample
 //!
 //! [style]                      # any of a title's fields; the rest default
 //! fontFamily = "Big Red"
@@ -100,9 +100,12 @@ pub struct TextPreset {
     /// "Latin", "Japanese", "Hebrew". What the library filters and sorts
     /// presets by; a preset file that says nothing is Latin.
     pub language: String,
-    /// What its card draws in the look: the file's `sample`, else "Aa" for
-    /// Latin and the first two characters of its words for any other
-    /// writing, so a Japanese card shows Japanese.
+    /// What its card draws in the look: the file's `sample`, else the
+    /// first words of its own `content` for Latin — a card shows real
+    /// words, never the typographic "Aa" — and the first two characters
+    /// of its words for any other writing, so a Japanese card shows
+    /// Japanese. Where the preset carries no words at all, the study
+    /// caption "Watch this pop".
     pub sample: String,
     /// How captions in this look move: the entrance, exit and loop every
     /// caption placed in it takes. None is still.
@@ -544,7 +547,14 @@ fn parse(text: &str, folder: Option<&Path>) -> Option<(i64, TextPreset)> {
         .filter(|sample| !sample.is_empty())
         .unwrap_or_else(|| {
             if language.eq_ignore_ascii_case("latin") {
-                "Aa".to_owned()
+                // Real words, never "Aa": the preset's own first words,
+                // else the study caption the caption rows already use.
+                let words: Vec<&str> = style.content.split_whitespace().take(2).collect();
+                if words.is_empty() {
+                    "Watch this pop".to_owned()
+                } else {
+                    words.join(" ")
+                }
             } else {
                 style
                     .content

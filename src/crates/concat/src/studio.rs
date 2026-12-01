@@ -862,6 +862,17 @@ pub struct Models {
     pub font_matches: Rc<VecModel<SharedString>>,
     /// The text presets the captions' style search lets through.
     pub caption_styles: Rc<VecModel<TextPresetData>>,
+    /// The Templates tab's Styles grid: every preset but the CapCut
+    /// templates, each showing CapCut's "Text" sample.
+    pub caption_styles_grid: Rc<VecModel<TextPresetData>>,
+    /// The Templates tab's Templates grid: the cc-tpl presets, each
+    /// showing CapCut's "THE QUICK BROWN FOX" pangram.
+    pub caption_templates_grid: Rc<VecModel<TextPresetData>>,
+    /// The Captions page's list: every caption on the lanes, in time order.
+    pub caption_entries: Rc<VecModel<CaptionEntryData>>,
+    /// The Media page's Stock Footage section: the built-in clips, in
+    /// the order the section shows them. Set once; it never changes.
+    pub stock_items: Rc<VecModel<StockClipData>>,
 }
 
 impl Models {
@@ -939,6 +950,10 @@ impl Models {
             font_families: Rc::new(VecModel::default()),
             font_matches: Rc::new(VecModel::default()),
             caption_styles: Rc::new(VecModel::default()),
+            caption_styles_grid: Rc::new(VecModel::default()),
+            caption_templates_grid: Rc::new(VecModel::default()),
+            caption_entries: Rc::new(VecModel::default()),
+            stock_items: Rc::new(VecModel::default()),
         }
     }
 }
@@ -1349,6 +1364,13 @@ pub struct Studio {
     /// Media whose stabilization was turned on anew, so an analysis the
     /// app died in last time is tried again rather than skipped.
     stabilize_retry: HashSet<String>,
+    /// Cutout analyses turned on anew, by the analysis key
+    /// (`media:subject`), so one the app died in last time is tried
+    /// again rather than skipped: the stabilizer's retry, for cutouts.
+    /// Without it, Remove background stayed dead for that media after
+    /// a crash — the tripwire was never cleared by turning it on again,
+    /// only a failed (not tripped) analysis was retried.
+    cutout_retry: HashSet<String>,
     /// Cutout and stabilize analyses that failed, by the folder each
     /// writes: not started again by themselves - offline, every edit
     /// started the model's download again and said the same thing again -
@@ -3093,6 +3115,7 @@ impl Studio {
             curve_selected: (String::new(), Vec::new()),
             speed_grabbed: None,
             stabilize_retry: HashSet::new(),
+            cutout_retry: HashSet::new(),
             failed_analyses: HashSet::new(),
             mask_focus: None,
             enhance_jobs: HashMap::new(),
