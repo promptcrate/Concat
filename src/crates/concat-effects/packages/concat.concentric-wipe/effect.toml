@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.concentric-wipe"
+name = "Concentric Wipe"
+kind = "transition"
+category = "Wipe"
+order = 31
+description = "Rings spread out from the centre one after another, each ring bringing the next shot with it until the frame is covered."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
