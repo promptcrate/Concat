@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.voltage-shrink"
+name = "Voltage Shrink"
+kind = "transition"
+category = "Zoom"
+order = 16
+description = "The old shot shrinks to the centre with an electric flicker, and the next shot pushes out from the same point."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
