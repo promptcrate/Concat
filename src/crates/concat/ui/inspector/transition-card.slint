@@ -6,17 +6,20 @@
 // steps of progress (see concat-host cards.rs) — cycled on a 33 ms
 // timer while the pointer is on the card or it is the one picked, and
 // resting on the mid-cut still otherwise, the way MotionCard rests on
-// its mid-move pose. Where no frames exist yet for an id — the card
-// round has not drawn them, or the machine draws no cards at all — the
-// card is the still alone, exactly as the shelf showed before.
+// its mid-move pose. Where no frames exist yet for an id — no card
+// round has drawn them and none shipped with the binary, or the machine
+// draws no cards at all — the card is the still alone, exactly as the
+// shelf showed before.
 //
 // The frames arrive through the TransitionFrames global, set from Rust
-// once the card round has drawn them; the global starts empty, so a
-// shelf with no frames yet is a shelf of stills, never an error. The
-// loop and the pace are the two knobs the CapCut study may still move:
-// `repeat` (loop, or play once and rest on the incoming picture) and the
-// timer's 33 ms interval. Nothing here assumes how CapCut's own tiles
-// behave — the mechanism only plays the frames it is given.
+// at start from the frames the binary shipped with and the ones on disk,
+// and refreshed when a card round finishes; the global starts empty
+// only where neither has any, so a shelf with no frames yet is a shelf
+// of stills, never an error. The loop and the pace are the two knobs the
+// CapCut study may still move: `repeat` (loop, or play once and rest on
+// the incoming picture) and the timer's 33 ms interval. Nothing here
+// assumes how CapCut's own tiles behave — the mechanism only plays the
+// frames it is given.
 
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
@@ -29,9 +32,10 @@ export struct TransitionFramesEntry {
     frames: [image],
 }
 
-/// Every transition's frames, set from Rust once the card round has
-/// drawn them — see concat-host `transition_frames` — and empty until
-/// then, while the shelf shows the stills alone.
+/// Every transition's frames, set from Rust at start — the frames the
+/// binary shipped with, and the ones a card round drew — and refreshed
+/// when a round finishes; empty only where neither has any, while the
+/// shelf shows the stills alone.
 export global TransitionFrames {
     in property <[TransitionFramesEntry]> entries;
 }
@@ -174,10 +178,13 @@ component TransitionCard inherits Rectangle {
 /// The transitions shelf's grid: one TransitionCard per entry, in the
 /// same columns as ShelfGrid, so a transition tile sits where it always
 /// sat and only its picture moves. The still card is always there; the
-/// animated card lies over it, exactly covering it, only where the card
-/// round has drawn frames for that id — the top card takes the presses,
-/// so the two never fight, and where there are no frames the still card
-/// is the whole tile.
+/// animated card lies over it, exactly covering it, only where frames
+/// exist for that id — shipped with the binary, or drawn by a card round
+/// — the top card takes the presses, so the two never fight, and where
+/// there are no frames the still card is the whole tile. The card last
+/// applied stays picked and keeps playing: on a phone there is no hover
+/// to play on, so a tap is the only way its cut is seen, and on the desk
+/// it shows which transition sits on the cut.
 export component TransitionShelf inherits Rectangle {
     in property <[CatalogueEntryData]> entries;
     /// The mark for an entry with no artwork; see CatalogueItemData.
@@ -187,6 +194,9 @@ export component TransitionShelf inherits Rectangle {
     in property <string> payload-kind;
 
     callback applied(id: string, label: string);
+
+    /// The id last applied, whose card keeps playing.
+    property <string> picked;
 
     property <length> gap: Theme.gap;
     property <length> min-card: 88px;
@@ -213,16 +223,20 @@ export component TransitionShelf inherits Rectangle {
             still: entry.art;
             label: entry.name;
             glyph: root.glyph;
+            selected: root.picked == entry.id;
             payload: "\{root.payload-kind}:\{entry.id}:\{entry.name}";
-            applied => { root.applied(entry.id, entry.name); }
+            applied => {
+                root.picked = entry.id;
+                root.applied(entry.id, entry.name);
+            }
         }
 
-        // The animated card, over the still one, only where the card
-        // round has drawn frames for this id. Slint has no lookup from a
-        // model by id, so one card is made per frames entry and only the
-        // matching one has a size: the rest are zero-size and invisible,
-        // take no presses and run no timer, and the match covers the
-        // still tile exactly and takes its presses.
+        // The animated card, over the still one, only where frames exist
+        // for this id. Slint has no lookup from a model by id, so one card
+        // is made per frames entry and only the matching one has a size:
+        // the rest are zero-size and invisible, take no presses and run no
+        // timer, and the match covers the still tile exactly and takes its
+        // presses.
         for f in TransitionFrames.entries: TransitionCard {
             x: 0;
             y: 0;
@@ -234,8 +248,12 @@ export component TransitionShelf inherits Rectangle {
             frames: f.frames;
             label: entry.name;
             glyph: root.glyph;
+            selected: root.picked == entry.id;
             payload: "\{root.payload-kind}:\{entry.id}:\{entry.name}";
-            applied => { root.applied(entry.id, entry.name); }
+            applied => {
+                root.picked = entry.id;
+                root.applied(entry.id, entry.name);
+            }
         }
     }
 }

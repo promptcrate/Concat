@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jareer Abdullah
+
+// An effect's or a filter's shelf card, playing its motion: the frames
+// the card pipeline drew — the effect at twelve moments from the clip's
+// start, a twelfth of a second apart (see concat-host cards.rs) — cycled
+// on a 33 ms timer while the pointer is on the card or it is the one
+// being shown, and resting on the still otherwise, the way MotionCard
+// rests on its mid-move pose. Where no frames exist yet for an id — the
+// card round has not drawn them, or the machine draws no cards at all —
+// the card is the still alone, exactly as the shelf showed before. A
+// still-look effect has no frames by design — a grade has no motion to
+// show — so its tile never animates, and no shimmer is faked over it:
+// the hover shimmer a still CatalogueCard wears is left off here, because
+// the frames are the motion and a sweep over them would be a second,
+// false one.
+//
+// The frames arrive through the EffectFrames global, set from Rust once
+// the card round has drawn them; the global starts empty, so a shelf
+// with no frames yet is a shelf of stills, never an error. The loop and
+// the pace are the two knobs the CapCut study may still move: `repeat`
+// (loop, or play once and rest on the last moment) and the timer's 33 ms
+// interval. Nothing here assumes how CapCut's own tiles behave — the
+// mechanism only plays the frames it is given.
+//
+// The presses are a CatalogueCard's, not a TransitionCard's: a click
+// shows the effect over the monitor where the shelf auditions, and a
+// double-click or the plus lays it at the playhead — so where the card
+// lies over the still one, the shelf behaves exactly as it did with the
+// still alone.
+
+import { Theme } from "../theme/theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Payload } from "../primitives/primitives.slint";
+
+/// One effect's frames, in play order, keyed by the package id.
+export struct EffectFramesEntry {
+    id: string,
+    frames: [image],
+}
+
+/// Every time-based effect's frames, set from Rust once the card round
+/// has drawn them — see concat-host `effect_frames` — and empty until
+/// then, while the shelf shows the stills alone. A still-look effect
+/// never gains an entry: it has no frames to set.
+export global EffectFrames {
+    in property <[EffectFramesEntry]> entries;
+}
+
+export component EffectCard inherits Rectangle {
+    in property <string> id;
+    /// The card's still, at its moment: what the card rests on, and what
+    /// it shows where no frames exist. Empty while that is still being
+    /// drawn, and on a machine that draws no cards.
+    in property <image> still;
+    /// The motion's frames, in play order; empty is a still card.
+    in property <[image]> frames;
+    in property <string> label;
+    /// A click shows the effect over the monitor, and only a
+    /// double-click or the plus lays it at the playhead.
+    in property <bool> auditions;
+    /// This card's look is the one being shown; it draws itself picked
+    /// and plays while it is shown.
+    in property <bool> auditioning;
+    in property <bool> enabled: true;
+    in property <string> payload;
+    in property <Glyph> glyph: Glyph.sparkle;
+    /// Loop the motion, or play it once and rest on the last moment.
+    /// Loop is the standing guess: the motion repeats on a clip.
+    in property <bool> repeat: true;
+
+    callback applied();
+    callback auditioned();
+
+    property <int> frame: 0;
+    property <bool> showing-frame: root.playing && root.frames.length > 0;
+    property <bool> playing: root.enabled && (touch.has-hover || root.auditioning)
+        && root.frames.length > 0;
+
+    changed playing => { root.frame = 0; }
+
+    Timer {
+        interval: 33ms;
+        running: root.playing && (root.repeat || root.frame < root.frames.length - 1);
+        triggered => {
+            root.frame = Math.mod(root.frame + 1, Math.max(1, root.frames.length));
+        }
+    }
+
+    opacity: drag.dragging ? 0.45 : 1.0;
+
+    drag := DragArea {
+        data: Payload.of(root.payload);
+        // Empty on a click-only page, where it resolves to an empty image
+        // and draws nothing — the same one property that decides whether
+        // the card drags at all.
+        drag-image: Payload.preview(root.payload);
+        drag-image-offset-x: -8;
+        drag-image-offset-y: -4;
+        allow-copy: true;
+
+        touch := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: root.enabled ? pointer : default;
+            // On a showing card the second click of a double-click lands
+            // here first and takes the showing off; the add that follows
+            // is what the gesture meant, and Rust drops the showing anyway.
+            clicked => {
+                if (root.auditions) { root.auditioned(); } else { root.applied(); }
+            }
+            double-clicked => {
+                if (root.auditions) { root.applied(); }
+            }
+
+            tile := Rectangle {
+                y: 0;
+                width: root.width;
+                height: root.width;
+                border-radius: Theme.r-lg;
+                background: Theme.well;
+                border-width: root.auditioning ? 2px : 1px;
+                border-color: root.auditioning ? Theme.accent
+                    : (touch.has-hover && root.enabled)
+                    ? Theme.line-strong : Theme.line;
+                clip: true;
+
+                if root.still.width > 0 || root.showing-frame: Image {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    source: root.showing-frame ? root.frames[root.frame] : root.still;
+                    image-fit: cover;
+                }
+
+                // No artwork at all: the mark stands in, the way a
+                // CatalogueCard shows its glyph for an artless entry.
+                if !root.showing-frame && root.still.width == 0: Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: root.glyph;
+                    size: 22px;
+                    tint: Theme.fg-dim;
+                }
+
+                // Showing: an accent wash over the artwork, to go with
+                // the accent border the tile already wears.
+                if root.auditioning: Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    background: Theme.accent-soft;
+                }
+            }
+
+            // The plus is its own touch area, so that on a showing card
+            // it adds where the tile around it only shows. Always there
+            // and shown on hover, rather than made on hover: it has to
+            // keep itself on screen while the pointer is over it, whether
+            // or not the tile still counts that as hovered.
+            Rectangle {
+                x: parent.width - self.width - 4px;
+                y: parent.height - self.height - 4px;
+                width: 20px;
+                height: 20px;
+                border-radius: Theme.r-xs;
+                background: plus.has-hover ? Theme.accent : Theme.scrim;
+                visible: root.enabled && (touch.has-hover || plus.has-hover);
+
+                plus := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.applied(); }
+                }
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: Glyph.plus;
+                    size: 11px;
+                    tint: plus.has-hover ? Theme.on-accent : Theme.on-scrim;
+                }
+            }
+        }
+
+        Text {
+            x: 0;
+            y: tile.height + 4px;
+            width: root.width;
+            height: 14px;
+            text: root.label;
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

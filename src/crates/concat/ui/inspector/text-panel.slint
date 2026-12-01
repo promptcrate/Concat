@@ -38,6 +38,13 @@ export component TextPanel inherits VerticalLayout {
     in property <SelectedClipData> selected;
     /// The faces this build bundles.
     in property <[string]> families: ["Hanken Grotesk"];
+    /// Recommended: the colours most captions reach for, one tap each.
+    /// Cupcat's own set — not a copy of any other editor's swatches.
+    property <[color]> recommended: [
+        #000000, #ffffff, #8e8e93, #ff3b30, #ff9500, #ffcc00, #34c759,
+        #00c7be, #007aff, #5856d6, #af52de, #ff2d55, #ffd60a, #30d158,
+        #64d2ff, #ff9f0a, #bf5af2, #ff6482, #ac8e68, #c7c7cc, #1c1c1e,
+    ];
 
     callback set(field: ClipField, value: float);
     callback set-text(field: ClipTextField, value: string);
@@ -496,6 +503,34 @@ export component TextPanel inherits VerticalLayout {
             value: root.selected.fill;
             alpha: false;
             changed(colour) => { root.set-colour(ClipTextField.color, colour); root.commit(); }
+        }
+
+        // Recommended colours, one tap each: the strip under the picker,
+        // three rows of seven. The ring marks the fill's colour now.
+        Text {
+            text: I18n.t("textPanel.recommended");
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+        }
+        VerticalLayout {
+            spacing: 6px;
+            for row in 3: HorizontalLayout {
+                spacing: 6px;
+                for col in 7: Rectangle {
+                    width: 20px;
+                    height: 20px;
+                    background: root.recommended[row * 7 + col];
+                    border-radius: 4px;
+                    border-width: root.selected.fill == root.recommended[row * 7 + col] ? 2px : 1px;
+                    border-color: root.selected.fill == root.recommended[row * 7 + col] ? Theme.accent : Theme.line;
+                    TouchArea {
+                        clicked => {
+                            root.set-colour(ClipTextField.color, root.recommended[row * 7 + col]);
+                            root.commit();
+                        }
+                    }
+                }
+            }
         }
 
         Param {
