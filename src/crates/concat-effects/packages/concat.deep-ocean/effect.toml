@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.deep-ocean"
+name = "Deep Ocean"
+kind = "filter"
+category = "Scenery"
+order = 93
+intensity = "amount"
+description = "Deep blue-teal water tones, cool shadows and a filmic roll-off in the lights."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 70
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
