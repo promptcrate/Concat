@@ -1,0 +1,13 @@
+format = 2
+
+[effect]
+id = "concat.wipe-bottom-right"
+name = "Wipe Bottom Right"
+kind = "transition"
+category = "Wipe"
+order = 26
+description = "A straight edge climbs from the bottom-right corner to the top-left, leaving the next shot behind it."
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"
