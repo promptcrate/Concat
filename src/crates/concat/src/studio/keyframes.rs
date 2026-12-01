@@ -1220,6 +1220,7 @@ impl Studio {
             id: id.as_str().into(),
             name: clip.name.as_str().into(),
             kind: kind_of(self.doc(), clip),
+            is_caption: crate::panes::captions::is_caption(self.doc(), id.as_str()),
             duration: doc_view::len_s(clip) as f32,
             transition_id: clip
                 .cut_in
@@ -2015,6 +2016,44 @@ impl Studio {
                 .map(preset_card)
                 .collect(),
         );
+        // The Templates tab's two grids: Styles — every preset but the
+        // CapCut templates, shown with CapCut's "Text" sample — and
+        // Templates — the cc-tpl presets, shown with CapCut's pangram.
+        // Unlike `matches`, neither is search-filtered: CapCut's
+        // template grids carry no search.
+        sync(
+            &models.caption_styles_grid,
+            self.text_presets
+                .iter()
+                .filter(|preset| !preset.id.starts_with("concat.cc-tpl"))
+                .map(|preset| TextPresetData {
+                    sample: "Text".into(),
+                    ..preset_card(preset)
+                })
+                .collect(),
+        );
+        sync(
+            &models.caption_templates_grid,
+            self.text_presets
+                .iter()
+                .filter(|preset| preset.id.starts_with("concat.cc-tpl"))
+                .map(|preset| TextPresetData {
+                    sample: "THE QUICK BROWN FOX".into(),
+                    ..preset_card(preset)
+                })
+                .collect(),
+        );
+        // The Captions page's list: every caption on the lanes, in time
+        // order, and which of them is selected, so its row reads so.
+        sync(
+            &models.caption_entries,
+            crate::panes::captions::caption_entries(self.doc()),
+        );
+        // The Media page's Stock Footage section: the built-in clips.
+        // It never changes, so the sync writes it once and leaves it.
+        sync(&models.stock_items, crate::panes::stock::items());
+        app.global::<crate::ui::CaptionList>()
+            .set_selected_id(self.sole_selection().unwrap_or_default().into());
         let picked = crate::panes::captions::caption_style_id(self);
         if let Some(preset) = self.text_presets.iter().find(|preset| preset.id == picked) {
             let styles = app.global::<crate::ui::CaptionStyles>();

@@ -84,13 +84,19 @@ impl Studio {
                 continue;
             }
             if Cutouts::tripped(&request) {
-                if self.tripped_strokes.insert(dir) {
-                    log::warn!(
-                        "cutout: skipped Remove background on a file: Cupcat closed while analysing it last time, and would again"
-                    );
-                    self.notify(&t("studio.removeBackgroundSkipped"), true);
+                if self.cutout_retry.remove(&id) {
+                    // Asked for anew: the tripwire comes off and the
+                    // analysis runs again, the stabilizer's retry.
+                    concat_host::jobs::Tripwire::clear(&dir);
+                } else {
+                    if self.tripped_strokes.insert(dir) {
+                        log::warn!(
+                            "cutout: skipped Remove background on a file: Cupcat closed while analysing it last time, and would again"
+                        );
+                        self.notify(&t("studio.removeBackgroundSkipped"), true);
+                    }
+                    continue;
                 }
-                continue;
             }
             next = Some((id, request, dir));
             break;
@@ -964,6 +970,7 @@ impl Studio {
             return;
         };
         let held = clip.picture.cutout.clone().unwrap_or_else(first_cutout);
+        let subject = held.subject.clone();
         let cutout = match mode {
             1 => Some(Cutout {
                 mode: CutoutMode::Auto,
@@ -979,9 +986,20 @@ impl Studio {
             self.painting = true;
         }
         // Turned on anew: an analysis that failed is tried again, since
-        // the person asked.
+        // the person asked — and one the app died in is too: the retry
+        // is spent in `ensure_cutouts`, where the tripwire comes off,
+        // the stabilizer's retry for cutouts. Without it, Remove
+        // background stayed dead for that media after a crash: the
+        // tripwire was never cleared by turning it on again, so the
+        // option looked broken — on, but nothing ever happened.
         if clip.picture.cutout.is_none() && cutout.is_some() {
             self.failed_analyses.clear();
+            if let Some(id) = doc_view::media_id(&clip) {
+                if let Some(media) = doc_view::media(self.doc(), id) {
+                    self.cutout_retry
+                        .insert(Self::analysis_key(&media.path, &subject));
+                }
+            }
         }
         if cutout != clip.picture.cutout {
             self.apply(Command::SetClipCutout { item, cutout });

@@ -327,6 +327,7 @@ impl Studio {
                         id: id.as_str().into(),
                         name: clip.name.as_str().into(),
                         kind: kind_of(doc, clip),
+                        is_caption: crate::panes::captions::is_caption(doc, id.as_str()),
                         row: self.row_of_lane(clip.lane),
                         start: doc_view::start_s(clip) as f32,
                         duration: doc_view::len_s(clip) as f32,

@@ -56,8 +56,9 @@ impl Studio {
     /// Cards have landed: `ids` are read again the next time the shelves
     /// are built. With `done` the round is over, and another is planned
     /// when the catalogue changed while it drew. A finished round also
-    /// refreshes the transitions shelf's animated frames from disk, so a
-    /// fresh machine gains them as soon as its first round ends.
+    /// refreshes the transitions shelf's animated frames from disk, and
+    /// the effects and filters shelves' the same way, so a fresh machine
+    /// gains them as soon as its first round ends.
     fn cards_arrived(&mut self, ids: Vec<String>, done: bool, app: &crate::ui::App) {
         {
             let mut art = self.look_art.borrow_mut();
@@ -69,6 +70,7 @@ impl Studio {
         if done {
             self.cards_busy = false;
             crate::transition_frames::install(app);
+            crate::effect_frames::install(app);
             if std::mem::take(&mut self.cards_again) {
                 self.plan_cards();
             }
