@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.burgundy"
+name = "Burgundy"
+kind = "filter"
+category = "Tone"
+order = 90
+intensity = "amount"
+description = "Deep red-wine shadows and a warm glow in the lights, rich without going dark."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
