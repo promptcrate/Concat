@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "concat.god-rays"
+name = "God Rays"
+kind = "effect"
+category = "Light"
+order = 90
+intensity = "amount"
+description = "Shafts of light fanning down from a bright point above the frame, brighter where the shafts fall, fading with distance."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "rays"
+label = "Rays"
+type = "int"
+min = 4
+max = 24
+default = 12
+step = 1
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
