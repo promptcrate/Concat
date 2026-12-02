@@ -12,7 +12,6 @@ import { StylePicker, TextPresetData } from "../inspector/style-picker.slint";
 import { IconButton } from "../primitives/panel.slint";
 import { InspectorFmt } from "../inspector/controls.slint";
 import { ClipField } from "../timeline/model.slint";
-import { MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
 
 /// The captions' look: a text preset, searched for in the list the Text
 /// page's Styles and Languages draw from. A global, as the font picker's
@@ -21,11 +20,12 @@ import { MotionPose, MotionTiles } from "../inspector/motion-picker.slint";
 export global CaptionStyles {
     /// The presets the search lets through.
     in property <[TextPresetData]> matches;
-    /// The Templates tab's Styles grid: every preset but the CapCut
-    /// templates, each showing CapCut's "Text" sample.
+    /// The Templates tab's Styles grid: the 28 caption looks, each
+    /// showing CapCut's "Text" sample, opening with a None tile.
     in property <[TextPresetData]> styles;
     /// The Templates tab's Templates grid: the cc-tpl presets, each
-    /// showing CapCut's "THE QUICK BROWN FOX" pangram.
+    /// showing CapCut's "THE QUICK BROWN FOX" pangram, opening with
+    /// a None tile.
     in property <[TextPresetData]> templates;
     /// The one the captions are set in.
     in property <TextPresetData> current;
@@ -39,14 +39,14 @@ export global CaptionStyles {
 /// read-along mode the entry carries: 0 off, 1 Travel (one live word),
 /// 2 Fill (revealed words stay lit). `index` is the row's place in the
 /// whole library, so a sub-tab's row can name the entry it picks.
-/// `hl-color` is the entry's fixed highlight colour in the preview —
-/// CapCut's yellow/green active word, or the black bar of Highlight
-/// Slide — transparent where the entry has no colour of its own, in
-/// which case the row keeps the indigo stand-in. `hl-background` says
-/// the colour is a wash behind the live word rather than the word's own
-/// colour. PREVIEW ONLY: the render has no per-word colour channel and
-/// still brightens/dims the live word; the colour is what the tile shows,
-/// the way CapCut's tiles show it.
+/// `hl-color` is the entry's fixed highlight colour — CapCut's
+/// yellow/green active word, or the black bar of Highlight Slide —
+/// transparent where the entry has no colour of its own. `hl-background`
+/// says the colour is a wash behind the live word rather than the
+/// word's own colour. PREVIEW ONLY, and the tile no longer shows it:
+/// the render has no per-word colour channel and still brightens/dims
+/// the live word; the colour is what the old tile showed, kept here
+/// for the entry's read-along badge and any future preview.
 export struct CaptionAnimationEntry {
     index: int,
     name: string,
@@ -104,24 +104,14 @@ export global CaptionAnimation {
     /// whose box lives on that panel. Rust reads it at pick time; the
     /// footer checkbox writes it straight here.
     in-out property <bool> apply-to-all;
-    /// The words the library rows preview with: the current caption's
-    /// own words, as Rust publishes them — the selected caption's when
-    /// one is selected, else the first caption's on the first caption
-    /// lane, the lane whose look the tab shows. A long caption
-    /// previews its opening words only, up to what the row's tile
-    /// fits, never cut mid-word.
-    in property <[string]> preview-words;
-    /// Whether `preview-words` are the caption's real words: false
-    /// where there is no caption on the lane yet, or the caption is
-    /// empty — then the rows show CapCut's tile sample ("ABC123")
-    /// instead, marked as sample here and in the row's comment, never
-    /// passed off as the caption's own.
-    in property <bool> preview-words-real;
     callback motion-changed(field: ClipField, value: float);
     callback reveal-changed(on: bool);
     /// A library pick from any tab, by the row's place in the whole
-    /// library, -1 for a tab's None tile (which clears the animation).
-    callback animation-picked(index: int);
+    /// library, -1 for a tab's None tile (which clears the animation),
+    /// and the sub-tab it was picked from: 0 In, 1 Out, 2 Loop,
+    /// 3 Captions — so the pick's canvas preview can stop at that
+    /// tab's stop point.
+    callback animation-picked(index: int, slot: int);
     callback in-out-duration-changed(value: float);
     callback loop-duration-changed(value: float);
 }
@@ -137,13 +127,17 @@ struct CaptionEntryData {
 
 /// The Captions page's list: the captions on the lanes, in time order.
 /// The list is the left page's content, the way CapCut's Captions tool
-/// lists the timed entries; the Template/Style/Animations panel lives
+/// lists the timed entries; the Template/Basic/Animations panel lives
 /// on the right rail. Rust publishes `entries` and `selected-id`; the
 /// rows call back through here.
 export global CaptionList {
     in property <[CaptionEntryData]> entries;
     /// The selected caption's id, so its row reads as selected.
     in property <string> selected-id;
+    /// The caption under the playhead, so its row reads so — teal, apart
+    /// from the selected row's accent wash. Rust publishes it; the rows
+    /// only read it.
+    in property <string> playhead-id;
     callback selected(id: string);
     /// Play from the caption's start.
     callback played(id: string);
@@ -161,24 +155,21 @@ export global CaptionList {
 // global both panels read, because the clip inspector's Animate
 // panel cannot import them from media-pane.slint — that file
 // imports the inspector — so the rows are shared from here
-// (Build #11, Stream 8). Moved verbatim; the per-word preview
-// inside CaptionAnimRow is Stream 5's work, showing the caption's
-// REAL words since Build #11, Stream 17 (sample words only where
-// there is no caption yet — see `preview-words-real`).
+// (Build #11, Stream 8). Build #14 Stream B: the row's tile face is
+// CapCut's still tile sample ("ABC123") — the auto-playing per-word
+// preview is gone; the caption's real words play on the canvas when
+// a row is picked.
 
 /// One row of the Animations tab's library: the entry's name and
-/// family, an auto-playing preview of the slot's own motion, and the
-/// read-along mode badge where the entry travels or fills. `slot` is
-/// 0 In, 1 Out, 2 Loop, 3 Captions, and picks which motion the preview
-/// shows: the entrance, the exit, the loop, or the entrance the
-/// Captions row arrives on. The preview is the caption's REAL words,
-/// not a single glyph and not sample words: the whole row rides the
-/// slot's motion, and the words light up one by one the way the
-/// entry's reveal/highlight does — TRAVEL lights one live word at a
-/// time, FILL leaves revealed words lit, a plain reveal brings words
-/// in and leaves the rest hidden. The badge is what makes the
-/// Captions rows readable before picking: TRAVEL is one live word,
-/// FILL is the fill that stays lit.
+/// family, a still black tile carrying CapCut's tile sample ("ABC123"),
+/// and the read-along mode badge where the entry travels or fills.
+/// `slot` is 0 In, 1 Out, 2 Loop, 3 Captions, and names the sub-tab
+/// the row was picked from, so the pick's canvas preview can stop at
+/// that tab's stop point. The tile does NOT preview the caption's own
+/// words: the words play on the canvas, in the caption itself, when
+/// the row is picked. The badge is what makes the Captions rows
+/// readable before picking: TRAVEL is one live word, FILL is the fill
+/// that stays lit.
 export component CaptionAnimRow inherits Rectangle {
     in property <CaptionAnimationEntry> entry;
     in property <int> slot;
@@ -192,70 +183,13 @@ export component CaptionAnimRow inherits Rectangle {
     border-color: root.current ? #6366f1 : #252c40;
     background: root.current ? #202638 : #181c29;
 
-    /// The row's auto-playing preview: the entry's own motion for the
-    /// slot, looped at a small wander so the words stay in their corner
-    /// while they move. The stretch in a pose (sx, sy) has no Slint
-    /// equivalent, as on the cards.
-    property <[MotionPose]> preview-frames: root.slot == 1
-        ? (root.entry.exit >= 0 ? MotionTiles.exit[root.entry.exit].frames : [])
-        : root.slot == 2
-        ? (root.entry.cycle >= 0 ? MotionTiles.cycle[root.entry.cycle].frames : [])
-        : root.entry.enter >= 0 ? MotionTiles.enter[root.entry.enter].frames
-        : root.entry.cycle >= 0 ? MotionTiles.cycle[root.entry.cycle].frames : [];
-    property <int> preview-frame: 0;
-    property <MotionPose> preview-pose: root.preview-frames.length > 0
-        ? root.preview-frames[Math.mod(root.preview-frame, root.preview-frames.length)]
-        : { dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1, sx: 1, sy: 1 };
-
-    /// Where the read-along is in the preview words, 0 to 1 across one
-    /// loop of the motion frames — or across 30 ticks where the entry
-    /// has no motion frames of its own, so a reveal-only entry still
-    /// walks its words. `live-word` is the word being spoken now:
-    /// 0 up to the last word of `CaptionAnimation.preview-words`,
-    /// so a long caption's opening words walk the same way the three
-    /// sample words did.
-    property <float> word-phase: root.preview-frames.length > 0
-        ? root.preview-frame / root.preview-frames.length
-        : root.preview-frame / 30;
-    property <int> word-count: Math.max(1, CaptionAnimation.preview-words.length);
-    property <int> live-word: Math.min(root.word-count - 1, Math.floor(root.word-phase * root.word-count));
-
-    /// Whether the highlight wash is a light colour, so the word on it
-    /// reads black rather than white: perceived lightness, the same
-    /// rule the theme uses for ink on a custom accent.
-    property <bool> hl-wash-light: (0.299 * root.entry.hl-color.red + 0.587 * root.entry.hl-color.green
-        + 0.114 * root.entry.hl-color.blue) / 255 >= 0.55;
-
-    /// How far the word at `idx` still sits from its resting line, on
-    /// the row's word walk: a word arrives late and settles into place,
-    /// the way the reveal shader staggers it — rising, except a
-    /// slide-down entrance, which settles downward. Only while the entry
-    /// reveals: without a reveal there is no per-word arrival to
-    /// stagger, and the exit slot's words leave as one line, the way
-    /// the engine's exit does.
-    pure function stagger-offset(idx: int) -> length {
-        return !root.entry.reveal || root.slot == 1 ? 0px
-            : (1 - Math.max(0, Math.min(1, root.word-phase * root.word-count - idx)))
-                * 5px * (root.entry.enter == 4 ? 1 : -1);
-    }
-
-    Timer {
-        interval: 33ms;
-        running: root.preview-frames.length > 0 || root.entry.highlight > 0 || root.entry.reveal;
-        triggered => {
-            root.preview-frame = root.preview-frames.length > 0
-                ? Math.mod(root.preview-frame + 1, root.preview-frames.length)
-                : Math.mod(root.preview-frame + 1, 30);
-        }
-    }
-
     HorizontalLayout {
         x: 0;
         y: 0;
         width: parent.width;
         height: parent.height;
         padding-left: 10px;
-        padding-right: root.entry.highlight > 0 ? 112px : 56px;
+        padding-right: root.entry.highlight > 0 ? 120px : 62px;
         spacing: 8px;
 
         Text {
@@ -273,79 +207,29 @@ export component CaptionAnimRow inherits Rectangle {
         }
     }
 
-    /// The per-word preview: the CURRENT caption's own words
-    /// (`CaptionAnimation.preview-words` — the selected caption's, else
-    /// the first caption's on the first caption lane), riding the
-    /// slot's whole-line motion as one row, with the entry's read-along
-    /// on top of it. The word being spoken is the bright one; what the
-    /// rest do is the entry's highlight (WordHighlight in
-    /// concat-doc/src/model/look.rs): TRAVEL dims every word but the
-    /// live one, FILL leaves revealed words lit behind it, a plain
-    /// reveal keeps unarrived words hidden, and with neither highlight
-    /// nor reveal every word reads the same. The words are the user's
-    /// own caption text — nothing of CapCut's is copied; the tiles
-    /// CapCut shows carry sample text, these carry the caption the
-    /// pick would animate, exactly as CapCut's caption tiles animate
-    /// the caption's own words word-by-word (Part 4).
-    /// FALLBACK, marked here and by `preview-words-real`: where there
-    /// is no caption on the lane yet, or the caption is empty, the
-    /// words are CapCut's tile sample ("ABC123") — sample words, shown
-    /// only because there is nothing real to show.
-    /// FIT: the tile is 58 px wide at 9 px, sized for 14 characters; a
-    /// long caption shows its opening words only, up to that width,
-    /// never cut mid-word — Rust caps the list before it reaches this
-    /// row. Honest limit, kept here and not faked: the engine has NO
-    /// per-word colour channel, so the RENDER still brightens/dims the
-    /// live word — a lighter indigo at full opacity against the base
-    /// indigo dimmed to 0.45 for the rest — while the TILE shows the
-    /// entry's real highlight
-    /// colour (yellow/green active word, black bar) from `hl-color`.
-    /// Per-word scale is likewise impossible in the engine, so the
-    /// live word does not grow in the render; only its brightness
-    /// changes. The tile's stagger is the shader's stagger, shown small.
+    /// The tile face: CapCut's tile sample ("ABC123") on a small black
+    /// tile, still — no auto-playing motion, no per-word preview. The
+    /// row keeps the effect's name; the real caption words play on the
+    /// canvas when the tile is picked (see `preview_caption_animation`).
+    /// Honest limit, kept: the engine has NO per-word colour channel,
+    /// so the render brightens/dims the live word rather than
+    /// recolouring it; the tile no longer pretends otherwise.
     Rectangle {
-        width: 58px;
-        height: parent.height;
-        x: parent.width - 58px + 24px * root.preview-pose.dx;
-        y: 10px * root.preview-pose.dy;
-        transform-rotation: root.preview-pose.rotation * 1deg;
-        transform-scale: root.preview-pose.scale;
+        width: 44px;
+        height: 30px;
+        x: parent.width - 44px - 10px;
+        y: 3px;
+        border-radius: 6px;
+        background: #000000;
 
-        HorizontalLayout {
+        Text {
+            text: "ABC123";
+            color: #ffffff;
+            font-size: 9px;
             width: parent.width;
             height: parent.height;
-            spacing: 2px;
-            alignment: center;
-
-            // Each word in its own wash: the live word wears the
-            // entry's highlight colour — CapCut's yellow/green active
-            // word, or the black bar of Highlight Slide — and settles
-            // into place late, the stagger the shader gives it. The
-            // rest keep the dim indigo. The wash is preview only: the
-            // render has no per-word colour channel and still
-            // brightens/dims the live word.
-            for word[idx] in CaptionAnimation.preview-words: Rectangle {
-                width: word-text.preferred-width;
-                height: parent.height;
-                border-radius: 2px;
-                background: idx == root.live-word && root.entry.hl-background
-                    ? root.entry.hl-color : transparent;
-
-                word-text := Text {
-                    text: word;
-                    font-size: 9px;
-                    y: (parent.height - self.preferred-height) / 2 + root.stagger-offset(idx);
-                    color: idx == root.live-word && root.entry.hl-color.alpha > 0
-                        ? (root.entry.hl-background
-                            ? (root.hl-wash-light ? #000000 : #ffffff)
-                            : root.entry.hl-color)
-                        : idx == root.live-word && root.entry.highlight > 0 ? #c7d2fe : #818cf8;
-                    opacity: root.entry.highlight == 0 && root.entry.reveal && idx > root.live-word ? 0
-                        : root.entry.highlight == 1 && idx != root.live-word ? 0.45 * root.preview-pose.opacity
-                        : root.entry.highlight == 2 && idx > root.live-word ? 0.45 * root.preview-pose.opacity
-                        : root.preview-pose.opacity;
-                }
-            }
+            horizontal-alignment: center;
+            vertical-alignment: center;
         }
     }
 
@@ -487,11 +371,26 @@ export component CaptionListView inherits VerticalLayout {
 
     for entry[idx] in CaptionList.entries: Rectangle {
         height: Theme.h;
-        background: entry.id == CaptionList.selected-id ? Theme.accent-soft : Colors.transparent;
+        // The selected row wears the accent's wash; the row under the
+        // playhead wears teal, so the two are told apart at a glance. A
+        // row that is both keeps the accent wash and the teal strip.
+        background: entry.id == CaptionList.selected-id ? Theme.accent-soft
+            : entry.id == CaptionList.playhead-id ? Theme.kind-sound-layer.with-alpha(0.2)
+            : Colors.transparent;
         border-radius: Theme.r;
 
-        // A click on the row's gaps selects the caption; the fields
-        // and buttons above it take their own clicks.
+        if entry.id == CaptionList.playhead-id: Rectangle {
+            x: 0;
+            y: 0;
+            width: 3px;
+            height: parent.height;
+            background: Theme.kind-sound-layer;
+        }
+
+        // A click on the row's gaps selects the caption, seeks to its
+        // exact start and plays — one click, selection, seek and canvas
+        // display together. The fields and buttons above it take their
+        // own clicks.
         TouchArea {
             clicked => { CaptionList.selected(entry.id); }
         }
