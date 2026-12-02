@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.roman-holiday"
+name = "Roman Holiday"
+kind = "filter"
+category = "Retro"
+order = 93
+intensity = "amount"
+description = "Sunny vintage Rome: warm, a gentle film curve and a warm blush in the middle."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
