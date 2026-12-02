@@ -1,0 +1,15 @@
+id = "concat.caption-blue-light-outline"
+name = "Blue Light Outline"
+language = "Latin"
+order = 55
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#1d6ff2"
+strokeWidth = 0.012
+strokeColor = "#bfe3ff"
+shadow = false
