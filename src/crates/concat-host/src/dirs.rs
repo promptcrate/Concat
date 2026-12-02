@@ -261,6 +261,50 @@ fn portable_root() -> Option<PathBuf> {
     folder.is_dir().then_some(folder)
 }
 
+/// The `portable` folder beside the executable, when there is one — the
+/// switch itself, for callers that need to say which layout the app runs.
+pub fn portable_folder() -> Option<PathBuf> {
+    portable_root()
+}
+
+/// The platform's data directory for this app, without moving or adopting
+/// anything: the place a model would be when the app is *not* portable.
+/// The convention half of [`AppDirs::locate`], without its side effects.
+fn conventional_data() -> Option<PathBuf> {
+    match convention(std::env::consts::OS) {
+        Convention::Apple => home().ok().map(|home| apple(&home).data),
+        Convention::Windows => std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))
+            .map(|base| base.join(IDENTIFIER)),
+        Convention::Xdg => {
+            let base = std::env::var_os("XDG_DATA_HOME")
+                .map(PathBuf::from)
+                .filter(|path| path.is_absolute())
+                .or_else(|| home().ok().map(|home| home.join(".local").join("share")))?;
+            Some(base.join(IDENTIFIER))
+        }
+    }
+}
+
+/// A model file under the *other* data directory: the installed one when
+/// this run is portable, the portable one when it is not. `Some` when a
+/// file of that name is there — the download went to one layout and the
+/// run looks in the other (G4), which is why a model that was just
+/// downloaded reads as "not downloaded".
+pub fn model_in_other_location(dirs: &AppDirs, file: &str) -> Option<PathBuf> {
+    let other = if portable_root().is_some() {
+        conventional_data()?
+    } else {
+        portable_root()?
+    };
+    if other == dirs.data {
+        return None;
+    }
+    let path = other.join("whisper-models").join(file);
+    path.is_file().then_some(path)
+}
+
 fn home() -> Result<PathBuf, String> {
     std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
@@ -278,6 +322,21 @@ mod tests {
         assert!(dirs.config.ends_with(IDENTIFIER));
         assert!(dirs.data.ends_with(IDENTIFIER));
         assert!(dirs.config.is_absolute());
+    }
+
+    #[test]
+    fn the_conventional_data_directory_is_named_by_the_identifier() {
+        // The non-portable home of a model, for the mismatch check: no
+        // folders are made or moved by asking.
+        let conventional = conventional_data().expect("a conventional data dir");
+        assert!(conventional.ends_with(IDENTIFIER));
+        assert!(conventional.is_absolute());
+        // With no `portable` folder beside this test binary, no model is
+        // in the other location — whatever is on disk.
+        assert_eq!(
+            model_in_other_location(&AppDirs::under(&conventional), "ggml-tiny.bin"),
+            None
+        );
     }
 
     /// A Mac keeps its directories where Apple says to; Android and Linux
