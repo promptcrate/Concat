@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.coastal-cruise"
+name = "Coastal Cruise"
+kind = "filter"
+category = "Scenery"
+order = 93
+intensity = "amount"
+description = "Bright coastal: cyan seas kept rich, colour lifted, a soft S-curve."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
