@@ -1,0 +1,14 @@
+format = 2
+
+[effect]
+id = "concat.woosh"
+name = "Woosh"
+kind = "transition"
+category = "Slide"
+order = 38
+description = "The next shot rushes in from the right with a bright streak riding its leading edge."
+
+[transition]
+fallback = "cross-fade"
+xfade = "slideleft"
+entry = "effect.wgsl"
