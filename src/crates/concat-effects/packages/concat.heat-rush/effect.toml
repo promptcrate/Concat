@@ -1,0 +1,14 @@
+format = 2
+
+[effect]
+id = "concat.heat-rush"
+name = "Heat Rush"
+kind = "transition"
+category = "Slide"
+order = 41
+description = "A warm flash sweeps left to right with the cut, heat glowing along its leading edge."
+
+[transition]
+fallback = "cross-fade"
+xfade = "wiperight"
+entry = "effect.wgsl"
