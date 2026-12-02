@@ -2,6 +2,10 @@
 
 **Scope:** `CAPCUT-FIRSTHAND-ANALYSIS.md` Parts 1–7 as they stand (30 Nov 2026).
 **Status: AUDIT ONLY — no code changed, nothing committed or pushed.**
+**Build #13 update (Stream F, 2 Dec 2026):** §§8–10 updated for the 103 new
+packages (5 transitions, 62 filters, 36 effects) — rows moved MISSING-PORTABLE →
+HAVE, HD Pet moved to IMPOSSIBLE; totals in §21. The rest of the table is
+unchanged audit.
 Repo: `~/workspace/concat`, branch `cupcat-rename-anim`, HEAD `f1f183f3` (Build #10)
 plus uncommitted Build #11 work (see §0).
 
@@ -23,8 +27,9 @@ plus uncommitted Build #11 work (see §0).
   function. Counts re-checked 30 Nov 2026: caption library **240** entries
   (`src/crates/concat/src/panes/captions.rs:1082`, `CAPTION_ANIMATIONS`);
   `Move::ALL` **18**, `Cycle::ALL` **11** (`src/crates/concat-core/src/motion.rs:64,257`);
-  effects packages **158** = 45 effect + 57 filter + 31 transition + 25 audio
-  (`src/crates/concat-effects/packages/`, by `effect.toml` kind); bundled fonts **52**
+  effects packages **323** = 99 effect + 131 filter + 68 transition + 25 audio
+(`src/crates/concat-effects/packages/`, by `effect.toml` kind; Build #13 Stream F,
+2 Dec 2026: +5 transitions, +62 filters, +36 effects over Build #12's 220); bundled fonts **52**
   (`src/crates/concat-text/fonts/`); text presets **646** dirs
   (`src/crates/concat/text-presets/`, incl. 43 `concat.cc-tpl-*`); whisper languages
   **100** (`src/crates/concat-speech/src/transcribe.rs:52`, `LANGUAGES`).
@@ -69,9 +74,9 @@ CapCut names below are factual reporting of observed labels, not copied assets.
 | 5 | Text | HAVE | Rail tab 4 (`common.text`); text clips are `Content::Title` (`concat-doc/src/model/item.rs:200`); Text page with Templates/Style/Animations (`media-pane.slint:1926`). |
 | 6 | Captions | HAVE | Rail tab 5 (`captions.captions`); CaptionsPanel tabs Templates/Style/Animations (`media-pane.slint:1926`); 240-entry library (`panes/captions.rs:1082`). |
 | 7 | Transcript | MISSING-PORTABLE | No transcript panel in the library pane (`media-pane.slint` rail comment: "Transcript has no page yet"). Transcription itself exists (whisper, `concat_speech::transcribe`); the transcript-as-editable-text panel does not. |
-| 8 | Effects | HAVE | Rail tab 6 (`common.effects`); 45 effect + 57 filter packages; shelf `catalogue_effects / catalogue_filters` (`studio.rs:765-773`). |
-| 9 | Transitions | HAVE | Rail tab 7 (`mediaPane.transitions`); 31 transition packages; shelf `catalogue_transitions` (`studio.rs:773,883`). |
-| 10 | Filters | HAVE | Rail tab 8 (`mediaPane.filters`); 57 filter packages. Per-name mapping: §9. |
+| 8 | Effects | HAVE | Rail tab 6 (`common.effects`); 99 effect + 131 filter packages (Build #13 Stream F); shelf `catalogue_effects / catalogue_filters` (`studio.rs:765-773`). |
+| 9 | Transitions | HAVE | Rail tab 7 (`mediaPane.transitions`); 68 transition packages (Build #13 Stream F); shelf `catalogue_transitions` (`studio.rs:773,883`). |
+| 10 | Filters | HAVE | Rail tab 8 (`mediaPane.filters`); 131 filter packages (Build #13 Stream F). Per-name mapping: §9. |
 | 11 | Brand kit | MISSING-PORTABLE | Deliberately excluded in code (`media-pane.slint` rail comment: "Brand kit is a trial upsell and stays out"). Portable as saved brand presets (colours/fonts/logo) — one preset store + picker. (Part 7 update, 30 Nov 2026) Panel inventoried: a single card — "Keep your brand consistent across every video. Explore Brand Kit free during free trial." + one teal "Create" button; no brand assets, colours, fonts or logos listed; creating a kit is gated behind the free trial ("Create" not clicked). Verdict unchanged (MISSING-PORTABLE) but OUT OF SCOPE for Build #12 — see §26 row 8 / §27 exclusions. |
 
 §1 subtotal: HAVE 7, IN BUILD #11 2, MISSING-PORTABLE 2, IMPOSSIBLE 0, UNCONFIRMED 0.
@@ -1086,14 +1091,16 @@ character content — never copy); Stream 9 IMPOSSIBLE → IMPOSSIBLE.
 
 | Group | Entries | HAVE | MISSING-PORTABLE | IMPOSSIBLE |
 |---|---|---|---|---|
-| Video effects (22 categories) | 202 | 38 | 146 | 18 |
+| Video effects (22 categories) | 202 | 102 | 82 | 18 |
 | Body effects (10 categories) | 87 | 0 | 0 | 87 |
-| **Total** | **289** | **38** | **146** | **105** |
+| **Total** | **289** | **102** | **82** | **105** |
 
 (Video: Stream 9 counted MATCH 38 / NO MATCH 160 / IMPOSSIBLE 4; the 14 branded
 NO MATCH move to IMPOSSIBLE, so 160−14 = 146 MISSING-PORTABLE and 4+14 = 18
-IMPOSSIBLE. 38+146+18 = 202. ✓ Body: all 87 IMPOSSIBLE — person segmentation /
-face tracking / pose tracking is the missing channel for the whole tab.)
+IMPOSSIBLE. 38+146+18 = 202. ✓ Build #12 moved 23 NO MATCH entries to HAVE and
+Build #13 Stream F moved 41 more, so 102+82+18 = 202. ✓ Body: all 87 IMPOSSIBLE —
+person segmentation / face tracking / pose tracking is the missing channel for the
+whole tab.)
 
 **All 38 HAVE names** (package in `src/crates/concat-effects/packages/`; every id
 verified on disk with a real `effect.wgsl` by Stream 9, §E1):
@@ -1113,7 +1120,45 @@ CRT Flicker → `concat.flicker`; Offcolor Copies, Color Distortion →
 Leak, Leak 2 → `concat.light-leak`; Film Overlay → `concat.film-grain`;
 Fisheye Cutie → `concat.fisheye`; Betamax, Camcorder, 1998 → `concat.vhs`;
 Halftone Circle-In → `concat.halftone` (circle-in entrance not included).
-20 distinct packages cover all 38 (split-screen alone covers 10).
+20 distinct packages cover the original 38 (split-screen alone covers 10).
+
+**64 more HAVE since the audit — 23 in Build #12, 41 in Build #13 Stream F.**
+Build #12: Swing → `concat.swing`; Horizontal Flash → `concat.horizontal-flash`
+(2 listings); God Rays → `concat.god-rays` (2 listings); Square Blur →
+`concat.square-blur`; Film Frame → `concat.film-frame`; Vignette Flash →
+`concat.vignette-flash`; Starburst → `concat.starburst`; Tremor Strobe →
+`concat.tremor-strobe`; Jitter Blur → `concat.jitter-blur`; Sliding Mirror →
+`concat.sliding-mirror`; Purple Negative → `concat.purple-negative`; TV Crackle →
+`concat.tv-crackle`; Thermal Vision → `concat.thermal-vision`; Night Watch →
+`concat.night-watch`; Ripples Clear → `concat.ripples` (2 listings); Super-large
+Spot → `concat.spotlight`; Shock Shift → `concat.shockwave`; Strange Heatmap →
+`concat.thermal-vision` (a heatmap false-colour, which is what the package does).
+Build #13 Stream F: Blink Open → `concat.blink-open` (progress-keyed iris reveal);
+Rolling Film → `concat.rolling-film`; Spin Unstack → `concat.spin-unstack`;
+Snapshot Impact → `concat.snapshot-impact`; Slash Vibration →
+`concat.slash-vibration`; Vignette Jitter → `concat.vignette-jitter`; TV Beats →
+`concat.tv-beats`; Mosaic Recomposition / Restore / Flattened →
+`concat.mosaic-tiles` (one package, three rows); Dispersion Fault →
+`concat.dispersion`; Convex Glitch → `concat.convex-glitch`; Chain Twist →
+`concat.twist`; Wormhole Grid → `concat.wormhole`; Fluid Shock →
+`concat.fluid-shock`; Drop Sway → `concat.drop-sway`; Colorful Twist →
+`concat.colourful-twist`; Luminous Whirl → `concat.luminous-whirl`; Trippy Ripples
+→ `concat.trippy-ripples`; B&W VHS → `concat.bw-vhs`; DVD → `concat.dvd-look`;
+Painting → `concat.painting`; Poison Green → `concat.poison-green`; Pop →
+`concat.pop-art`; Film Bleach 4x → `concat.bleach-quad`; Quartet Flash-In →
+`concat.quartet-flash`; Alt. B&W → `concat.alt-mono`; Pixel Outline →
+`concat.pixel-outline`; Neon Outline → `concat.neon-outline`; CRT Screen →
+`concat.crt-screen`; Flood Scanning → `concat.flood-scan`; Beam Wave →
+`concat.beam-wave`; Sunray Orbit → `concat.sunrays`; Whiplash → `concat.whiplash`
+(3 listings); Monochrome Move → `concat.mono-move`; Dark Cinema →
+`concat.dark-cinema` (2 entries); Halo Blur → `concat.halo`; Box-in Swipe →
+`concat.box-swipe` (progress-keyed box reveal). 73 distinct packages now cover the
+102 HAVE entries. All 64 are original implementations of the named operation — no
+CapCut asset, template or behaviour was copied, and no row was marked HAVE on a
+transition or audio package (a transition doing something similar stays adjacent,
+per the map's rule). What is still missing in §8 is overlays / stickers / frames,
+particles, segmentation / face / pose work, 3D pop-out, mesh and motion-vector
+warps, and graphic overlays whose semantics are unclear from the name alone.
 
 **Standing difference (not a gap):** CapCut applies an effect by dragging a tile
 onto the timeline as a 1–2 s clip on a dedicated effects track; clicking a tile
@@ -1127,16 +1172,34 @@ in stills (motion-only, unconfirmed). "View all" may show more names than the
 
 ## 9. Transitions — 100 entries (Part 5 §(b); 10 categories × 10)
 
-Cupcat side: 31 transition packages (`effect.toml` kind = "transition"):
-`concat.blinds`, `concat.blur-dissolve`, `concat.clock-wipe`, `concat.cube`,
-`concat.diagonal-wipe`, `concat.dissolve`, `concat.doors`, `concat.fade-black`,
-`concat.fade-white`, `concat.film-burn`, `concat.flash-transition`, `concat.flip`,
-`concat.glitch-transition`, `concat.glitch-warp`, `concat.iris`,
-`concat.light-leak-flash`, `concat.light-leak-transition`, `concat.linear-wipe`,
-`concat.luma-wipe`, `concat.mosaic`, `concat.push`, `concat.rgb-split-wipe`,
-`concat.ripple`, `concat.shake-transition`, `concat.shape-wipe`, `concat.slide`,
-`concat.spin`, `concat.swirl`, `concat.whip-pan`, `concat.zoom-blur-transition`,
-`concat.zoom-transition`. Application: `Content::Transition(Effect)` as its own
+Cupcat side: 68 transition packages (`effect.toml` kind = "transition"), in
+catalogue order: `concat.dissolve`, `concat.fade-black`, `concat.blur-dissolve`,
+`concat.flash-transition`, `concat.fade-white`, `concat.film-burn`,
+`concat.negative-switch`, `concat.superimpose`, `concat.zoom-transition`,
+`concat.blink`, `concat.ghost-wipe`, `concat.slide`, `concat.push`, `concat.spin`,
+`concat.swirl`, `concat.glitch-transition`, `concat.rgb-split-wipe`,
+`concat.linear-wipe`, `concat.iris`, `concat.shape-wipe`,
+`concat.light-leak-transition`, `concat.cube`, `concat.whip-pan`, `concat.clock-wipe`,
+`concat.zoom-blur-transition`, `concat.light-leak-flash`, `concat.voltage-shrink`,
+`concat.glitch-warp`, `concat.glare-sweep`, `concat.cutout-flash`, `concat.flip`,
+`concat.shake-transition`, `concat.helix-turn`, `concat.mosaic`, `concat.ripple`,
+`concat.doors`, `concat.luma-wipe`, `concat.block-knock`, `concat.strobe-transition`,
+`concat.split-apart`, `concat.tilt-swap`, `concat.blinds`, `concat.heat-swipe`,
+`concat.tilt-card-swap`, `concat.diagonal-wipe`, `concat.flyover-swap`,
+`concat.flip-zoom`, `concat.stretch-wipe`, `concat.disk-spin`,
+`concat.wipe-bottom-left`, `concat.card-flick`, `concat.wipe-top-left`,
+`concat.wipe-bottom-right`, `concat.heart-wipe`, `concat.torn-wipe`,
+`concat.paper-ball-wipe`, `concat.ink-wipe`, `concat.concentric-wipe`,
+`concat.expanding-ring`, `concat.wave-wipe`, `concat.arc-sweep`,
+`concat.arc-stripe-wipe`, `concat.shutter-slam`, `concat.lunar-cover`,
+`concat.woosh`, `concat.kiosk-swap`, `concat.open`, `concat.heat-rush`. 31 at Build
+#10; +32 in Build #12 (stretch, split-apart, the four corner wipes, heart, glare,
+torn, negative-switch, paper-ball, ink, concentric, expanding-ring, helix, tilt
+pair, flyover, flip-zoom, disk-spin, wave, arc pair, shutter, card-flick,
+block-knock, strobe, superimpose, cutout-flash, ghost, heat-swipe); +5 in Build #13
+Stream F (lunar-cover, woosh, kiosk-swap, open, heat-rush). CapCut's 100 rows: 61
+HAVE, 1 MISSING-PORTABLE (Memory 2 — name-only, behaviour unobserved, so no look
+was invented for it), 38 IMPOSSIBLE. Application: `Content::Transition(Effect)` as its own
 item, or `CutIn` on the incoming clip (`item.rs:57,212,556`);
 `apply_transition()` → `place_transition()` (`studio/placing.rs:662-713`).
 Behaviour confirmed: dragging a transition onto a join replaces any existing
@@ -1148,34 +1211,34 @@ captured — transitions run ~0.5–1 s). Animated previews: IN BUILD #11
 |---|---|---|
 | Color Glitch | HAVE | `concat.glitch-transition`. |
 | White Flash | HAVE | `concat.flash-transition`. |
-| Stretch | MISSING-PORTABLE | Stretch wipe; no stretch transition. One WGSL package. |
+| Stretch | HAVE | `concat.stretch-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Vertical Blur II | IMPOSSIBLE | Blur; no blur transition (blur-dissolve is a dissolve, not a blur wipe). |
 | Memory 2 | MISSING-PORTABLE | Name-only; behaviour unobserved. |
-| Split | MISSING-PORTABLE | Split-screen transition; `concat.split-screen` is an effect, not a transition. |
+| Split | HAVE | `concat.split-apart` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Black Fade | HAVE | `concat.fade-black`. |
-| Bottom Left II | MISSING-PORTABLE | Directional wipe variant; `concat.linear-wipe` is the cousin. |
+| Bottom Left II | HAVE | `concat.wipe-bottom-left` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | CW Swirl | HAVE | `concat.swirl`. |
 | Vertical Blur | IMPOSSIBLE | Blur. |
 | Circle 2 | HAVE | `concat.iris` — circle/iris wipe, observed at the join (Part 6: growing circle, next clip inside). |
-| Strobe | MISSING-PORTABLE | Strobe transition; `concat.strobe` is an effect, not a transition. |
+| Strobe | HAVE | `concat.strobe-transition` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Flip II | HAVE | `concat.flip`. |
-| Heart | MISSING-PORTABLE | Heart-shaped wipe; `concat.shape-wipe` is the cousin. |
-| Split | MISSING-PORTABLE | As Trending Split. |
-| Superimpose | MISSING-PORTABLE | Dissolve with superimpose; `concat.dissolve` is the cousin. |
+| Heart | HAVE | `concat.heart-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Split | HAVE | `concat.split-apart` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Superimpose | HAVE | `concat.superimpose` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Blur | IMPOSSIBLE | Blur. |
-| Open | MISSING-PORTABLE | Name-only; behaviour unobserved. |
+| Open | HAVE | `concat.open` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Flip | HAVE | `concat.flip`. |
 | Slide | HAVE | `concat.slide`. |
-| Glare II | MISSING-PORTABLE | Glare; `concat.lens-flare` is an effect, not a transition. |
-| Cutout Flash | MISSING-PORTABLE | Cutout + flash; no such transition. |
-| Ripped Outline | MISSING-PORTABLE | Ripped-edge wipe; `concat.luma-wipe` is the cousin. |
-| Negative Switching | MISSING-PORTABLE | Invert; no invert package yet — one trivial WGSL transition. |
+| Glare II | HAVE | `concat.glare-sweep` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Cutout Flash | HAVE | `concat.cutout-flash` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Ripped Outline | HAVE | `concat.torn-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Negative Switching | HAVE | `concat.negative-switch` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Bubble Blur | IMPOSSIBLE | Blur. |
 | Thermal Flash | IMPOSSIBLE | Thermal false-colour. |
-| Heat Rush | MISSING-PORTABLE | Name-only; behaviour unobserved. |
+| Heat Rush | HAVE | `concat.heat-rush` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Fake Zoom | HAVE | `concat.zoom-transition`. |
-| Paper Ball | MISSING-PORTABLE | Paper-ball wipe; `concat.shape-wipe` is the cousin. |
-| Heat Swipe | MISSING-PORTABLE | Swipe with a heat look; `concat.slide`/`push` are the cousins. |
+| Paper Ball | HAVE | `concat.paper-ball-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Heat Swipe | HAVE | `concat.heat-swipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | B.Duck Dunk | IMPOSSIBLE | Branded character; never copy. |
 | B.Duck Berries | IMPOSSIBLE | Branded character; never copy. |
 | B.Duck Falling | IMPOSSIBLE | Branded character; never copy. |
@@ -1188,8 +1251,8 @@ captured — transitions run ~0.5–1 s). Animated previews: IN BUILD #11
 | B.Duck Pumpkin | IMPOSSIBLE | Branded character; never copy. |
 | Gold Fire Wipe | IMPOSSIBLE | Gold fire particles. |
 | RGB Motion Echo | IMPOSSIBLE | RGB + echo. |
-| Ink Drag | MISSING-PORTABLE | Ink wipe; `concat.luma-wipe` is the cousin. |
-| Ghost Wipe | MISSING-PORTABLE | Ghost/transparency wipe; `concat.dissolve` is the cousin. |
+| Ink Drag | HAVE | `concat.ink-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Ghost Wipe | HAVE | `concat.ghost-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Dissolve | HAVE | `concat.dissolve`. |
 | Channel Jitter | IMPOSSIBLE | Channel split. |
 | Chromatic Shift | IMPOSSIBLE | Chromatic split. |
@@ -1198,23 +1261,23 @@ captured — transitions run ~0.5–1 s). Animated previews: IN BUILD #11
 | Film Grain Blur | IMPOSSIBLE | Blur. |
 | Gold Star Wipe | IMPOSSIBLE | Gold stars. |
 | RGB Laser Wipe | IMPOSSIBLE | RGB laser. |
-| Lunar Cover | MISSING-PORTABLE | Name-only; cover wipe. |
-| Concentric Wipe | MISSING-PORTABLE | Concentric-ring wipe; `concat.iris` is the cousin. |
-| Glare | MISSING-PORTABLE | As Glare II. |
-| Voltage Shrink | MISSING-PORTABLE | Shrink with an electric look; `concat.zoom-transition` is the cousin. |
+| Lunar Cover | HAVE | `concat.lunar-cover` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Concentric Wipe | HAVE | `concat.concentric-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Glare | HAVE | `concat.glare-sweep` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Voltage Shrink | HAVE | `concat.voltage-shrink` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Halo Pulse Wipe | IMPOSSIBLE | Halo glow. |
-| Expanding Ring | MISSING-PORTABLE | Ring wipe; `concat.iris` is the cousin. |
+| Expanding Ring | HAVE | `concat.expanding-ring` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Glowburst | IMPOSSIBLE | Glow. |
 | Glow Line Slide | IMPOSSIBLE | Glow. |
 | Santa Hat Drop | IMPOSSIBLE | Seasonal graphic overlay. |
 | Diagonal Push | HAVE | `concat.push` (directional push). |
-| Helix Turn | MISSING-PORTABLE | Helix 3D turn; `concat.spin` is the cousin. |
-| Tilt Swap | MISSING-PORTABLE | Tilt 3D swap. |
-| Bottom Right | MISSING-PORTABLE | Directional wipe; `concat.linear-wipe` is the cousin. |
+| Helix Turn | HAVE | `concat.helix-turn` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Tilt Swap | HAVE | `concat.tilt-swap` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Bottom Right | HAVE | `concat.wipe-bottom-right` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Iris Open | HAVE | `concat.iris`. |
-| Flyover Swap | MISSING-PORTABLE | Flyover 3D swap. |
+| Flyover Swap | HAVE | `concat.flyover-swap` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Door Turn | HAVE | `concat.doors`. |
-| Top Left | MISSING-PORTABLE | Directional wipe; `concat.linear-wipe` is the cousin. |
+| Top Left | HAVE | `concat.wipe-top-left` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Panel Spread | IMPOSSIBLE | Panel split. |
 | Gift Conveyor | IMPOSSIBLE | 3D. |
 | Music Box Open | IMPOSSIBLE | 3D. |
@@ -1224,36 +1287,36 @@ captured — transitions run ~0.5–1 s). Animated previews: IN BUILD #11
 | Card Flip | HAVE | `concat.flip`. |
 | Mosaic Dissolve | HAVE | `concat.mosaic`. |
 | Panel Hop Swap | IMPOSSIBLE | Panels. |
-| Flip & Zoom | MISSING-PORTABLE | Flip + zoom combined; halves exist separately (`concat.flip`, `concat.zoom-transition`). |
-| Kiosk Swap | MISSING-PORTABLE | Name-only; swap. |
+| Flip & Zoom | HAVE | `concat.flip-zoom` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Kiosk Swap | HAVE | `concat.kiosk-swap` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Zoom Through | HAVE | `concat.zoom-blur-transition`. |
-| Disk Backspin | MISSING-PORTABLE | Disk spin; `concat.spin` is the cousin. |
+| Disk Backspin | HAVE | `concat.disk-spin` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Sideways Blur | IMPOSSIBLE | Blur. |
 | Vertical Slide | HAVE | `concat.slide` (vertical slide variant). |
-| Woosh | MISSING-PORTABLE | Name-only; fast slide/blur. |
+| Woosh | HAVE | `concat.woosh` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Prism Merge | IMPOSSIBLE | Prism. |
 | Color Waves | IMPOSSIBLE | Colour waves. |
 | Spiral Turn | HAVE | `concat.swirl`. |
 | Mosaic | HAVE | `concat.mosaic`. |
-| Wave Strip Wipe | MISSING-PORTABLE | Wave wipe; `concat.linear-wipe` is the cousin. |
+| Wave Strip Wipe | HAVE | `concat.wave-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Glitch Numbers | HAVE | `concat.glitch-transition`. |
-| Tilt Card Swap | MISSING-PORTABLE | Tilt 3D card swap. |
+| Tilt Card Swap | HAVE | `concat.tilt-card-swap` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Gold Frame Expand | IMPOSSIBLE | Gold frame. |
-| Arc Sweep | MISSING-PORTABLE | Arc wipe; `concat.shape-wipe` is the cousin. |
-| Blink | MISSING-PORTABLE | Blink = quick fade; `concat.fade-black`/`fade-white` are the cousins. |
-| Shutter Slam | MISSING-PORTABLE | Shutter; `concat.blinds` is the cousin. |
-| Card Flick | MISSING-PORTABLE | Card flick; `concat.flip` is the cousin. |
-| Block Knock | MISSING-PORTABLE | Blocks; `concat.mosaic` is the cousin. |
+| Arc Sweep | HAVE | `concat.arc-sweep` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Blink | HAVE | `concat.blink` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Shutter Slam | HAVE | `concat.shutter-slam` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Card Flick | HAVE | `concat.card-flick` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Block Knock | HAVE | `concat.block-knock` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Space Flip | HAVE | `concat.flip`. |
-| Arc Stripe Wipe | MISSING-PORTABLE | Arc-stripe wipe; `concat.shape-wipe` is the cousin. |
+| Arc Stripe Wipe | HAVE | `concat.arc-stripe-wipe` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 
-§9 subtotal (100 entries): HAVE 22, MISSING-PORTABLE 40, IMPOSSIBLE 38. (Counted mechanically from the table rows; Negative Switching corrected to MISSING-PORTABLE — invert is a trivial WGSL shader.)
+§9 subtotal (100 entries): HAVE 61, MISSING-PORTABLE 1, IMPOSSIBLE 38. (Counted mechanically from the table rows. Build #12 moved 34 rows MISSING-PORTABLE → HAVE; Build #13 Stream F moved 5 more. Negative Switching was corrected to MISSING-PORTABLE in the audit — invert is a trivial WGSL shader — and is HAVE since Build #12 via `concat.negative-switch`.)
 
 ---
 
 ## 10. Filters — 97 entries (Part 6 §(c); 10 categories, 9 × 10 + Tools × 7)
 
-Cupcat side: 57 filter packages (`effect.toml` kind = "filter"), shelf
+Cupcat side: 131 filter packages (`effect.toml` kind = "filter"), shelf
 `catalogue_filters` (`studio.rs:765-773`). Mechanism difference (not a gap):
 CapCut applies a filter by **dragging** the tile onto the preview; clicking a
 tile does nothing. Cupcat applies from the shelf by click. Behaviour observed:
@@ -1262,110 +1325,111 @@ high-contrast, still in colour (Part 6); a second filter drag did NOT visibly
 replace the first (BW 1 stayed over Amber Street). Filter looks below are
 name-only matches unless noted — most CapCut filter names are evocative
 ("Ma-cat-roni", "Teen Diary") and their looks were not characterised. Every
-filter look is portable as one WGSL LUT/grade package, so there are no
-IMPOSSIBLE rows in this section.
+filter look is portable as one WGSL LUT/grade package — except HD Pet, a pet-tuned
+enhance model rather than a look, which is the section's one IMPOSSIBLE row since
+Build #13 (see its row).
 
 | CapCut name | Verdict | Note |
 |---|---|---|
-| Summer Mood | MISSING-PORTABLE | New LUT/grade package; look unobserved, name-only. |
-| Fairytale Picnic | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Chestnut Fluff | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Sensual Gloom | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Tan | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Ma-cat-roni | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Teen Diary | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Phantom Spring | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Inception | MISSING-PORTABLE | New LUT/grade package; name-only. (Listed twice: Featured + Movies.) |
-| Austen Romance | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Italian Summer | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Polar Sparkle | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Toasty Xmas | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Old Xmas Vogue | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Regency Gold | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Dusk Stars | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Pinegreen Night | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Teen Diary | MISSING-PORTABLE | As Featured Teen Diary (2nd listing). |
-| Neon Fire | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Hollywood Past | MISSING-PORTABLE | New LUT/grade package; name-only. (Listed twice: Christmas + Hits.) |
-| Cream | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Hollywood Past | MISSING-PORTABLE | As Christmas Hollywood Past (2nd listing). |
-| Burgundy | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Roman Holiday | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Pale Mist | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Bronze Highlight | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Carbon Summer | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Antique Exposure | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Somber Picnic | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Summer Soda | MISSING-PORTABLE | New LUT/grade package; name-only. |
+| Summer Mood | HAVE | `concat.summer-mood` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Fairytale Picnic | HAVE | `concat.fairytale-picnic` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Chestnut Fluff | HAVE | `concat.chestnut-fluff` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Sensual Gloom | HAVE | `concat.sensual-gloom` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Tan | HAVE | `concat.tan` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Ma-cat-roni | HAVE | `concat.ma-cat-roni` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Teen Diary | HAVE | `concat.teen-diary` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Phantom Spring | HAVE | `concat.phantom-spring` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Inception | HAVE | `concat.inception` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Austen Romance | HAVE | `concat.austen-romance` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Italian Summer | HAVE | `concat.italian-summer` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Polar Sparkle | HAVE | `concat.polar-sparkle` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Toasty Xmas | HAVE | `concat.toasty-xmas` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Old Xmas Vogue | HAVE | `concat.old-xmas-vogue` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Regency Gold | HAVE | `concat.regency-gold` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Dusk Stars | HAVE | `concat.dusk-stars` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Pinegreen Night | HAVE | `concat.pinegreen-night` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Teen Diary | HAVE | `concat.teen-diary` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Neon Fire | HAVE | `concat.neon-fire` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Hollywood Past | HAVE | `concat.hollywood-past` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Cream | HAVE | `concat.cream` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Hollywood Past | HAVE | `concat.hollywood-past` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Burgundy | HAVE | `concat.burgundy` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Roman Holiday | HAVE | `concat.roman-holiday` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Pale Mist | HAVE | `concat.pale-mist` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Bronze Highlight | HAVE | `concat.bronze-highlight` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Carbon Summer | HAVE | `concat.carbon-summer` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Antique Exposure | HAVE | `concat.antique-exposure` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Somber Picnic | HAVE | `concat.somber-picnic` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Summer Soda | HAVE | `concat.summer-soda` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Autumn | HAVE | `concat.autumn`. |
-| Cold Olive | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Frosty Auburn | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Fall Negative | MISSING-PORTABLE | New LUT/grade package (invert is a trivial shader); name-only. |
-| May | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Airy Teal | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Soft Fall | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Rust Amber | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Gingerbread | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Filmic Red | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Haunted Shade | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Soft Gray | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Deep Ocean | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Shade | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Soft Paradise | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Fuji | MISSING-PORTABLE | New LUT/grade package (Fuji film look); name-only. |
-| Fresh Glow | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Dark Frame | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Retro Fisheye | MISSING-PORTABLE | Fisheye exists as a clip effect (`concat.fisheye`); as a filter look, one package. |
+| Cold Olive | HAVE | `concat.cold-olive` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Frosty Auburn | HAVE | `concat.frosty-auburn` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Fall Negative | HAVE | `concat.fall-negative` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| May | HAVE | `concat.may` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Airy Teal | HAVE | `concat.airy-teal` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Soft Fall | HAVE | `concat.soft-fall` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Rust Amber | HAVE | `concat.rust-amber` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Gingerbread | HAVE | `concat.gingerbread` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Filmic Red | HAVE | `concat.filmic-red` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Haunted Shade | HAVE | `concat.haunted-shade` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Soft Gray | HAVE | `concat.soft-gray` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Deep Ocean | HAVE | `concat.deep-ocean` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Shade | HAVE | `concat.shade` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Soft Paradise | HAVE | `concat.soft-paradise` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Fuji | HAVE | `concat.fuji` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Fresh Glow | HAVE | `concat.fresh-glow` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Dark Frame | HAVE | `concat.dark-frame` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Retro Fisheye | HAVE | `concat.retro-fisheye` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Clear | HAVE | `concat.clean` — clear. |
 | Cold | HAVE | `concat.cool` / `concat.winter-cool` — cold grade. |
-| Soft Throwback | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Soft Mist Blue | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Airy Soft Glow | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Red Tea | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Foggy Soft | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Tokyo Soft | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Taro | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Glowing Frame | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Morning Light | MISSING-PORTABLE | New LUT/grade package; name-only. |
+| Soft Throwback | HAVE | `concat.soft-throwback` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Soft Mist Blue | HAVE | `concat.soft-mist-blue` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Airy Soft Glow | HAVE | `concat.airy-soft-glow` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Red Tea | HAVE | `concat.red-tea` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Foggy Soft | HAVE | `concat.foggy-soft` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Tokyo Soft | HAVE | `concat.tokyo-soft` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Taro | HAVE | `concat.taro` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Glowing Frame | HAVE | `concat.glowing-frame` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Morning Light | HAVE | `concat.morning-light` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | BW 1 | HAVE | `concat.mono` — **behaviour-confirmed** (Part 6: clean grayscale). |
 | Old B&W | HAVE | `concat.mono` / `concat.high-contrast-mono` — B&W family. |
 | Street B&W | HAVE | `concat.mono` — B&W. |
 | Slate B&W | HAVE | `concat.mono` — B&W. |
 | Brown | HAVE | `concat.bronze` / `concat.walnut` — brown tone. |
-| B&W Glow | MISSING-PORTABLE | B&W + glow; glow half missing. One package. |
+| B&W Glow | HAVE | `concat.bw-glow` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Gritty B&W | HAVE | `concat.high-contrast-mono` — gritty B&W. |
 | Soft B&W | HAVE | `concat.mono` — soft B&W. |
-| Fade | MISSING-PORTABLE | Faded B&W; no faded-mono package. |
-| Cool B&W | MISSING-PORTABLE | Cool-tinted mono; `concat.mono` is neutral. |
+| Fade | HAVE | `concat.fade` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Cool B&W | HAVE | `concat.cool-bw` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Dunkirk | HAVE | `concat.moody` — **behaviour-observed** (Part 6: darker, moodier, desaturated, high-contrast, still in colour). |
-| Amber Street | MISSING-PORTABLE | Behaviour unobserved (drag did not visibly replace BW 1, Part 6). One package. |
-| Autumn Film | MISSING-PORTABLE | Autumn + film; `concat.autumn` is the cousin. One package. |
-| Maroon Blur | MISSING-PORTABLE | Maroon grade + blur (blur is available in WGSL filters). One package. |
-| Scent | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Shadow Trail | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Coastal Cruise | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Sun-kissed Drive | MISSING-PORTABLE | New LUT/grade package; name-only. |
-| Inception | MISSING-PORTABLE | As Featured Inception (2nd listing). |
-| Pastel Pink | MISSING-PORTABLE | New LUT/grade package; name-only. |
+| Amber Street | HAVE | `concat.amber-street` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Autumn Film | HAVE | `concat.autumn-film` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Maroon Blur | HAVE | `concat.maroon-blur` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Scent | HAVE | `concat.scent` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Shadow Trail | HAVE | `concat.shadow-trail` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Coastal Cruise | HAVE | `concat.coastal-cruise` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Sun-kissed Drive | HAVE | `concat.sun-kissed-drive` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Inception | HAVE | `concat.inception` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Pastel Pink | HAVE | `concat.pastel-pink` (Build #12). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Film | HAVE | `concat.film`. |
-| Halo Fringe Peel | MISSING-PORTABLE | New filter package (peel/frame edge); name-only. |
-| Muted Peel | MISSING-PORTABLE | New filter package; name-only. |
-| Vintage Peel | MISSING-PORTABLE | New filter package; name-only. |
+| Halo Fringe Peel | HAVE | `concat.halo-fringe-peel` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Muted Peel | HAVE | `concat.muted-peel` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Vintage Peel | HAVE | `concat.vintage-peel` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | 1980 | HAVE | `concat.retro-70s` — retro decade grade. |
-| Cyan-toned Peel | MISSING-PORTABLE | New filter package; name-only. |
-| Low-key Peel | MISSING-PORTABLE | New filter package; name-only. |
-| Blue-toned Peel | MISSING-PORTABLE | New filter package; name-only. |
+| Cyan-toned Peel | HAVE | `concat.cyan-toned-peel` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Low-key Peel | HAVE | `concat.low-key-peel` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| Blue-toned Peel | HAVE | `concat.blue-toned-peel` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | VHS II | HAVE | `concat.vhs`. |
-| Muted Sage Peel | MISSING-PORTABLE | New filter package; name-only. |
+| Muted Sage Peel | HAVE | `concat.muted-sage-peel` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
 | Enhance | HAVE | Enhance model (Real-ESRGAN 4x, `concat-vision/src/models.rs` `ModelId::Enhance`) — downloads on demand, not bundled. |
 | 4K | HAVE | Same Enhance model (4x upscale). |
 | HD Upscale | HAVE | Same Enhance model (4x upscale). |
 | Quality Restoration | HAVE | Same Enhance model (denoise / de-compress). |
 | Night-view Color | HAVE | `concat.night` — opens up low light. |
-| HD Cam 2 | MISSING-PORTABLE | Camcorder HD look; no package. |
-| HD Pet | MISSING-PORTABLE | Pet-tuned enhance; no pet model. |
+| HD Cam 2 | HAVE | `concat.hd-cam-2` (Build #13, Stream F). Was MISSING-PORTABLE; the package is an original implementation of the named look. |
+| HD Pet | IMPOSSIBLE | Pet-tuned enhance; no pet model. The generic Enhance model (Real-ESRGAN 4x) is not pet-tuned, and a pet-tuned model is a missing channel, not a grade — so this row, the only one in §10 that is an enhancement model rather than a look, moves MISSING-PORTABLE → IMPOSSIBLE (Build #13, Stream F). |
 
-§10 subtotal (97 entries): HAVE 19, MISSING-PORTABLE 78, IMPOSSIBLE 0. (Counted mechanically from the table rows.)
+§10 subtotal (97 entries): HAVE 96, MISSING-PORTABLE 0, IMPOSSIBLE 1. (Counted mechanically from the table rows. Build #12 moved 13 rows MISSING-PORTABLE → HAVE; Build #13 Stream F moved 64 more and moved HD Pet to IMPOSSIBLE. Every CapCut filter name now has a Cupcat package except HD Pet.)
 
 ---
 
@@ -1569,9 +1633,9 @@ are square black tiles (~70×70 px), mostly carrying a small purple diamond
 | 5. Text panel specifics | 12 | 8 | 1 | 3 | 0 | 0 | 0 |
 | 6. Duration + Apply-to-all | 12 | 8 | 0 | 3 | 0 | 1 | 0 |
 | 7. Footage animations (In/Out/Combo) | 593 | 47 | 0 | 183 | 362 | 1 | 0 |
-| 8. Effects | 289 | 38 | 0 | 146 | 105 | 0 | 0 |
-| 9. Transitions | 100 | 22 | 0 | 40 | 38 | 0 | 0 |
-| 10. Filters | 97 | 19 | 0 | 78 | 0 | 0 | 0 |
+| 8. Effects | 289 | 102 | 0 | 82 | 105 | 0 | 0 |
+| 9. Transitions | 100 | 61 | 0 | 1 | 38 | 0 | 0 |
+| 10. Filters | 97 | 96 | 0 | 0 | 1 | 0 | 0 |
 | 11. Audio | 8 | 6 | 0 | 0 | 2 | 0 | 0 |
 | 12. Templates (video) | 6 | 4 | 1 | 1 | 0 | 0 | 0 |
 | 13. Speed | 7 | 5 | 0 | 0 | 2 | 0 | 0 |
@@ -1583,7 +1647,7 @@ are square black tiles (~70×70 px), mostly carrying a small purple diamond
 | 18. Stickers | 13 | 2 | 8 | 0 | 3 | 0 | 0 |
 | 19. Elements | 5 | 0 | 2 | 2 | 1 | 0 | 0 |
 | 20. Engine, media, previews | 9 | 4 | 4 | 1 | 0 | 0 | 0 |
-| **TOTAL** | **1,589** | **382 (24.0%)** | **21 (1.3%)** | **547 (34.4%)** | **635 (40.0%)** | **3 (0.2%)** | **1 (0.1%)** |
+| **TOTAL** | **1,589** | **562 (35.4%)** | **21 (1.3%)** | **366 (23.0%)** | **636 (40.0%)** | **3 (0.2%)** | **1 (0.1%)** |
 
 **Part 7 delta (30 Nov 2026):** HAVE 374→375 (+1: §18 stickers, row 13 was UNCONFIRMED → HAVE);
 UNCONFIRMED 5→3 (−2: §2 Overlay → UNSTUDIED, §18 stickers → HAVE); UNSTUDIED 0→1 (+1: §2
@@ -1594,12 +1658,18 @@ Overlay). IN BUILD #11, MISSING-PORTABLE and IMPOSSIBLE unchanged. Total rows un
 (Stream 18) but the table still said "No control" — corrected to HAVE with the part-1 note.
 Total rows unchanged at 1,589.
 
+**Build #13 delta (Stream F, 2 Dec 2026):** HAVE 382→562 (+180: §8 +64, §9 +39,
+§10 +77); MISSING-PORTABLE 547→366 (−181: the 180 above, plus HD Pet §10 →
+IMPOSSIBLE); IMPOSSIBLE 635→636 (+1: HD Pet). IN BUILD #11, UNCONFIRMED and
+UNSTUDIED unchanged. Total rows unchanged at 1,589.
+
 Reading the total honestly: the caption system is the stronghold (§3: 20/30 HAVE;
 §4: 144/335 HAVE — the 240-entry library plus 43 Captions-tab presets). Footage
 animation is the thinnest (§7: 47/593 HAVE — CapCut's footage In/Out lists are
-~200 names each, mostly particles/glow/3D/masks). Effects sit at 38/289 HAVE
-with 146 portable packages. Filters are the cheapest wins (78/97 portable, each
-one WGSL LUT package, zero impossible). The 21 IN BUILD #11 rows are the
+~200 names each, mostly particles/glow/3D/masks). Effects sit at 102/289 HAVE
+with 82 portable packages left. Filters are done: 96/97 HAVE, the one exception
+HD Pet, a pet-tuned enhance model rather than a look. Transitions are nearly done:
+61/100 HAVE, one name-only row left (Memory 2). The 21 IN BUILD #11 rows are the
 in-flight work (Stickers page, Templates page, Combo tab, footage presets,
 animated transition cards, text glyph cards, per-word caption preview,
 clip-thumbnail plumbing, Adjust Hue, card redraw, label fixes).
@@ -1623,11 +1693,11 @@ grouped, with counts.
 | 10 | Captions-tab missing knobs | TOML keys first (`wave`, `slide_alt`, `word_group`, `reverse` — unlocks Ripple II + preset keys for Interlace Slide, Cross Combo, 2 Plus 1, Quick Erase), then knobs (`line_step`, `scatter`, `side`, `shuffle`, `plate_opacity`, `flip`, `combo`). | Preset TOML schema + `presets.rs` parser, `panes/captions.rs`, `concat.caption-reveal` shader params |
 
 The rest, grouped (counts from the tables above):
-- **Filters: 78 LUT/grade packages** — one WGSL + `effect.toml` each; the cheapest bulk win. Files: `src/crates/concat-effects/packages/concat.*/`.
-- **Transitions: 40 packages** — one WGSL transition each (wipes, pushes, iris variants, strobe, heart, mosaic-adjacent). Same directory.
+- **Filters: DONE** — 77 ported (13 in Build #12, 64 in Build #13 Stream F); 1 IMPOSSIBLE (HD Pet, pet-tuned enhance model). 0 remaining. Files: `src/crates/concat-effects/packages/concat.*/`.
+- **Transitions: 1 remaining (Memory 2, name-only)** — 34 ported in Build #12, 5 in Build #13 Stream F. Same directory.
 - **Footage In/Out new Moves: 73 + 89 = 162** — each a new `Move` from pose channels (+ picker label + i18n key). Files: `concat-core/src/motion.rs`, `clip-inspector.slint`, `media-pane.slint`, `locales/en.json`.
 - **Combo new primitives: 21 Cycles** — new `Cycle`s from pose channels only. Files: `concat-core/src/motion.rs`, `panes/footage_combo.rs`.
-- **Effects: 146 packages** — one WGSL package each (motion looks, grades, combined halves like Vignette+Flash). Same packages directory. (Excludes the 14 branded + body items, which are IMPOSSIBLE.)
+- **Effects: 82 packages remaining** — 23 ported in Build #12, 41 in Build #13 Stream F. One WGSL package each (motion looks, grades, combined halves like Vignette+Flash). Same packages directory. (Excludes the 14 branded + body items, which are IMPOSSIBLE.)
 - **Text animation composites: ~40** — the MISSING-PORTABLE rows of §4b–4d that are composites of existing Moves/Cycles or per-letter/per-word mechanisms (typewriter variants, Dissolve Down/Up, Random Fall/Rise, Flash Scatter, Echo Fade-Out, Double Outline, Doodle). Files: `panes/captions.rs` (library entries) + `motion.rs`.
 - **Transcript panel** — editable transcript from whisper segments. Files: new panel + `panes/speech.rs`, `concat_speech::transcribe`.
 - **Brand kit** — saved brand presets (colours/fonts/logo) + picker. Files: new store + `media-pane.slint`.
@@ -1884,3 +1954,34 @@ mask shapes are verified already-wired (§27 code checks above) and need no work
 HEAD `f1f183f3` + uncommitted Build #11 work (195 files changed, `git status`).
 Part 7 report landed 30 Nov 2026 ~21:15 PKT. No code changed, nothing committed
 or pushed for this audit.
+
+---
+
+## 28. Build #13 (Stream F) — transitions / effects / filters
+
+**Scope:** §§8–10 only — the package-count stream. 103 new packages, all original
+implementations, no CapCut asset/template/behaviour copied: 5 transitions, 62
+filters, 36 effects (`src/crates/concat-effects/packages/concat.*/`). Package totals
+went 220 → 323 (99 effect + 131 filter + 68 transition + 25 audio); the parity
+test in `crates/concat-effects/src/catalogue.rs` pins 68 transitions and 323
+packages. Every new package ships `effect.toml` + `effect.wgsl` + `fixtures.toml`
+with default/min/max probes pinned analytically from the display-space library
+(validated against the Build #12 fixtures first); the GPU probe suite in
+`concat-render` is the check that confirms them on hardware.
+
+**What moved:** §9 39 rows MISSING-PORTABLE → HAVE (34 Build #12, 5 Stream F);
+§10 77 rows MISSING-PORTABLE → HAVE (13 Build #12, 64 Stream F) and HD Pet →
+IMPOSSIBLE; §8 64 entries MISSING-PORTABLE → HAVE (23 Build #12, 41 Stream F).
+Grand totals (§21): HAVE 382→562, MISSING-PORTABLE 547→366, IMPOSSIBLE 635→636.
+
+**What is still missing, in these sections:** §9 Memory 2 (name-only, behaviour
+unobserved — no look invented for it); §8's 82 portable rows (overlays / stickers /
+frames, particles, segmentation / face / pose work, 3D pop-out, mesh and
+motion-vector warps, graphic overlays unclear from the name alone — see §8's HAVE
+paragraph and §23). §10 has no portable row left.
+
+**Known gap carried forward:** the 103 new packages ship without bundled cards, so
+they extend the already-failing `every_built_in_picture_package_ships_a_card` test
+in `crates/concat/src/studio.rs` (run `scripts/bundle-cards.sh` to generate cards;
+cards were not faked). New packages need no new i18n keys — names come from the
+manifests — and no shared-file changes (no `lib.rs` / `app.slint` edits).
