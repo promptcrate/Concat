@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.sun-kissed-drive"
+name = "Sun-kissed Drive"
+kind = "filter"
+category = "Scenery"
+order = 93
+intensity = "amount"
+description = "Warm drive in the sun: gold highlights, warm shadows, a soft S-curve."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
