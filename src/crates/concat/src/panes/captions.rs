@@ -26,7 +26,7 @@ use concat_doc::model::{
     CaptionLook, Content, ItemId, LaneId, Loop, Model, Motion, Move, Title, WipeDirection, WordFx,
     WordHighlight,
 };
-use concat_host::captions::{CAPTION_OFFSETS, CAPTION_SIZES, place_captions};
+use concat_host::captions::{CAPTION_OFFSETS, CAPTION_SIZES, place_captions, split_cue};
 
 use crate::doc_view::{self, Kind};
 use crate::srt;
@@ -37,7 +37,7 @@ use crate::host::{on_ui_in_project, spawn_long_in_project};
 use crate::i18n::{t, tf};
 use crate::panes::Msg;
 use crate::panes::pace::{Pace, Stage, Timings};
-use crate::panes::settings::installed;
+use crate::panes::settings::{SettingsMsg, installed};
 use crate::studio::Studio;
 use crate::ui::CaptionsSheetData;
 
@@ -75,6 +75,18 @@ pub enum CaptionsMsg {
     Progress(JobStage),
     /// The transcriber's worker is done: what was said, or why not.
     Finished(Result<Vec<Segment>, Halt>),
+    /// The Tiny model's download reporting where it is, in megabytes:
+    /// the total when the server said how big the file is.
+    DownloadProgress {
+        fetched: f32,
+        total: Option<f32>,
+    },
+    /// The Tiny model's download is done: the model on disk, or why not.
+    /// On disk, the run it was fetched for starts.
+    DownloadFinished {
+        id: String,
+        result: Result<(), Halt>,
+    },
     /// Asks for a SubRip file to read in.
     ImportSrt,
     /// The SubRip file chosen: its cues as captions.
@@ -118,6 +130,11 @@ struct Subject {
 /// base and ten for medium on eight cores of a recent CPU.
 const WINDOW_SECONDS_PER_MB: f32 = 1.0 / 160.0;
 
+/// The model Generate fetches when none is installed: Tiny, multilingual,
+/// so the language the sheet picked still applies — and the smallest file
+/// whisper offers, so the wait is the shortest. Its file is `ggml-tiny.bin`.
+const DOWNLOAD_MODEL_ID: &str = "tiny";
+
 /// The captions sheet's state.
 #[derive(Default)]
 pub struct CaptionsPane {
@@ -151,6 +168,9 @@ pub struct CaptionsPane {
     /// 0 small, 1 medium, 2 large.
     pub size: usize,
     pub running: bool,
+    /// A transcriber model is downloading for this sheet: the run under
+    /// way is the download, and the transcription starts when it lands.
+    downloading: bool,
     /// How far the running transcription looks.
     pub pace: Pace,
     /// Why the last run failed, when it did.
@@ -217,16 +237,16 @@ pub(crate) fn caption_entries(doc: &Model) -> Vec<crate::ui::CaptionEntryData> {
     entries
 }
 
-/// The preview tile's fit, in characters: the study caption "Watch
-/// this pop" (14 characters) the 58 px tile at 9 px was sized for.
-/// A caption's opening words join with single spaces until the next
-/// would pass it; at least the first word always shows, whole,
-/// however long it is — never cut mid-word.
+/// The preview tile's fit, in characters: the 58 px tile at 9 px
+/// was sized for 14 characters, so a caption's opening words join
+/// with single spaces until the next would pass it; at least the
+/// first word always shows, whole, however long it is — never cut
+/// mid-word.
 const PREVIEW_FIT_CHARS: usize = 14;
 
-/// The study caption's words, the rows' fallback where there is no
-/// real caption to show.
-const SAMPLE_PREVIEW_WORDS: [&str; 3] = ["Watch", "this", "pop"];
+/// CapCut's tile sample, "ABC123", the rows' fallback where there is
+/// no real caption to show (Pass 8: every CapCut tile carries it).
+const SAMPLE_PREVIEW_WORDS: [&str; 1] = ["ABC123"];
 
 /// The words the Animations tab's library rows preview with, and
 /// whether they are the caption's own: the selected caption's words
@@ -368,6 +388,10 @@ impl CaptionsPane {
             }
             CaptionsMsg::Cancel => {
                 studio.host.transcriber.cancel();
+                if self.downloading {
+                    studio.host.transcriber.cancel_download();
+                    self.downloading = false;
+                }
                 self.running = false;
                 self.open = false;
             }
@@ -408,6 +432,10 @@ impl CaptionsPane {
                                     .collect(),
                             })
                             .collect();
+                        // Generated captions run two to four words a
+                        // line: a long stretch is cut into balanced
+                        // lines before it is placed.
+                        let cues: Vec<Cue> = cues.into_iter().flat_map(split_cue).collect();
                         let count = cues.len();
                         let commands: Vec<Command> = place_captions(
                             cues,
@@ -438,6 +466,47 @@ impl CaptionsPane {
                     // Closed while it ran: the panel is not there to say
                     // it, so the notice does, and the panel too next time.
                     Err(Halt::Failed(error)) => {
+                        if !self.open {
+                            studio.notify(&error, true);
+                        }
+                        self.message = error;
+                    }
+                }
+            }
+            CaptionsMsg::DownloadProgress { fetched, total } => {
+                // The bar as the download says it: what has arrived of
+                // what is coming, held where it is when the server kept
+                // the size to itself.
+                if let Some(total) = total.filter(|total| *total > 0.0) {
+                    let done = (fetched / total).clamp(0.0, 1.0);
+                    self.pace.floor = done;
+                    self.pace.ceiling = done;
+                }
+                self.pace.step = 0.0;
+                self.pace.left = -1.0;
+            }
+            CaptionsMsg::DownloadFinished { id, result } => {
+                self.downloading = false;
+                match result {
+                    Ok(()) => {
+                        log::info!("captions: downloaded the {id} model; transcribing");
+                        // The run starts from the guards, so a clip taken
+                        // off the timeline while its model downloaded is
+                        // told so rather than captioned where it was.
+                        // `running` is off until the transcription sets
+                        // it, so a guard stopping it leaves no bar behind.
+                        self.running = false;
+                        self.run_sound(studio);
+                    }
+                    // Asked for: the person stopped it, and knows.
+                    Err(Halt::Cancelled) => {
+                        self.running = false;
+                    }
+                    // The download's own words, not a generic error: the
+                    // host says which addresses it tried and why they
+                    // failed. Closed while it ran, the notice says it.
+                    Err(Halt::Failed(error)) => {
+                        self.running = false;
                         if !self.open {
                             studio.notify(&error, true);
                         }
@@ -822,7 +891,9 @@ impl CaptionsPane {
                 .clone()
                 .filter(|code| language_row(Some(code)) > 0),
             placement: 0,
-            size: 1,
+            // Large: generated captions default to the large row — the
+            // heavy bold look reads at large, not medium.
+            size: 2,
             timings: std::mem::take(&mut self.timings),
             shown: self.shown,
             ..CaptionsPane::default()
@@ -898,6 +969,50 @@ impl CaptionsPane {
         studio.notify(&tf("captions.addedCaptions", &[&count]), false);
     }
 
+    /// No transcriber model is installed: fetch Tiny on a worker — the
+    /// same download Settings runs, Hugging Face first with the mirror
+    /// after it — and transcribe when it lands. Its reports come back as
+    /// [`CaptionsMsg::DownloadProgress`], its end as
+    /// [`CaptionsMsg::DownloadFinished`]; Settings hears the end too, so
+    /// its lists see the model before the run after it looks for one.
+    fn download_model_then_run(&mut self, studio: &Studio) {
+        // A second Generate while one is already fetching: the button is
+        // gone while a run shows, but the library's page could ask again.
+        if self.downloading {
+            return;
+        }
+        let id = DOWNLOAD_MODEL_ID.to_owned();
+        let dirs = studio.host.dirs.clone();
+        let transcriber = Arc::clone(&studio.host.transcriber);
+        self.downloading = true;
+        self.running = true;
+        self.pace = Pace::default();
+        self.message.clear();
+        let epoch = crate::host::project_epoch();
+        spawn_long_in_project(
+            move || {
+                let report = move |progress: concat_speech::DownloadProgress| {
+                    on_ui_in_project(epoch, move |studio, _, _| {
+                        studio.handle(Msg::Captions(CaptionsMsg::DownloadProgress {
+                            fetched: progress.received as f32 / 1_000_000.0,
+                            total: (progress.total > 0)
+                                .then(|| progress.total as f32 / 1_000_000.0),
+                        }));
+                    });
+                };
+                let result = transcriber.download_model(&dirs, &id, report);
+                (id, result)
+            },
+            |studio, _, _, (id, result)| {
+                studio.handle(Msg::Settings(SettingsMsg::ModelFinished {
+                    id: id.clone(),
+                    result: result.clone(),
+                }));
+                studio.handle(Msg::Captions(CaptionsMsg::DownloadFinished { id, result }));
+            },
+        );
+    }
+
     /// The sheet's clip through the transcriber on a worker, reporting into
     /// the sheet as it goes.
     fn run_sound(&mut self, studio: &mut Studio) {
@@ -923,11 +1038,16 @@ impl CaptionsPane {
             || doc_view::len_s(&clip) * speed.abs(),
             |(_, span)| doc_view::dur_secs(span).abs(),
         );
-        let Some((model, megabytes)) = installed(&studio.settings.transcribers)
+        // The sheet's row, or the first installed model when the row went
+        // stale under it — a model removed while the sheet was open.
+        // Nothing installed at all fetches Tiny first, and runs after it.
+        let installed = installed(&studio.settings.transcribers);
+        let Some((model, megabytes)) = installed
             .get(self.model)
+            .or(installed.first())
             .map(|model| (model.id.clone(), model.megabytes))
         else {
-            self.message = t("captions.downloadTranscriberModelFirst");
+            self.download_model_then_run(studio);
             return;
         };
         let request = concat_speech::transcribe::TranscribeRequest {
@@ -1059,10 +1179,14 @@ impl CaptionsPane {
             ceiling: self.pace.ceiling,
             step: self.pace.step,
             left: self.pace.left,
-            stage: match self.pace.stage() {
-                Some(Stage::Loading) => t("captions.loadingTheModel"),
-                Some(Stage::Working) => t("captions.transcribing"),
-                _ => t("captions.readingTheSound"),
+            stage: if self.downloading {
+                t("captions.downloadingModel")
+            } else {
+                match self.pace.stage() {
+                    Some(Stage::Loading) => t("captions.loadingTheModel"),
+                    Some(Stage::Working) => t("captions.transcribing"),
+                    _ => t("captions.readingTheSound"),
+                }
             }
             .into(),
             ready: !installed(&studio.settings.transcribers).is_empty(),
@@ -1360,7 +1484,7 @@ pub(crate) struct CaptionAnimationEntry {
 
 /// The library the Captions page's Animations tab browses: every entry
 /// differs from every other by name and by combo, so a pick always
-/// changes something. 312 entries: the 110 that were there, plus six
+/// changes something. 395 entries: the 110 that were there, plus six
 /// on the new Bounce, Elastic, Stomp, Drift and Shimmer primitives,
 /// plus Flip Down on the new FlipVertical move, plus 101 CapCut-port
 /// In / Out / Loop DIRECT entries (Build #10, Stream A), plus
@@ -1368,7 +1492,14 @@ pub(crate) struct CaptionAnimationEntry {
 /// seven Wipe entries on the spatial gate, plus 2 Plus 1 on the
 /// grouped reveal, plus Interlace Slide and Cross Combo on the
 /// alternating slide, plus ten Wave entries on the travelling wave,
-/// plus 72 CapCut-port DIRECT entries (Build #12).
+/// plus 72 CapCut-port DIRECT entries (Build #12), plus 17 Pass-8
+/// Captions-tab names (Build #13, Stream B): 14 on new reveal
+/// behaviours, and Word By Word, Flashback 3 and End Color Change on
+/// the Fill+Pop behaviour Karaoke Word Fill already carries, so those
+/// three share its Captions-tab row, plus 66 Pass-8 In / Out / Loop
+/// entries (Build #13, Stream C) on the new Tilt, Whirl, Glitch, Sweep,
+/// Tremble, Tumble, SwayIn, Lunge and HalfTurn moves and Bounce, Glitch,
+/// Shake, Stretch, Flip, Flap, Scroll, Drop, Flash, Ripple and Orbit loops.
 /// Families: Bright, Word by Word, Flow, Glitch and Showcase, then Pop,
 /// Bounce, Slide, Zoom, Spin and Fade, then Viral Pop & Bounce, Kinetic
 /// & Smooth, Karaoke & Highlight, Flip & Turn, Glitch & FX,
@@ -6207,6 +6338,1393 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         slide_alternate: false,
         wave: 0.0,
     },
+    // CapCut port (Build #13, Stream B): the Pass-8 Captions-tab
+    // names (CAPCUT-FIRSTHAND-ANALYSIS.md Pass 8) the library did not
+    // yet carry — played behaviours where Pass 8 played them, the
+    // name's own reading where it only listed them. Every row's fields
+    // are existing engine behaviour only: no new knobs, no blur, no
+    // per-word colour, frame or font. Four Pass-8 names are NOT here:
+    // Multi Fonts (font swap, baked at paint), Word Frame (per-word
+    // frame), Hierarchy (per-word size) and Underscore (underline) —
+    // each IS its missing channel, and Underscore's stand-in already
+    // exists as Steady Reveal. Bounce Out, Caption Scroll, Cross Combo
+    // and Bracket Typing were already in the library and are untouched.
+    // Zoom, phrase by phrase: two words at a time, the phrase zooming
+    // in. The whole-line ZoomIn is the stand-in for the per-phrase
+    // zoom, and the reveal is cumulative — CapCut shows only the
+    // current phrase, the engine cannot hide earlier ones.
+    CaptionAnimationEntry {
+        name: "Phrase Zoom In 2",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 2,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Bright, phrase by phrase: two words at a time, fading in softly.
+    // The blurred smear sharpening into white with a halo is
+    // impossible (no blur), so the soft fade stands in for the smear
+    // resolving; Fill keeps the phrases lit — Travel-vs-Fill is
+    // unresolved by the observation, which does not say whether
+    // earlier phrases stay visible.
+    CaptionAnimationEntry {
+        name: "Glow",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 2,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Bright, the second glow variant, unplayed: phrases fading in
+    // softly two at a time with no travelling emphasis, so the glow
+    // reads uniform across the phrase.
+    CaptionAnimationEntry {
+        name: "Glow 2",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 2,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, played: the spoken word bright white, the next dim
+    // grey, unspoken hidden. Spoken words stay lit (Fill) and each pops
+    // in white (Pop); the next-word pre-appear is impossible — the
+    // engine hides unarrived words outright — so this shares the
+    // Fill+Pop Captions-tab row with Karaoke Word Fill. No entrance of
+    // its own, the first entry with none: the words arrive where they
+    // sit, one at a time.
+    CaptionAnimationEntry {
+        name: "Word By Word",
+        family: "Word by Word",
+        enter: None,
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Showcase, not played: the collage look (cream plate, red/pink
+    // type) is a style no entry can set, so the arrival stands in for
+    // it — pieces of two words popping in, no travelling emphasis.
+    CaptionAnimationEntry {
+        name: "Vintage Collage",
+        family: "Showcase",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 2,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, across the lines: two words at a time, sliding in
+    // with the travelling highlight. Line-by-line gating needs the
+    // unbuilt line_step; fixed pairs stand in for lines.
+    CaptionAnimationEntry {
+        name: "Multiline",
+        family: "Word by Word",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 2,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Karaoke & Highlight, played (Pass 8): revealed words black on a
+    // white plate, unrevealed hidden. The plate is preview-only (a
+    // white wash in highlight_color); the render keeps revealed words
+    // lit (Fill) and slides them in. Part 4 saw a travelling yellow
+    // word instead — the sessions disagree, the Pass 8 reading is taken.
+    CaptionAnimationEntry {
+        name: "Highlighting",
+        family: "Karaoke & Highlight",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Word by Word, a combo per line: pairs popping in and staying lit
+    // stand in for it — per-line combos need the unbuilt line_step, and
+    // the pairs are fixed, not lines.
+    CaptionAnimationEntry {
+        name: "Multiline Combo",
+        family: "Word by Word",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 2,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Fade, words flashing in and earlier words flashing back, all
+    // staying lit in white (Part 4) — Fill, not Travel — with the Pop
+    // arrival flash; shares the Fill+Pop Captions-tab row with Karaoke
+    // Word Fill. The exit mirrors Flash Back's slide down.
+    CaptionAnimationEntry {
+        name: "Flashback 3",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::SlideDown),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flow, unplayed: light flowing down the line — the travelling wave
+    // carries the flow and the shimmer loop ripples the brightness,
+    // words staying lit; a real travelling light band is unbuilt.
+    CaptionAnimationEntry {
+        name: "Light Flow 3",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.5,
+    },
+    // Bounce, unplayed: words dropping in one at a time — the SlideDown
+    // entrance staggers them from above — and the line bouncing out.
+    // Per-word bounce is impossible, the bounce is the whole-line exit,
+    // and no travelling emphasis, so the drop reads.
+    CaptionAnimationEntry {
+        name: "Drop Bounce",
+        family: "Bounce",
+        enter: Some(MoveKind::SlideDown),
+        exit: Some(MoveKind::Bounce),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flow, unplayed: words fading in softly on a travelling bob,
+    // drifting side to side — no per-word falling flakes, the wave and
+    // the drift stand in for the flutter.
+    CaptionAnimationEntry {
+        name: "Snow fluttering",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Drift),
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.5,
+    },
+    // Zoom, unplayed: the line zooming out from its centre, words fading
+    // in softly; no travelling emphasis, so the zoom carries it — the
+    // zoom-out half is what sets it apart from Zoom Out (Travel+Soft).
+    CaptionAnimationEntry {
+        name: "Center Zoom-out",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomOut),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::Soft,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slide, unplayed: words sliding in from the left, one after
+    // another — the SlideLeft entrance staggers them — with no
+    // travelling emphasis, so the slide reads.
+    CaptionAnimationEntry {
+        name: "Slide in",
+        family: "Slide",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Karaoke & Highlight, the end word turning yellow in CapCut —
+    // impossible, no per-word colour channel — so the landed preset's
+    // Fill stand-in is mirrored here: fade in with no exit, spoken
+    // words staying lit, the last arriving brightest on its flash;
+    // shares the Fill+Pop Captions-tab row with Karaoke Word Fill.
+    // The first entry with no exit, like its preset.
+    CaptionAnimationEntry {
+        name: "End Color Change",
+        family: "Karaoke & Highlight",
+        enter: Some(MoveKind::Fade),
+        exit: None,
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Showcase, unplayed: the arcade layout (arrangement and look) is
+    // not expressible, so pairs of words appearing whole stand in for
+    // blocks of the layout slotting in, no travelling emphasis.
+    CaptionAnimationEntry {
+        name: "Arcade Layout",
+        family: "Showcase",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 2,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pop, unplayed: words popping in one at a time, casually — no
+    // travelling emphasis, the pop is the whole effect.
+    CaptionAnimationEntry {
+        name: "Casual Pops",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::Pop,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Swing Land: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Swing Land",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Swing),
+        exit: Some(MoveKind::Stomp),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Random Fall: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Random Fall",
+        family: "Bounce",
+        enter: Some(MoveKind::Drop),
+        exit: Some(MoveKind::Drop),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Magnify and Shake: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Magnify and Shake",
+        family: "Glitch",
+        enter: Some(MoveKind::Tremble),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch Sweep: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Glitch Sweep",
+        family: "Glitch",
+        enter: Some(MoveKind::Glitch),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Whirlwind: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Whirlwind",
+        family: "Spin",
+        enter: Some(MoveKind::Whirl),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pop Up: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Pop Up",
+        family: "Pop",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Pop),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flash 2: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Flash 2",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::SlideDown),
+        repeat: Some(CycleKind::Flash),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glide: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Glide",
+        family: "Slide",
+        enter: Some(MoveKind::Sweep),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch Block: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Glitch Block",
+        family: "Glitch",
+        enter: Some(MoveKind::Glitch),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Glitch),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Quirky Cartoon: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Quirky Cartoon",
+        family: "Pop",
+        enter: Some(MoveKind::Elastic),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Wiggle),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slim Pop: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Slim Pop",
+        family: "Pop",
+        enter: Some(MoveKind::Flip),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Stretch),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Projection Stretch: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Projection Stretch",
+        family: "Cinematic & Reveal",
+        enter: Some(MoveKind::Squash),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Stretch),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch Slices: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Glitch Slices",
+        family: "Glitch",
+        enter: Some(MoveKind::Glitch),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Showing Left: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Showing Left",
+        family: "Slide",
+        enter: Some(MoveKind::SlideRight),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Drift),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Satellite: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Satellite",
+        family: "Spin",
+        enter: Some(MoveKind::Whirl),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Orbit),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Slanted: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Slanted",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Tilt),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Dissonant Slam: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Dissonant Slam",
+        family: "Bounce",
+        enter: Some(MoveKind::Stomp),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Glitch II: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Glitch II",
+        family: "Glitch",
+        enter: Some(MoveKind::Glitch),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flicker),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Broken Code: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Broken Code",
+        family: "Glitch",
+        enter: Some(MoveKind::Glitch),
+        exit: Some(MoveKind::SlideLeft),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Offset Swing: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Offset Swing",
+        family: "Slide",
+        enter: Some(MoveKind::SwayIn),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Extended Lunge: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Extended Lunge",
+        family: "Kinetic & Smooth",
+        enter: Some(MoveKind::Lunge),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Bracket Cursor: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Bracket Cursor",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::Slide,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Cursor Delete: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Cursor Delete",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::Pop,
+        reveal_reverse: true,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Retro Typer: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Retro Typer",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: true,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flicker Vanish: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Flicker Vanish",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Glitch),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Upside Down: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Upside Down",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::HalfTurn),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Backspace: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Backspace",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Pop,
+        reveal_reverse: true,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Shrink and Shake: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Shrink and Shake",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Shake),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Knock Out: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Knock Out",
+        family: "Kinetic & Smooth",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Tumble),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flash Eraser: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Flash Eraser",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Glitch),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: true,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Untype: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Untype",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Fill,
+        word_fx: WordFx::Pop,
+        reveal_reverse: true,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Jelly Wobble: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Jelly Wobble",
+        family: "Viral Pop & Bounce",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Tremble),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Chalk Eraser: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Chalk Eraser",
+        family: "Wipe",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Sweep),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Typewriter Out: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Typewriter Out",
+        family: "Word by Word",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::SlideDown),
+        repeat: None,
+        reveal: true,
+        highlight: WordHighlight::Travel,
+        word_fx: WordFx::Slide,
+        reveal_reverse: true,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Expand: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Expand",
+        family: "Zoom",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::ZoomIn),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Snake Orbit: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Snake Orbit",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Orbit),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Floodlight: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Floodlight",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Ripple),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Heartbeat: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Heartbeat",
+        family: "Viral Pop & Bounce",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Heartbeat),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Tiny Bounce: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Tiny Bounce",
+        family: "Bounce",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Bounce),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Embrace Chaos: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Embrace Chaos",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Glitch),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Wing Beats: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Wing Beats",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flap),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Page Turning: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Page Turning",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Flip),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flip),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Shine: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Shine",
+        family: "Bright",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Dynamic Jump: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Dynamic Jump",
+        family: "Bounce",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Bounce),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Steady Hops: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Steady Hops",
+        family: "Bounce",
+        enter: Some(MoveKind::Bounce),
+        exit: Some(MoveKind::Bounce),
+        repeat: Some(CycleKind::Bounce),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pulse: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Pulse",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::SlideDown),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Text Drops: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Text Drops",
+        family: "Bounce",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Drop),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Doodle: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Doodle",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Wiggle),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Dual Flicker: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Dual Flicker",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Flicker),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Watery Tension: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Watery Tension",
+        family: "Wave",
+        enter: Some(MoveKind::Rise),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Ripple),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Welding Shimmer: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Welding Shimmer",
+        family: "Bright",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::SlideLeft),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Bounce Drift: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Bounce Drift",
+        family: "Bounce",
+        enter: Some(MoveKind::SlideLeft),
+        exit: Some(MoveKind::SlideRight),
+        repeat: Some(CycleKind::Bounce),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Persistent Stretch: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Persistent Stretch",
+        family: "Kinetic & Smooth",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Stretch),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flipping Words: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Flipping Words",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flip),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Swing Bounce: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Swing Bounce",
+        family: "Bounce",
+        enter: Some(MoveKind::Swing),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Bounce),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Small Jumps: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Small Jumps",
+        family: "Bounce",
+        enter: Some(MoveKind::Drop),
+        exit: Some(MoveKind::Drop),
+        repeat: Some(CycleKind::Bounce),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Scroll Up: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Scroll Up",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Scroll),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Unsteady: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Unsteady",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shake),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Wavy: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Wavy",
+        family: "Wave",
+        enter: Some(MoveKind::SlideUp),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Ripple),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Rave: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Rave",
+        family: "Bright",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flash),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flame Flicker: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Flame Flicker",
+        family: "Glitch",
+        enter: Some(MoveKind::Drop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flicker),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flip Flap: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Flip Flap",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flap),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Flash: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Flash",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Flash),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Silver Shimmer: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Silver Shimmer",
+        family: "Bright",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Shimmer),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Arcade Pulse: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Arcade Pulse",
+        family: "Bright",
+        enter: Some(MoveKind::Pop),
+        exit: Some(MoveKind::ZoomOut),
+        repeat: Some(CycleKind::Pulse),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Enlarge: Pass 8, Build #13.
+    CaptionAnimationEntry {
+        name: "Enlarge",
+        family: "Zoom",
+        enter: Some(MoveKind::ZoomIn),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Ripple),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
 ];
 
 /// The motion a library entry spells, at the pickers' own lengths: half
@@ -6411,9 +7929,11 @@ pub(crate) fn motion_entry_index(motion: &Motion) -> i32 {
 /// active word is yellow in Word Fade (Yellow Shell), Highlight Travel,
 /// Interlace Slide, Cross Combo and Word Zoom; green in Karaoke Word
 /// Fill, Word Pop and Sing-Along Fill (Karaoke Pop); and Highlight
-/// Slide is a sliding black bar with white words. Nothing else in the
-/// library carries an observed colour, so the rest get `None` and the
-/// row keeps its indigo stand-in. PREVIEW ONLY: the render has no
+/// Slide is a sliding black bar with white words. Highlighting (Pass 8)
+/// is black words on a white plate — a white wash behind the live word,
+/// the word reading black on it. Nothing else in the library carries an
+/// observed colour, so the rest get `None` and the row keeps its indigo
+/// stand-in. PREVIEW ONLY: the render has no
 /// per-word colour channel and still brightens/dims the live word —
 /// the colour is what the tile shows, the way CapCut's tiles show it.
 /// The hues are the app's own yellow/green standing in for CapCut's.
@@ -6421,12 +7941,14 @@ pub(crate) fn highlight_color(entry: &CaptionAnimationEntry) -> Option<(slint::C
     let yellow = slint::Color::from_rgb_u8(255, 214, 10);
     let green = slint::Color::from_rgb_u8(48, 209, 88);
     let black = slint::Color::from_rgb_u8(0, 0, 0);
+    let white = slint::Color::from_rgb_u8(255, 255, 255);
     match entry.name {
         "Word Fade" | "Highlight Travel" | "Interlace Slide" | "Cross Combo" | "Word Zoom" => {
             Some((yellow, false))
         }
         "Karaoke Word Fill" | "Word Pop" | "Sing-Along Fill" => Some((green, false)),
         "Highlight Slide" => Some((black, true)),
+        "Highlighting" => Some((white, true)),
         _ => None,
     }
 }
@@ -6678,6 +8200,7 @@ mod tests {
             "Word Pop",
             "Sing-Along Fill",
             "Highlight Slide",
+            "Highlighting",
         ] {
             let entry = super::CAPTION_ANIMATIONS
                 .iter()
@@ -6687,6 +8210,31 @@ mod tests {
                 super::highlight_color(entry.expect("in the library")).is_some(),
                 "{name} has a highlight colour"
             );
+        }
+    }
+
+    fn pass_eight_library_counts() {
+        assert_eq!(super::CAPTION_ANIMATIONS.len(), 395);
+        assert_eq!(super::in_entries().len(), 25, "distinct entrances");
+        assert_eq!(super::out_entries().len(), 23, "distinct exits");
+        assert_eq!(super::loop_entries().len(), 22, "distinct loops");
+        let mut combos = std::collections::HashSet::new();
+        for entry in super::CAPTION_ANIMATIONS {
+            let combo = format!(
+                "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{}|{}",
+                entry.enter,
+                entry.exit,
+                entry.repeat,
+                entry.reveal,
+                entry.highlight,
+                entry.word_fx,
+                entry.reveal_reverse,
+                entry.wipe,
+                entry.word_group,
+                entry.slide_alternate,
+                entry.wave,
+            );
+            assert!(combos.insert(combo), "{} shares a combo", entry.name);
         }
     }
 

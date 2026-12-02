@@ -29,7 +29,6 @@ pub mod settings;
 pub mod sounds;
 pub mod speech;
 pub mod start;
-pub mod stock;
 pub mod templates;
 pub mod timeline;
 pub mod voiceover;
@@ -90,7 +89,7 @@ pub fn activity(msg: &Msg) -> Option<Activity> {
             | TimelineMsg::Resized(_),
         )
         | Msg::Export(ExportMsg::Progress { .. })
-        | Msg::Captions(CaptionsMsg::Progress(_))
+        | Msg::Captions(CaptionsMsg::Progress(_) | CaptionsMsg::DownloadProgress { .. })
         | Msg::Speech(SpeechMsg::Progress(_))
         | Msg::Settings(SettingsMsg::ModelProgress { .. } | SettingsMsg::InstallProgress { .. }) => {
             return None;
