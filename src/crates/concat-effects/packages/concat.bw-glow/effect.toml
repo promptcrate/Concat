@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.bw-glow"
+name = "B&W Glow"
+kind = "filter"
+category = "Black & White"
+order = 93
+intensity = "amount"
+description = "Black and white with a glow: the brights gathered and screened back over the grey."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
