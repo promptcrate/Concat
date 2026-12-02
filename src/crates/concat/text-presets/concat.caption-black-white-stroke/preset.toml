@@ -1,0 +1,15 @@
+id = "concat.caption-black-white-stroke"
+name = "Black White Stroke"
+language = "Latin"
+order = 42
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#000000"
+strokeWidth = 0.02
+strokeColor = "#ffffff"
+shadow = false
