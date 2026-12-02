@@ -12,7 +12,7 @@ import { FontPicker } from "font-picker.slint";
 import { NumberField } from "../primitives/number-field.slint";
 import { Button } from "../primitives/modal.slint";
 import {
-    ColourField, HelpButton, InspectorFmt, Param, ParamFormat, SwitchRow,
+    Check, ColourField, HelpButton, InspectorFmt, Param, ParamFormat, SwitchRow,
 } from "controls.slint";
 import {
     ClipField, ClipTextField, SelectedClipData, TextAlignment,
@@ -96,7 +96,24 @@ export component TextPanel inherits VerticalLayout {
     property <float> last-h;
     property <float> offset-x;
     property <float> offset-y;
+    property <float> scale;
+    property <float> rotation;
     property <int> weight-index;
+
+    /// CapCut's "Apply to all" on the Basic panel: checked by default
+    /// for a caption, unchecked for a plain title. When on, a look or
+    /// transform edit lands on every caption on the lane (or every
+    /// title in the project, for a plain title); when off, only on the
+    /// selected clip. Held here on the panel, the way the Animate
+    /// panel holds its own box, and every change is pushed to Rust
+    /// through the `text-apply-to-all` control field, so an edit reads
+    /// the flag Rust already holds.
+    property <bool> apply-to-all;
+    /// The clip the box was last seeded for: `selected` is republished
+    /// every frame of playback on a keyed clip, so the default is
+    /// re-seeded only when the clip itself changes — a toggle held
+    /// while the playhead moves must not snap back to the default.
+    property <string> seeded-for;
 
     property <[float]> weights: [400, 500, 600, 700];
     /// The label column of the rows whose label is two words.
@@ -121,6 +138,16 @@ export component TextPanel inherits VerticalLayout {
         root.h-mode = root.box-h > 0 ? 0 : 1;
         root.offset-x = root.selected.offset-x;
         root.offset-y = root.selected.offset-y;
+        root.scale = root.selected.scale;
+        root.rotation = root.selected.rotation;
+        // The panel shown owns Rust's flag: re-push this panel's box
+        // whenever the selection changes under it. The default itself
+        // is re-seeded only for a new clip, never mid-playback.
+        if (root.selected.id != root.seeded-for) {
+            root.seeded-for = root.selected.id;
+            root.apply-to-all = root.selected.is-caption;
+        }
+        root.set(ClipField.text-apply-to-all, root.apply-to-all ? 1 : 0);
         root.weight-index = root.selected.font-weight >= 700 ? 3
             : root.selected.font-weight >= 600 ? 2
             : root.selected.font-weight >= 500 ? 1 : 0;
@@ -824,16 +851,36 @@ export component TextPanel inherits VerticalLayout {
         }
     }
 
-    // ── position ─────────────────────────────────────────────────────────
+    // ── transform ────────────────────────────────────────────────────────
+    // CapCut's Basic carries scale, position and turn together under
+    // Transform; the position alone used to sit here. The scale and the
+    // turn are the clip's own keyable numbers, the way a picture clip's
+    // are, and the Basic "Apply to all" box below governs them the
+    // same way it governs the look.
     Section {
         position := SectionHeader {
-            title: I18n.t("textPanel.position");
+            title: I18n.t("clipInspector.transform");
             collapsible: true;
-            summary: InspectorFmt.format(ParamFormat.centred, root.offset-x)
-                + " · " + InspectorFmt.format(ParamFormat.centred, root.offset-y);
+            summary: "\{Math.round(root.scale * 100)}% · "
+                + InspectorFmt.format(ParamFormat.centred, root.offset-x)
+                + " · " + InspectorFmt.format(ParamFormat.centred, root.offset-y)
+                + " · \{Math.round(root.rotation)}°";
         }
 
         if position.open: SectionBody {
+        Param {
+            label: I18n.t("common.scale");
+            value <=> root.scale;
+            minimum: 0.05;
+            maximum: 8;
+            step: 0.01;
+            default-value: 1;
+            fmt: ParamFormat.fraction;
+            unit: "%";
+            unit-scale: 100;
+            changed(v) => { root.set(ClipField.scale, v); root.commit(); }
+        }
+
         Param {
             label: I18n.t("textPanel.horizontal");
             value <=> root.offset-x;
@@ -859,6 +906,66 @@ export component TextPanel inherits VerticalLayout {
             unit-scale: 100;
             changed(v) => { root.set(ClipField.offset-y, v); root.commit(); }
         }
+
+        Param {
+            label: I18n.t("common.rotation");
+            value <=> root.rotation;
+            minimum: -180;
+            maximum: 180;
+            step: 1;
+            default-value: 0;
+            fmt: ParamFormat.degrees;
+            unit: "°";
+            changed(v) => { root.set(ClipField.rotation, v); root.commit(); }
+        }
+        }
+    }
+
+    // CapCut's "Apply to all" checkbox at the bottom of the Basic panel
+    // (firsthand analysis Part 1 §2): checked by default for a caption,
+    // unchecked for a plain title. When on, a look or transform edit
+    // lands on every caption on the lane — or every title in the
+    // project, for a plain title; when off, only on the selected clip.
+    // A batch of titles is already edited together, so the box is not
+    // offered for one. The label is a tap target too, as the tick rows
+    // above are.
+    if !root.batch: HorizontalLayout {
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: 8px;
+        min-height: Theme.h;
+
+        VerticalLayout {
+            alignment: center;
+            Check {
+                checked: root.apply-to-all;
+                toggled(on) => {
+                    root.apply-to-all = on;
+                    root.set(ClipField.text-apply-to-all, on ? 1 : 0);
+                }
+            }
+        }
+
+        head := Rectangle {
+            horizontal-stretch: 1;
+            Text {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
+                text: I18n.t("clipInspector.applyToAll");
+                color: Theme.fg-muted;
+                font-size: Theme.fs;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.apply-to-all = !root.apply-to-all;
+                    root.set(ClipField.text-apply-to-all, root.apply-to-all ? 1 : 0);
+                }
+            }
         }
     }
 }
