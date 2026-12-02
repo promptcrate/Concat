@@ -1,0 +1,15 @@
+id = "concat.caption-orange-yellow-outline"
+name = "Orange Yellow Outline"
+language = "Latin"
+order = 66
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#f97316"
+strokeWidth = 0.012
+strokeColor = "#fde047"
+shadow = false
