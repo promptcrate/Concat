@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.vintage-peel"
+name = "Vintage Peel"
+kind = "filter"
+category = "Film"
+order = 93
+intensity = "amount"
+description = "A vintage peel-framed print: a film curve, milky blacks, dark edges."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
