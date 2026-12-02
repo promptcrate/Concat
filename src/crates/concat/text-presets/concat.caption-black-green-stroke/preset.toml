@@ -1,0 +1,15 @@
+id = "concat.caption-black-green-stroke"
+name = "Black Green Stroke"
+language = "Latin"
+order = 59
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#000000"
+strokeWidth = 0.012
+strokeColor = "#22c55e"
+shadow = false
