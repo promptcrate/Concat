@@ -57,11 +57,29 @@ pub enum Move {
     Elastic,
     /// Falls from above and lands with a squash, like a stamp.
     Stomp,
+    /// Leans in, tipped to one side, and settles upright.
+    Tilt,
+    /// Spirals in, turning a turn and a half as it grows and drifts.
+    Whirl,
+    /// Jump-cuts in: stepped sideways jumps with a flicker.
+    Glitch,
+    /// Sweeps across while fading through.
+    Sweep,
+    /// Arrives shaking, a small rapid tremble that settles.
+    Tremble,
+    /// Turns end over end, pinching at each quarter turn.
+    Tumble,
+    /// Sways in sideways, swinging wider then settling.
+    SwayIn,
+    /// Lunges forward, half a frame, growing as it comes.
+    Lunge,
+    /// Turns half a turn: upside down at either end, upright at rest.
+    HalfTurn,
 }
 
 impl Move {
     /// Every move, in the order the picker lists them.
-    pub const ALL: [Move; 18] = [
+    pub const ALL: [Move; 27] = [
         Move::Fade,
         Move::SlideLeft,
         Move::SlideRight,
@@ -80,6 +98,15 @@ impl Move {
         Move::Bounce,
         Move::Elastic,
         Move::Stomp,
+        Move::Tilt,
+        Move::Whirl,
+        Move::Glitch,
+        Move::Sweep,
+        Move::Tremble,
+        Move::Tumble,
+        Move::SwayIn,
+        Move::Lunge,
+        Move::HalfTurn,
     ];
 
     /// The move's name in documents and the API.
@@ -103,6 +130,15 @@ impl Move {
             Move::Bounce => "bounce",
             Move::Elastic => "elastic",
             Move::Stomp => "stomp",
+            Move::Tilt => "tilt",
+            Move::Whirl => "whirl",
+            Move::Glitch => "glitch",
+            Move::Sweep => "sweep",
+            Move::Tremble => "tremble",
+            Move::Tumble => "tumble",
+            Move::SwayIn => "sway-in",
+            Move::Lunge => "lunge",
+            Move::HalfTurn => "half-turn",
         }
     }
 
@@ -220,6 +256,50 @@ impl Move {
                     pose.opacity = 1.0 - gone;
                 }
             }
+            Move::Tilt => {
+                pose.rotation = travel * 24.0;
+            }
+            Move::Whirl => {
+                pose.rotation = travel * 540.0;
+                pose.scale = 1.0 - gone * 0.7;
+                pose.dy = travel * 0.15;
+            }
+            Move::Glitch => {
+                // Stepped jumps: the same step all the way through one
+                // slice of the move, then a cut to the next.
+                let step = (gone * 8.0).floor();
+                pose.dx = travel * 0.5 + 0.06 * gone * (unit(step, 1) * 2.0 - 1.0);
+                pose.dy = 0.05 * gone * (unit(step, 2) * 2.0 - 1.0);
+                if unit(step, 3) > 0.7 {
+                    pose.opacity = 1.0 - 0.35 * gone;
+                }
+            }
+            Move::Sweep => {
+                pose.dx = travel;
+                pose.opacity = 1.0 - gone;
+            }
+            Move::Tremble => {
+                pose.dx = 0.02 * gone * (gone * 20.0).sin();
+                pose.scale = 1.0 + 0.05 * gone * (gone * 20.0 + 1.0).sin();
+            }
+            Move::Tumble => {
+                pose.rotation = travel * 360.0;
+                let pinch = (travel * std::f64::consts::TAU).sin().powi(2);
+                pose.stretch_x = 1.0 - 0.3 * pinch;
+                pose.stretch_y = 1.0 - 0.15 * pinch;
+            }
+            Move::SwayIn => {
+                let w = gone * (gone * 2.5 * std::f64::consts::PI).sin();
+                pose.dx = 0.3 * w;
+                pose.rotation = 4.0 * w;
+            }
+            Move::Lunge => {
+                pose.dx = travel * 0.6;
+                pose.scale = 1.0 + 0.15 * gone;
+            }
+            Move::HalfTurn => {
+                pose.rotation = travel * 180.0;
+            }
         }
         pose
     }
@@ -250,11 +330,33 @@ pub enum Cycle {
     Drift,
     /// Shimmers: quick, shallow brightness ripples.
     Shimmer,
+    /// Hops up and down, squashing a little at each landing.
+    Bounce,
+    /// Jump-cuts in place: stepped sideways jumps with a flicker.
+    Glitch,
+    /// Shakes fast and smooth, side to side.
+    Shake,
+    /// Breathes wide, then tall, and back.
+    Stretch,
+    /// Turns over like a card and back, twice a lap.
+    Flip,
+    /// Flaps over like a page and back, twice a lap.
+    Flap,
+    /// Drifts up steadily, starting over each lap.
+    Scroll,
+    /// Falls a little and starts over, every lap.
+    Drop,
+    /// Goes dim for a blink, once a lap.
+    Flash,
+    /// Ripples: quick, shallow scale waves.
+    Ripple,
+    /// Circles slowly, round and round.
+    Orbit,
 }
 
 impl Cycle {
     /// Every loop, in the order the picker lists them.
-    pub const ALL: [Cycle; 11] = [
+    pub const ALL: [Cycle; 22] = [
         Cycle::Pulse,
         Cycle::Heartbeat,
         Cycle::Float,
@@ -266,6 +368,17 @@ impl Cycle {
         Cycle::Breathe,
         Cycle::Drift,
         Cycle::Shimmer,
+        Cycle::Bounce,
+        Cycle::Glitch,
+        Cycle::Shake,
+        Cycle::Stretch,
+        Cycle::Flip,
+        Cycle::Flap,
+        Cycle::Scroll,
+        Cycle::Drop,
+        Cycle::Flash,
+        Cycle::Ripple,
+        Cycle::Orbit,
     ];
 
     /// The loop's name in documents and the API.
@@ -282,6 +395,17 @@ impl Cycle {
             Cycle::Breathe => "breathe",
             Cycle::Drift => "drift",
             Cycle::Shimmer => "shimmer",
+            Cycle::Bounce => "bounce",
+            Cycle::Glitch => "glitch",
+            Cycle::Shake => "shake",
+            Cycle::Stretch => "stretch",
+            Cycle::Flip => "flip",
+            Cycle::Flap => "flap",
+            Cycle::Scroll => "scroll",
+            Cycle::Drop => "drop",
+            Cycle::Flash => "flash",
+            Cycle::Ripple => "ripple",
+            Cycle::Orbit => "orbit",
         }
     }
 
@@ -337,6 +461,56 @@ impl Cycle {
                 let ripple = 0.5 - 0.5 * (turn * 3.0).cos();
                 pose.opacity = (1.0 - 0.12 * a * ripple).clamp(0.0, 1.0);
                 pose.scale = 1.0 + 0.01 * a * ripple;
+            }
+            Cycle::Bounce => {
+                let hop = 0.5 - 0.5 * turn.cos();
+                pose.dy = -0.05 * a * hop * hop;
+                let land = 0.5 + 0.5 * turn.cos();
+                pose.stretch_y = 1.0 - 0.06 * a * land;
+                pose.stretch_x = 1.0 + 0.03 * a * land;
+            }
+            Cycle::Glitch => {
+                let step = (phase * 8.0).floor();
+                pose.dx = 0.02 * a * (unit(step, 1) * 2.0 - 1.0);
+                pose.dy = 0.015 * a * (unit(step, 2) * 2.0 - 1.0);
+                pose.stretch_x = 1.0 + 0.08 * a * (unit(step, 4) * 2.0 - 1.0);
+                if unit(step, 3) > 0.7 {
+                    pose.opacity = (1.0 - 0.5 * a).clamp(0.0, 1.0);
+                }
+            }
+            Cycle::Shake => {
+                pose.dx = 0.012 * a * (turn * 6.0).sin();
+                pose.dy = 0.006 * a * (turn * 6.0 + 1.3).sin();
+            }
+            Cycle::Stretch => {
+                pose.stretch_x = 1.0 + 0.08 * a * turn.sin();
+                pose.stretch_y = 1.0 - 0.08 * a * turn.sin();
+            }
+            Cycle::Flip => {
+                pose.stretch_x = turn.cos().abs();
+            }
+            Cycle::Flap => {
+                pose.stretch_y = turn.cos().abs();
+            }
+            Cycle::Scroll => {
+                pose.dy = -0.04 * a * lap;
+            }
+            Cycle::Drop => {
+                pose.dy = 0.05 * a * lap * lap;
+                pose.stretch_y = 1.0 - 0.05 * a * lap;
+            }
+            Cycle::Flash => {
+                let dip = (-((lap - 0.5) / 0.08).powi(2)).exp();
+                pose.opacity = (1.0 - 0.5 * a * dip).clamp(0.0, 1.0);
+            }
+            Cycle::Ripple => {
+                let ripple = 0.5 - 0.5 * (turn * 3.0).cos();
+                pose.scale = 1.0 + 0.03 * a * ripple;
+                pose.dy = 0.008 * a * (turn * 3.0).sin();
+            }
+            Cycle::Orbit => {
+                pose.dx = 0.02 * a * turn.sin();
+                pose.dy = 0.02 * a * turn.cos();
             }
         }
         pose
@@ -594,10 +768,10 @@ mod tests {
 
     #[test]
     fn a_loop_comes_back_to_where_it_began() {
-        // Jitter and Flicker are random steps by design, not laps.
+        // Jitter, Flicker and Glitch are random steps by design, not laps.
         for kind in Cycle::ALL
             .into_iter()
-            .filter(|kind| !matches!(kind, Cycle::Jitter | Cycle::Flicker))
+            .filter(|kind| !matches!(kind, Cycle::Jitter | Cycle::Flicker | Cycle::Glitch))
         {
             let a = kind.pose(0.0, 1.0);
             let b = kind.pose(3.0, 1.0);
@@ -711,5 +885,88 @@ mod tests {
         // And Flip itself is unchanged: it squashes across, never down.
         assert_eq!(Move::Flip.pose(-0.5).stretch_y, 1.0);
         assert!(Move::Flip.pose(-0.5).stretch_x < 1.0);
+    }
+
+    #[test]
+    fn the_new_moves_each_move_their_own_way() {
+        // Whirl turns a turn and a half, smaller and drifted at the ends.
+        let whirl = Move::Whirl.pose(1.0);
+        assert!(close(whirl.rotation, 540.0), "{whirl:?}");
+        assert!(whirl.scale < 1.0 && whirl.dy > 0.0, "{whirl:?}");
+        // Glitch jumps in steps: two slices of the move disagree.
+        let early = Move::Glitch.pose(-0.9);
+        let late = Move::Glitch.pose(-0.2);
+        assert!(
+            early.dx != late.dx || early.dy != late.dy,
+            "steps differ: {early:?} vs {late:?}"
+        );
+        // Sweep travels like a slide but fades like a fade.
+        let sweep = Move::Sweep.pose(-1.0);
+        assert!(
+            close(sweep.dx, -1.0) && close(sweep.opacity, 0.0),
+            "{sweep:?}"
+        );
+        // Tremble shakes without leaving: no whole-frame travel.
+        let tremble = Move::Tremble.pose(-1.0);
+        assert!(tremble.dx.abs() < 0.05, "{tremble:?}");
+        // Tumble turns a whole turn at full size, pinching mid-turn.
+        assert!(close(Move::Tumble.pose(1.0).rotation, 360.0));
+        let tumble = Move::Tumble.pose(-0.75);
+        assert!(
+            tumble.rotation < 0.0 && tumble.rotation > -360.0,
+            "{tumble:?}"
+        );
+        assert!(
+            tumble.stretch_x < 1.0,
+            "pinched at the quarter turn: {tumble:?}"
+        );
+        assert_eq!(Move::Tumble.pose(1.0).scale, 1.0);
+        // SwayIn swings sideways and settles; Lunge stops half a frame
+        // out, grown; HalfTurn is upside down at either end.
+        assert!(Move::SwayIn.pose(-1.0).dx.abs() > 0.0);
+        let lunge = Move::Lunge.pose(-1.0);
+        assert!(close(lunge.dx, -0.6) && lunge.scale > 1.0, "{lunge:?}");
+        assert!(close(Move::HalfTurn.pose(-1.0).rotation, -180.0));
+        assert!(close(Move::HalfTurn.pose(1.0).rotation, 180.0));
+    }
+
+    #[test]
+    fn the_new_loops_each_move_their_own_way() {
+        // Bounce hops: up mid-lap, squashed at the landing.
+        let bounce = Cycle::Bounce.pose(0.5, 1.0);
+        assert!(bounce.dy < 0.0, "up mid-lap: {bounce:?}");
+        assert!(Cycle::Bounce.pose(0.0, 1.0).stretch_y < 1.0);
+        // Glitch jumps in steps, unlike Jitter's small twitch: a bigger
+        // sideways jump and a stretch.
+        let glitch = Cycle::Glitch.pose(0.13, 1.0);
+        assert!(
+            glitch.dx.abs() > 0.008 || glitch.stretch_x != 1.0,
+            "a real jump: {glitch:?}"
+        );
+        // Shake is smooth and fast: the same phase a lap later agrees.
+        let shake_a = Cycle::Shake.pose(0.0, 1.0);
+        let shake_b = Cycle::Shake.pose(1.0, 1.0);
+        assert!(close(shake_a.dx, shake_b.dx) && close(shake_a.dy, shake_b.dy));
+        // Stretch trades width for height; Flip and Flap turn over on
+        // their own axes, edge-on mid-turn.
+        let stretch = Cycle::Stretch.pose(0.25, 1.0);
+        assert!(
+            stretch.stretch_x > 1.0 && stretch.stretch_y < 1.0,
+            "{stretch:?}"
+        );
+        assert!(close(Cycle::Flip.pose(0.25, 1.0).stretch_x, 0.0));
+        assert_eq!(Cycle::Flip.pose(0.25, 1.0).stretch_y, 1.0);
+        assert!(close(Cycle::Flap.pose(0.25, 1.0).stretch_y, 0.0));
+        assert_eq!(Cycle::Flap.pose(0.25, 1.0).stretch_x, 1.0);
+        // Scroll climbs and Drop falls, each starting over per lap.
+        assert!(Cycle::Scroll.pose(0.5, 1.0).dy < 0.0);
+        assert!(Cycle::Drop.pose(0.5, 1.0).dy > 0.0);
+        // Flash is bright except for one blink mid-lap.
+        assert!(Cycle::Flash.pose(0.0, 1.0).opacity > 0.99);
+        assert!(Cycle::Flash.pose(0.5, 1.0).opacity < 0.6);
+        // Ripple ripples three times a lap; Orbit circles.
+        assert!(Cycle::Ripple.pose(1.0 / 6.0, 1.0).scale > 1.0);
+        let orbit = Cycle::Orbit.pose(0.25, 1.0);
+        assert!(orbit.dx > 0.0 && orbit.dy.abs() < 1e-9, "{orbit:?}");
     }
 }
