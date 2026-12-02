@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.bw-vhs"
+name = "B&W VHS"
+kind = "effect"
+category = "Retro"
+order = 93
+intensity = "amount"
+description = "Black-and-white tape: grey through a green-red filter, scan lines, dark corners."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
