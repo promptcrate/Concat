@@ -1,0 +1,14 @@
+id = "concat.caption-black-on-white"
+name = "Black on White"
+language = "Latin"
+order = 41
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#000000"
+background = "#ffffff"
+shadow = false
