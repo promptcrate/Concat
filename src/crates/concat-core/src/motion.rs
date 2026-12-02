@@ -75,11 +75,27 @@ pub enum Move {
     Lunge,
     /// Turns half a turn: upside down at either end, upright at rest.
     HalfTurn,
+    /// Fades through in steps, like film grain clearing.
+    Dissolve,
+    /// Rolls in from the side, turning as it travels.
+    Roll,
+    /// Sinks half a frame while fading.
+    Sink,
+    /// Grows from half its size, staying fully visible.
+    Expand,
+    /// Shrinks from half again its size into place.
+    Contract,
+    /// Turns a whole turn in the air, hopping as it goes.
+    Cartwheel,
+    /// Unfolds sideways from a sliver.
+    Unfold,
+    /// Unrolls downward from a flat strip.
+    Unroll,
 }
 
 impl Move {
     /// Every move, in the order the picker lists them.
-    pub const ALL: [Move; 27] = [
+    pub const ALL: [Move; 35] = [
         Move::Fade,
         Move::SlideLeft,
         Move::SlideRight,
@@ -107,6 +123,14 @@ impl Move {
         Move::SwayIn,
         Move::Lunge,
         Move::HalfTurn,
+        Move::Dissolve,
+        Move::Roll,
+        Move::Sink,
+        Move::Expand,
+        Move::Contract,
+        Move::Cartwheel,
+        Move::Unfold,
+        Move::Unroll,
     ];
 
     /// The move's name in documents and the API.
@@ -139,6 +163,14 @@ impl Move {
             Move::SwayIn => "sway-in",
             Move::Lunge => "lunge",
             Move::HalfTurn => "half-turn",
+            Move::Dissolve => "dissolve",
+            Move::Roll => "roll",
+            Move::Sink => "sink",
+            Move::Expand => "expand",
+            Move::Contract => "contract",
+            Move::Cartwheel => "cartwheel",
+            Move::Unfold => "unfold",
+            Move::Unroll => "unroll",
         }
     }
 
@@ -300,6 +332,40 @@ impl Move {
             Move::HalfTurn => {
                 pose.rotation = travel * 180.0;
             }
+            Move::Dissolve => {
+                // Stepped opacity: the same step all the way through
+                // one eighth of the move, then a cut to the next.
+                let step = (gone * 8.0).floor() / 8.0;
+                pose.opacity = 1.0 - step;
+            }
+            Move::Roll => {
+                pose.dx = travel;
+                pose.rotation = travel * 360.0;
+            }
+            Move::Sink => {
+                pose.dy = travel * 0.5;
+                pose.opacity = 1.0 - gone;
+            }
+            Move::Expand => {
+                pose.scale = 1.0 - 0.5 * gone;
+            }
+            Move::Contract => {
+                pose.scale = 1.0 + 0.5 * gone;
+            }
+            Move::Cartwheel => {
+                pose.rotation = travel * 360.0;
+                // The hop: up mid-move, home at either end - a
+                // parabola, so both ends are exactly at rest.
+                pose.dy = -0.6 * gone * (1.0 - gone);
+            }
+            Move::Unfold => {
+                pose.stretch_x = 1.0 - gone;
+                pose.opacity = 1.0 - gone;
+            }
+            Move::Unroll => {
+                pose.stretch_y = 1.0 - gone;
+                pose.opacity = 1.0 - gone;
+            }
         }
         pose
     }
@@ -352,11 +418,45 @@ pub enum Cycle {
     Ripple,
     /// Circles slowly, round and round.
     Orbit,
+    /// Undulates up and down in a travelling wave.
+    Wave,
+    /// Wobbles like jelly: tilts while its width and height trade.
+    Wobble,
+    /// Trembles fast and tiny, scale and place together.
+    Tremble,
+    /// Hops cleanly, up and down once a lap, no squash.
+    Hop,
+    /// Turns upside down and back, once a lap.
+    Turn,
+    /// Swells slowly to well past its size, then settles.
+    Swell,
+    /// Blinks off for half of every lap, like a cursor.
+    Blink,
+    /// Shrinks a little and returns, the mirror of a pulse.
+    Shrink,
+    /// Rises and fades, starting over every lap.
+    Lift,
+    /// Pumps wide, growing and shrinking past rest both ways.
+    Pump,
+    /// Dips down and back, once a lap.
+    Dip,
+    /// Rolls along, turning a whole turn a lap as it drifts.
+    Roll,
+    /// Leans to one side and back, without drifting.
+    Lean,
+    /// Glides diagonally, down and across and back.
+    Glide,
+    /// Vibrates very fast, barely moving.
+    Vibrate,
+    /// Hops in steps, landing hard each step.
+    PixelHop,
+    /// Rocks slowly side to side, a wide swing with no drift.
+    Rock,
 }
 
 impl Cycle {
     /// Every loop, in the order the picker lists them.
-    pub const ALL: [Cycle; 22] = [
+    pub const ALL: [Cycle; 39] = [
         Cycle::Pulse,
         Cycle::Heartbeat,
         Cycle::Float,
@@ -379,6 +479,23 @@ impl Cycle {
         Cycle::Flash,
         Cycle::Ripple,
         Cycle::Orbit,
+        Cycle::Wave,
+        Cycle::Wobble,
+        Cycle::Tremble,
+        Cycle::Hop,
+        Cycle::Turn,
+        Cycle::Swell,
+        Cycle::Blink,
+        Cycle::Shrink,
+        Cycle::Lift,
+        Cycle::Pump,
+        Cycle::Dip,
+        Cycle::Roll,
+        Cycle::Lean,
+        Cycle::Glide,
+        Cycle::Vibrate,
+        Cycle::PixelHop,
+        Cycle::Rock,
     ];
 
     /// The loop's name in documents and the API.
@@ -406,6 +523,23 @@ impl Cycle {
             Cycle::Flash => "flash",
             Cycle::Ripple => "ripple",
             Cycle::Orbit => "orbit",
+            Cycle::Wave => "wave",
+            Cycle::Wobble => "wobble",
+            Cycle::Tremble => "tremble",
+            Cycle::Hop => "hop",
+            Cycle::Turn => "turn",
+            Cycle::Swell => "swell",
+            Cycle::Blink => "blink",
+            Cycle::Shrink => "shrink",
+            Cycle::Lift => "lift",
+            Cycle::Pump => "pump",
+            Cycle::Dip => "dip",
+            Cycle::Roll => "roll",
+            Cycle::Lean => "lean",
+            Cycle::Glide => "glide",
+            Cycle::Vibrate => "vibrate",
+            Cycle::PixelHop => "pixel-hop",
+            Cycle::Rock => "rock",
         }
     }
 
@@ -511,6 +645,103 @@ impl Cycle {
             Cycle::Orbit => {
                 pose.dx = 0.02 * a * turn.sin();
                 pose.dy = 0.02 * a * turn.cos();
+            }
+            Cycle::Wave => {
+                // A travelling wave: up and down twice a lap, drifting
+                // across with it, never turning.
+                pose.dy = -0.02 * a * (turn * 2.0).sin();
+                pose.dx = 0.008 * a * (turn * 2.0).cos();
+            }
+            Cycle::Wobble => {
+                // Jelly: tilts one way while its width and height trade
+                // the other.
+                pose.rotation = 5.0 * a * turn.sin();
+                pose.stretch_x = 1.0 + 0.06 * a * turn.cos();
+                pose.stretch_y = 1.0 - 0.06 * a * turn.cos();
+            }
+            Cycle::Tremble => {
+                // Fast and tiny, smooth where Jitter steps: the scale
+                // and the place tremble together.
+                pose.scale = 1.0 + 0.015 * a * (turn * 8.0).sin();
+                pose.dx = 0.004 * a * (turn * 8.0 + 1.0).sin();
+            }
+            Cycle::Hop => {
+                // One clean hop a lap: up mid-lap, home at either end,
+                // and - unlike Bounce - never squashed at the landing.
+                let hop = 0.5 - 0.5 * turn.cos();
+                pose.dy = -0.05 * a * hop;
+            }
+            Cycle::Turn => {
+                // Upside down halfway round, upright again at the lap's
+                // end, then over the other way.
+                pose.rotation = 180.0 * a * turn.sin();
+            }
+            Cycle::Swell => {
+                // A slow swell, bigger than a pulse and held longer at
+                // the top.
+                let swell = 0.5 - 0.5 * turn.cos();
+                pose.scale = 1.0 + 0.12 * a * swell * swell;
+            }
+            Cycle::Blink => {
+                // Off for the second half of every lap, on for the
+                // first: a cursor's blink, not Flicker's random cut.
+                if lap >= 0.5 {
+                    pose.opacity = (1.0 - 0.6 * a).clamp(0.0, 1.0);
+                }
+            }
+            Cycle::Shrink => {
+                // The mirror of a pulse: smaller mid-lap, back to size
+                // at either end.
+                pose.scale = 1.0 - 0.08 * a * (0.5 - 0.5 * turn.cos());
+            }
+            Cycle::Lift => {
+                // Rises and fades as the lap runs out, then starts over
+                // - Scroll with the fade Scroll never has.
+                pose.dy = -0.04 * a * lap;
+                pose.opacity = (1.0 - 0.5 * a * lap).clamp(0.0, 1.0);
+            }
+            Cycle::Pump => {
+                // Past rest both ways: bigger, then smaller, every lap.
+                pose.scale = 1.0 + 0.10 * a * turn.sin();
+            }
+            Cycle::Dip => {
+                // Down and back, once a lap: the opposite of Hop.
+                let dip = 0.5 - 0.5 * turn.cos();
+                pose.dy = 0.04 * a * dip;
+            }
+            Cycle::Roll => {
+                // Turns a whole turn a lap, like Spin, but drifts
+                // sideways as it rolls instead of turning in place.
+                pose.rotation = if a > 0.0 { 360.0 * lap } else { 0.0 };
+                pose.dx = 0.02 * a * turn.sin();
+            }
+            Cycle::Lean => {
+                // Leans to one side and back, never drifting: Sway's
+                // lean without its sideways travel.
+                pose.rotation = 6.0 * a * (0.5 - 0.5 * turn.cos());
+            }
+            Cycle::Glide => {
+                // Down and across together, and back: a diagonal drift,
+                // where Drift only ever moves across.
+                pose.dx = 0.02 * a * turn.sin();
+                pose.dy = 0.012 * a * turn.sin();
+            }
+            Cycle::Vibrate => {
+                // Very fast and very small, smooth where Jitter steps
+                // and still where Shake swings.
+                pose.dx = 0.004 * a * (turn * 12.0).sin();
+            }
+            Cycle::PixelHop => {
+                // A hop in four hard steps: the height holds, then cuts
+                // to the next, where Hop rises smoothly.
+                let step = (lap * 4.0).floor() / 4.0;
+                let hop = 0.5 - 0.5 * (std::f64::consts::TAU * step).cos();
+                pose.dy = -0.05 * a * hop;
+            }
+            Cycle::Rock => {
+                // A wide slow rock: further over than Sway, and with no
+                // sideways travel at all.
+                pose.rotation = 10.0 * a * turn.sin();
             }
         }
         pose
@@ -968,5 +1199,121 @@ mod tests {
         assert!(Cycle::Ripple.pose(1.0 / 6.0, 1.0).scale > 1.0);
         let orbit = Cycle::Orbit.pose(0.25, 1.0);
         assert!(orbit.dx > 0.0 && orbit.dy.abs() < 1e-9, "{orbit:?}");
+    }
+
+    #[test]
+    fn the_build_14_moves_each_move_their_own_way() {
+        // Dissolve fades in steps, not smoothly: two slices of the move
+        // sit on different steps.
+        let early = Move::Dissolve.pose(-0.9);
+        let late = Move::Dissolve.pose(-0.2);
+        assert!(
+            early.opacity != late.opacity,
+            "steps differ: {early:?} vs {late:?}"
+        );
+        assert!(close(Move::Dissolve.pose(-1.0).opacity, 0.0));
+        assert!(close(Move::Dissolve.pose(1.0).opacity, 0.0));
+        // Roll travels a whole frame while turning a whole turn.
+        let roll = Move::Roll.pose(-1.0);
+        assert!(
+            close(roll.dx, -1.0) && close(roll.rotation, -360.0),
+            "{roll:?}"
+        );
+        assert!(close(Move::Roll.pose(1.0).rotation, 360.0));
+        // Sink sinks half a frame and fades; no whole-frame travel.
+        let sink = Move::Sink.pose(-1.0);
+        assert!(close(sink.dy, -0.5) && close(sink.opacity, 0.0), "{sink:?}");
+        // Expand grows from half size without fading; Contract shrinks
+        // from half again its size, also without fading.
+        let expand = Move::Expand.pose(-1.0);
+        assert!(
+            close(expand.scale, 0.5) && close(expand.opacity, 1.0),
+            "{expand:?}"
+        );
+        let contract = Move::Contract.pose(-1.0);
+        assert!(
+            close(contract.scale, 1.5) && close(contract.opacity, 1.0),
+            "{contract:?}"
+        );
+        // Cartwheel turns a whole turn with a hop mid-move, home at
+        // either end.
+        let cartwheel = Move::Cartwheel.pose(-0.5);
+        assert!(
+            cartwheel.rotation < 0.0 && cartwheel.dy < 0.0,
+            "{cartwheel:?}"
+        );
+        assert!(close(Move::Cartwheel.pose(-1.0).rotation, -360.0));
+        assert!(close(Move::Cartwheel.pose(-1.0).dy, 0.0));
+        // Unfold opens sideways from nothing; Unroll opens downward.
+        assert!(close(Move::Unfold.pose(-1.0).stretch_x, 0.0));
+        assert_eq!(Move::Unfold.pose(-1.0).stretch_y, 1.0);
+        assert!(close(Move::Unfold.pose(-0.5).stretch_x, 0.5));
+        assert!(close(Move::Unroll.pose(-1.0).stretch_y, 0.0));
+        assert_eq!(Move::Unroll.pose(-1.0).stretch_x, 1.0);
+        assert!(close(Move::Unroll.pose(1.0).stretch_y, 0.0));
+    }
+
+    #[test]
+    fn the_build_14_loops_each_move_their_own_way() {
+        // Wave undulates twice a lap and never turns.
+        assert!(Cycle::Wave.pose(0.125, 1.0).dy < 0.0);
+        assert_eq!(Cycle::Wave.pose(0.25, 1.0).rotation, 0.0);
+        // Wobble tilts while its width and height trade places.
+        let wobble = Cycle::Wobble.pose(0.0, 1.0);
+        assert!(
+            wobble.stretch_x > 1.0 && wobble.stretch_y < 1.0,
+            "{wobble:?}"
+        );
+        // Tremble is fast and tiny: the scale trembles past rest.
+        assert!(Cycle::Tremble.pose(1.0 / 32.0, 1.0).scale > 1.0);
+        // Hop hops with no squash at the landing, unlike Bounce.
+        let hop = Cycle::Hop.pose(0.5, 1.0);
+        assert!(hop.dy < 0.0, "{hop:?}");
+        assert_eq!(Cycle::Hop.pose(0.0, 1.0).stretch_y, 1.0);
+        // Turn is upside down a quarter lap in, and over the other way
+        // three quarters in.
+        assert!(close(Cycle::Turn.pose(0.25, 1.0).rotation, 180.0));
+        assert!(close(Cycle::Turn.pose(0.75, 1.0).rotation, -180.0));
+        // Swell is bigger than a pulse; Shrink is its mirror.
+        assert!(close(Cycle::Swell.pose(0.5, 1.0).scale, 1.12));
+        assert!(close(Cycle::Shrink.pose(0.5, 1.0).scale, 0.92));
+        // Blink is on for the first half of the lap, off for the second.
+        assert!(close(Cycle::Blink.pose(0.25, 1.0).opacity, 1.0));
+        assert!(Cycle::Blink.pose(0.75, 1.0).opacity < 0.6);
+        // Lift rises and fades as the lap runs out.
+        let lift = Cycle::Lift.pose(0.5, 1.0);
+        assert!(lift.dy < 0.0 && lift.opacity < 1.0, "{lift:?}");
+        assert!(close(Cycle::Lift.pose(0.0, 1.0).opacity, 1.0));
+        // Pump goes past rest both ways; Dip dips down and back.
+        assert!(close(Cycle::Pump.pose(0.25, 1.0).scale, 1.1));
+        assert!(close(Cycle::Pump.pose(0.75, 1.0).scale, 0.9));
+        assert!(Cycle::Dip.pose(0.5, 1.0).dy > 0.0);
+        // Roll turns a whole turn a lap while drifting sideways, and
+        // stays still at amount zero like Spin.
+        assert!(close(Cycle::Roll.pose(0.5, 1.0).rotation, 180.0));
+        assert!(Cycle::Roll.pose(0.25, 1.0).dx > 0.0);
+        assert_eq!(Cycle::Roll.pose(0.5, 0.0).rotation, 0.0);
+        // Lean leans one way and back without drifting; Rock rocks wide
+        // with no drift either.
+        assert!(close(Cycle::Lean.pose(0.5, 1.0).rotation, 6.0));
+        assert_eq!(Cycle::Lean.pose(0.25, 1.0).dx, 0.0);
+        assert!(close(Cycle::Rock.pose(0.25, 1.0).rotation, 10.0));
+        assert_eq!(Cycle::Rock.pose(0.25, 1.0).dx, 0.0);
+        assert_eq!(Cycle::Rock.pose(0.25, 1.0).dy, 0.0);
+        // Glide moves down and across together, diagonally.
+        let glide = Cycle::Glide.pose(0.25, 1.0);
+        assert!(glide.dx > 0.0 && glide.dy > 0.0, "{glide:?}");
+        // Vibrate barely moves, and never more than its four thousandths.
+        assert!(close(Cycle::Vibrate.pose(1.0 / 48.0, 1.0).dx, 0.004));
+        for phase in [0.0, 0.1, 0.25, 0.5, 0.9] {
+            assert!(Cycle::Vibrate.pose(phase, 1.0).dx.abs() <= 0.004);
+        }
+        // Pixel Hop holds its height, then cuts to the next step.
+        assert_eq!(
+            Cycle::PixelHop.pose(0.1, 1.0).dy,
+            Cycle::PixelHop.pose(0.2, 1.0).dy
+        );
+        assert!(Cycle::PixelHop.pose(0.3, 1.0).dy < 0.0);
+        assert!(Cycle::PixelHop.pose(0.5, 1.0).dy < Cycle::PixelHop.pose(0.3, 1.0).dy);
     }
 }
