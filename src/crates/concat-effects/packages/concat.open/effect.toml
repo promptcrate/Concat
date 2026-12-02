@@ -1,0 +1,14 @@
+format = 2
+
+[effect]
+id = "concat.open"
+name = "Open"
+kind = "transition"
+category = "Wipe"
+order = 40
+description = "The frame parts top and bottom like curtains opening, the next shot in the gap."
+
+[transition]
+fallback = "cross-fade"
+xfade = "vertopen"
+entry = "effect.wgsl"
