@@ -1,0 +1,14 @@
+format = 2
+
+[effect]
+id = "concat.lunar-cover"
+name = "Lunar Cover"
+kind = "transition"
+category = "Wipe"
+order = 37
+description = "A disc slides in from the left and grows until it has covered the frame, the next shot inside it — a moon rising over the outgoing shot."
+
+[transition]
+fallback = "cross-fade"
+xfade = "circleopen"
+entry = "effect.wgsl"
