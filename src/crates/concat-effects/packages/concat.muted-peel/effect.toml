@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.muted-peel"
+name = "Muted Peel"
+kind = "filter"
+category = "Film"
+order = 93
+intensity = "amount"
+description = "A muted peel-framed print: colour held back, a soft fade, dark edges."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
