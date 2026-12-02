@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.wormhole"
+name = "Wormhole"
+kind = "effect"
+category = "Distort"
+order = 93
+intensity = "amount"
+description = "A wormhole: the frame pulled into a tunnel at its middle, turning as it falls in."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
