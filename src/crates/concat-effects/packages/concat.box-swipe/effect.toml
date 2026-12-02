@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "concat.box-swipe"
+name = "Box-in Swipe"
+kind = "effect"
+category = "Basic"
+order = 93
+description = "A box-in swipe: the picture arriving in a box that grows across the frame."
+
+[[param]]
+key = "progress"
+label = "Progress"
+min = 0
+max = 1
+default = 0
+step = 0.01
+animate = true
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
