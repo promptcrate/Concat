@@ -1,0 +1,14 @@
+id = "concat.caption-black-on-yellow"
+name = "Black on Yellow"
+language = "Latin"
+order = 52
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#000000"
+background = "#ffd400"
+shadow = false
