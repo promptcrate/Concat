@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.phantom-spring"
+name = "Phantom Spring"
+kind = "filter"
+category = "Scenery"
+order = 93
+intensity = "amount"
+description = "Cool pale spring, greens kept honest and the shadows lifted a little."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
