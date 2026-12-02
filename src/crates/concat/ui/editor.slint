@@ -326,6 +326,15 @@ export global Editor {
     /// for a move, steps for a scale, fifteen degrees for a turn.
     callback stage-dragged(x: float, y: float, snap: bool);
     callback stage-released();
+    /// A double-click on the stage: a caption under the pointer opens its
+    /// words for editing on the canvas. Never seeks.
+    callback caption-double-clicked(x: float, y: float);
+    /// The canvas toolbar's Duplicate: this caption alone.
+    callback caption-duplicated(id: string);
+    /// The canvas editor's way out: the words land as one undo step.
+    callback caption-edit-ended(id: string);
+    /// The canvas toolbar's "…": the clip's menu, over the canvas.
+    callback stage-menu-requested(id: string);
 
     /// A custom cutout's brush, as the inspector set it: which of the four
     /// tools, how wide as a fraction of the picture, and whether a press on
@@ -545,6 +554,10 @@ export global Editor {
     in-out property <[MenuItemData]> menu-items;
     in-out property <length> menu-height;
     in-out property <int> menu-token;
+    /// The stage menu's token: the clip menu the canvas toolbar's "…"
+    /// opens. Apart from `menu-token`, so one request does not open both
+    /// the lanes' menu and the one over the canvas.
+    in-out property <int> stage-menu-token;
     callback clip-context(id: string);
     callback menu-selected(id: string);
 
