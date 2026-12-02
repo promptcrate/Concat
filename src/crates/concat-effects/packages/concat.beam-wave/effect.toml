@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.beam-wave"
+name = "Beam Wave"
+kind = "effect"
+category = "Light"
+order = 93
+intensity = "amount"
+description = "A light-beam wave: a bright beam travelling diagonally across the frame."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
