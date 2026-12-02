@@ -20,6 +20,15 @@ impl Studio {
             self.animate_apply_to_all = value != 0.0;
             return;
         }
+        // The Basic panel's "Apply to all" checkbox, sent through the
+        // panel's `set` as a control field, the way the Animate panel's
+        // is: it only stores the flag, and a look or transform edit
+        // below reads it. It writes nothing, starts no preview and
+        // commits nothing.
+        if field == ClipField::TextApplyToAll {
+            self.text_apply_to_all = value != 0.0;
+            return;
+        }
         // Some words selected in the text box: the typography they can
         // wear goes on those words alone.
         if let Some((id, start, end)) = self.styled_words()
@@ -31,13 +40,17 @@ impl Studio {
         if self.mask_set(field, f64::from(value)) {
             return;
         }
-        // A title's look on a caption is every caption's on its lane.
-        // A motion pick with "Apply to all" on writes to every clip of
-        // the same kind instead; see `motion_apply_targets`.
+        // A title's look on a caption is every caption's on its lane
+        // while its Basic "Apply to all" is on, and the selected
+        // caption's alone while it is off; a plain title's box decides
+        // between the one title and every title in the project — see
+        // `text_style_targets`. A motion pick with "Apply to all" on
+        // writes to every clip of the same kind instead; see
+        // `motion_apply_targets`.
         let mut ids = if is_motion_pick(field) && self.animate_apply_to_all {
             self.motion_apply_targets()
-        } else if text_style_field(field) {
-            self.style_targets()
+        } else if text_style_field(field) || text_transform_field(field) {
+            self.text_style_targets()
         } else {
             self.edit_targets()
         };
@@ -185,11 +198,13 @@ impl Studio {
     }
 
     fn set_text_at(&mut self, field: ClipTextField, value: &str, caret: Option<usize>) {
-        // The words are the caption's own; its face is its lane's.
+        // The words are the caption's own; its face is its lane's while
+        // its Basic "Apply to all" is on, its own when off — see
+        // `text_style_targets`.
         let ids = if field == ClipTextField::Content {
             self.edit_targets()
         } else {
-            self.style_targets()
+            self.text_style_targets()
         };
         if ids.is_empty() {
             return;
@@ -286,6 +301,19 @@ fn text_style_field(field: ClipField) -> bool {
             | ClipField::BackgroundRadius
             | ClipField::BackgroundPaddingX
             | ClipField::BackgroundPaddingY
+    )
+}
+
+/// Whether `field` is a title's transform — scale, position or turn:
+/// CapCut's Basic carries these beside the typography, and a caption's
+/// Apply-to-all box governs them the same way. Only a title's selection
+/// takes the scoped targets (`text_style_targets` falls back to the
+/// selection's own for anything else), so a picture clip's transform
+/// is untouched by this.
+fn text_transform_field(field: ClipField) -> bool {
+    matches!(
+        field,
+        ClipField::Scale | ClipField::OffsetX | ClipField::OffsetY | ClipField::Rotation
     )
 }
 
@@ -759,11 +787,17 @@ impl Studio {
             })
             .collect();
         self.apply(Command::Batch { commands });
-        // A move tile picked previews the captions: the playhead to the
-        // first caption, playing from there. A None tile (-1) and a
+        // A move tile picked previews the captions: the playhead to
+        // the selected caption's start, playing from there and pausing
+        // at the picked slot's stop point. A None tile (-1) and a
         // duration edit do not start playback.
         if repick && value >= 0.0 {
-            self.preview_caption_animation();
+            let slot = match field {
+                ClipField::MotionIn => 0,
+                ClipField::MotionOut => 1,
+                _ => 2,
+            };
+            self.preview_caption_animation(slot);
         }
     }
 
@@ -806,8 +840,11 @@ impl Studio {
     /// one undo step. Nothing when the pick names no entry and is
     /// not the None tile, or there is no caption lane yet. With
     /// "Apply to all" off, the pick — and the None clear — land only
-    /// on the first lane; see `caption_apply_lanes`.
-    pub fn apply_caption_animation(&mut self, index: i32, apply_to_all: bool) {
+    /// on the first lane; see `caption_apply_lanes`. `slot` is the
+    /// sub-tab the pick came from (0 In, 1 Out, 2 Loop, 3 Captions)
+    /// and sets the preview's stop point; see
+    /// `preview_caption_animation`.
+    pub fn apply_caption_animation(&mut self, index: i32, slot: i32, apply_to_all: bool) {
         // The None tile alone clears; any other index that names no
         // entry is ignored, as before.
         let clear = index == -1;
@@ -865,26 +902,64 @@ impl Studio {
             })
             .collect();
         self.apply(Command::Batch { commands });
-        // A row picked previews the captions; the None tile clears and
-        // does not start playback (CapCut Parts 4–6 working notes).
+        // A row picked previews the captions, stopping at the picked
+        // tab's stop point; the None tile clears and does not start
+        // playback (CapCut Parts 4–6 working notes).
         if !clear {
-            self.preview_caption_animation();
+            self.preview_caption_animation(slot);
         }
     }
 
-    /// A caption pick's preview: the playhead to the first caption on
-    /// any caption lane, playing from there — CapCut seeks to the clip
-    /// start and starts playback on a tile click. Nothing when there
-    /// is no caption yet.
-    fn preview_caption_animation(&mut self) {
-        let start = crate::panes::captions::caption_lanes(self.doc())
+    /// A caption pick's preview: the playhead to the SELECTED
+    /// caption's start — the first caption's on the first caption lane
+    /// where none is selected — playing from there and pausing at the
+    /// picked tab's stop point, so the effect is seen on the caption
+    /// it was picked for. The stop is the tab's own: In stops the
+    /// entrance length after the start (the lane's In/Out duration,
+    /// 0.5 s where none is set), Out stops at the caption's end with
+    /// the caption gone, Loop stops one loop cycle short of the end,
+    /// and Captions stops at the caption's end. A caption shorter than
+    /// its stop falls back to its end rather than stopping at or
+    /// before its start. Nothing when there is no caption yet.
+    fn preview_caption_animation(&mut self, slot: i32) {
+        let id = self
+            .sole_selection()
+            .filter(|id| crate::panes::captions::is_caption(self.doc(), id))
+            .or_else(|| {
+                crate::panes::captions::caption_lanes(self.doc())
+                    .into_iter()
+                    .next()
+                    .and_then(|lane| crate::panes::captions::first_caption_on(self.doc(), lane))
+            });
+        let Some(id) = id else {
+            return;
+        };
+        let Some(clip) = self.clip(&id) else {
+            return;
+        };
+        let start = doc_view::start_s(clip) as f32;
+        let end = doc_view::end_s(clip) as f32;
+        // The durations the lane look holds, 0.5 s where none is set:
+        // the stop points are those durations, not fixed half seconds.
+        let (in_out, loop_dur) = crate::panes::captions::caption_lane_looks(self)
             .into_iter()
-            .filter_map(|lane| crate::panes::captions::first_caption_on(self.doc(), lane))
-            .filter_map(|id| self.clip(&id).map(doc_view::start_s))
-            .fold(f64::INFINITY, f64::min);
-        if start.is_finite() {
-            self.preview_from(start as f32);
-        }
+            .next()
+            .map(|(_, look)| {
+                (
+                    look.in_out_duration.unwrap_or(0.5) as f32,
+                    look.loop_duration.unwrap_or(0.5) as f32,
+                )
+            })
+            .unwrap_or((0.5, 0.5));
+        let stop = match slot {
+            0 => (start + in_out).min(end),
+            2 => {
+                let stop = end - loop_dur;
+                if stop > start { stop } else { end }
+            }
+            _ => end,
+        };
+        self.preview_from_until(start, Some(stop));
     }
 
     /// A duration set on the Animations tab's footer, after a tile pick:

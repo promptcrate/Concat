@@ -1965,6 +1965,7 @@ impl Studio {
         editor.set_menu_height(Self::menu_height(&rows));
         sync(&models.menu, rows);
         editor.set_menu_token(self.menu_token);
+        editor.set_stage_menu_token(self.stage_menu_token);
 
         set_changed(
             app.get_export(),
@@ -2016,31 +2017,38 @@ impl Studio {
                 .map(preset_card)
                 .collect(),
         );
-        // The Templates tab's two grids: Styles — every preset but the
-        // CapCut templates, shown with CapCut's "Text" sample — and
-        // Templates — the cc-tpl presets, shown with CapCut's pangram.
-        // Unlike `matches`, neither is search-filtered: CapCut's
-        // template grids carry no search.
+        // The Templates tab's two grids: Styles — the 28 caption looks,
+        // each showing CapCut's "Text" sample — and Templates — the
+        // cc-tpl presets, shown with CapCut's pangram. Each grid opens
+        // with a None tile: the plain "default" look, drawn as a grey
+        // Ø, which clears any style. Unlike `matches`, neither is
+        // search-filtered: CapCut's template grids carry no search.
         sync(
             &models.caption_styles_grid,
-            self.text_presets
-                .iter()
-                .filter(|preset| !preset.id.starts_with("concat.cc-tpl"))
-                .map(|preset| TextPresetData {
-                    sample: "Text".into(),
-                    ..preset_card(preset)
-                })
+            std::iter::once(none_style_tile(&self.text_presets))
+                .chain(
+                    self.text_presets
+                        .iter()
+                        .filter(|preset| crate::presets::is_caption_style(&preset.id))
+                        .map(|preset| TextPresetData {
+                            sample: "Text".into(),
+                            ..preset_card(preset)
+                        }),
+                )
                 .collect(),
         );
         sync(
             &models.caption_templates_grid,
-            self.text_presets
-                .iter()
-                .filter(|preset| preset.id.starts_with("concat.cc-tpl"))
-                .map(|preset| TextPresetData {
-                    sample: "THE QUICK BROWN FOX".into(),
-                    ..preset_card(preset)
-                })
+            std::iter::once(none_style_tile(&self.text_presets))
+                .chain(
+                    self.text_presets
+                        .iter()
+                        .filter(|preset| preset.id.starts_with("concat.cc-tpl"))
+                        .map(|preset| TextPresetData {
+                            sample: "THE QUICK BROWN FOX".into(),
+                            ..preset_card(preset)
+                        }),
+                )
                 .collect(),
         );
         // The Captions page's list: every caption on the lanes, in time
@@ -2051,6 +2059,14 @@ impl Studio {
         );
         app.global::<crate::ui::CaptionList>()
             .set_selected_id(self.sole_selection().unwrap_or_default().into());
+        // The caption under the playhead, so its row reads so — teal,
+        // apart from the selected row's accent wash.
+        let playhead_id = crate::panes::captions::playhead_caption(
+            self.doc(),
+            doc_view::tick(f64::from(self.playhead)),
+        );
+        app.global::<crate::ui::CaptionList>()
+            .set_playhead_id(playhead_id.unwrap_or_default().into());
         let picked = crate::panes::captions::caption_style_id(self);
         if let Some(preset) = self.text_presets.iter().find(|preset| preset.id == picked) {
             let styles = app.global::<crate::ui::CaptionStyles>();
@@ -2139,30 +2155,6 @@ impl Studio {
             .map_or(-1, |index| index as i32);
         if animation.get_library_current() != library_current {
             animation.set_library_current(library_current);
-        }
-        // The library rows' preview words: the current caption's own,
-        // so each row animates the words its pick would animate — the
-        // selected caption's, else the first caption's on the lane
-        // whose look the tab shows; CapCut's tile sample ("ABC123")
-        // where there is no caption yet. Published only when they change, so
-        // a publish does not rebuild the rows' word lists under them.
-        let (preview_words, preview_real) =
-            crate::panes::captions::preview_words(self.doc(), self.sole_selection().as_deref());
-        let preview_words: Vec<SharedString> = preview_words
-            .iter()
-            .map(|word| SharedString::from(word.as_str()))
-            .collect();
-        let held: Vec<SharedString> = {
-            let model = animation.get_preview_words();
-            (0..model.row_count())
-                .filter_map(|row| model.row_data(row))
-                .collect()
-        };
-        if held != preview_words {
-            animation.set_preview_words(ModelRc::new(VecModel::from(preview_words)));
-        }
-        if animation.get_preview_words_real() != preview_real {
-            animation.set_preview_words_real(preview_real);
         }
         // The durations the Animations tab's footer shows: the user
         // durations where set, 0.5 s where none is — the default the
@@ -3127,6 +3119,29 @@ pub(crate) fn preset_card(preset: &TextPreset) -> TextPresetData {
             true,
         ),
     }
+}
+
+/// The None tile that opens the Styles and Templates grids: the plain
+/// "default" look — CapCut's first tile is no style at all — drawn as a
+/// grey Ø, still, with no plate or stroke. Its id stays "default", so
+/// picking it restyles the lanes to the plain look (`caption_base`
+/// treats "default" as no preset) and the grid's selected border
+/// follows it through `CaptionStyles.current`.
+fn none_style_tile(presets: &[TextPreset]) -> TextPresetData {
+    let mut tile = presets
+        .iter()
+        .find(|preset| preset.id == "default")
+        .map(preset_card)
+        .unwrap_or_default();
+    tile.id = "default".into();
+    tile.name = "".into();
+    tile.sample = "Ø".into();
+    tile.fill = slint::Color::from_rgb_u8(0x8b, 0x93, 0xa7);
+    tile.plated = false;
+    tile.stroke_width = 0.0;
+    tile.enter_place = -1;
+    tile.cycle_place = -1;
+    tile
 }
 
 /// Where a move or a loop named `kind` sits in its picker's list; -1 for

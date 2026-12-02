@@ -733,6 +733,56 @@ impl Studio {
             .collect()
     }
 
+    /// The clips a Basic-panel edit — a title's look, or its scale,
+    /// position or turn — writes to. A caption's look used to be
+    /// implicitly every caption's on its lane ([`Self::style_targets`]),
+    /// with no toggle; now the panel's "Apply to all" box decides:
+    /// checked (a caption's default) the whole lane, unchecked the
+    /// selected caption alone. A plain title's box starts unchecked —
+    /// one title alone — and checked writes to every title in the
+    /// project, the Animate panel's scope. Anything that is not a title
+    /// keeps the selection's own targets: a transform field on a
+    /// picture clip is not a Basic-panel edit.
+    pub fn text_style_targets(&self) -> Vec<String> {
+        let Some(first) = self.selection.first() else {
+            return Vec::new();
+        };
+        let Some(clip) = self.clip(first) else {
+            return Vec::new();
+        };
+        if self.kind(clip) != Kind::Text {
+            return self.edit_targets();
+        }
+        if self.is_caption(first) {
+            if self.text_apply_to_all {
+                self.style_targets()
+            } else {
+                self.edit_targets()
+            }
+        } else if self.text_apply_to_all {
+            self.text_apply_targets()
+        } else {
+            self.edit_targets()
+        }
+    }
+
+    /// Every title in the project, the selected one first: what a plain
+    /// title's Basic "Apply to all" writes to — the same scope as the
+    /// Animate panel's box (`motion_apply_targets`), titles only. Clips
+    /// on locked lanes are left out, as a batch leaves them out; the
+    /// panel's own clip is written even so, as a lone selection is today.
+    fn text_apply_targets(&self) -> Vec<String> {
+        let Some(first) = self.selection.first().cloned() else {
+            return Vec::new();
+        };
+        let mut ids = vec![first.clone()];
+        ids.extend(self.clips().into_iter().filter_map(|(id, clip)| {
+            (id != first && !self.lane_locked(clip.lane) && self.kind(clip) == Kind::Text)
+                .then_some(id)
+        }));
+        ids
+    }
+
     /// The titles a change to a title's look writes to: [`Self::edit_targets`],
     /// except that a caption selected alone stands for every title on its
     /// caption lane - a caption lane has one look, so restyling a caption

@@ -150,15 +150,25 @@ impl Studio {
     pub(super) fn stage_clips(&self) -> Vec<(String, &Item)> {
         let doc = self.doc();
         let playhead = doc_view::tick(f64::from(self.playhead));
+        // The captions under the playhead, with the boundary hold: at the
+        // exact instant one caption ends and the next begins, the outgoing
+        // caption is still under the playhead, so the overlay, the
+        // hit-test and the list's playhead row hold its final frame
+        // instead of switching to the incoming caption's first frame.
+        // Preview only: export timing is untouched.
+        let held = crate::panes::captions::captions_at(doc, playhead);
         // The lanes come bottom first, and each lane's items in time
         // order, so the stack's order is the order they come in.
         doc_view::items(doc)
             .into_iter()
-            .filter(|(_, clip)| {
+            .filter(|(id, clip)| {
                 self.kind(clip).is_visual()
                     && doc_view::lane(doc, clip.lane).is_some_and(|lane| lane.visible)
-                    && clip.start <= playhead
-                    && playhead < doc_view::end(clip)
+                    && if crate::panes::captions::is_caption(doc, id.as_str()) {
+                        held.iter().any(|held| held.as_str() == id.as_str())
+                    } else {
+                        clip.start <= playhead && playhead < doc_view::end(clip)
+                    }
             })
             .map(|(id, clip)| (id.to_string(), clip))
             .collect()
@@ -170,6 +180,15 @@ impl Studio {
             .map(|(id, clip)| {
                 let footprint = self.footprint(clip);
                 let selected = self.selection.contains(&id);
+                // The caption's words for the canvas editor and its
+                // floating toolbar, with the look the editor prints them
+                // in: the face, the size as a share of the frame's height
+                // at the clip's scale, the fill, and which way the lines
+                // sit. Anything else carries none of it, and the editor
+                // stays shut.
+                let caption = crate::panes::captions::is_caption(self.doc(), &id)
+                    .then(|| doc_view::title(clip))
+                    .flatten();
                 let mut item = StageItemData {
                     id: id.as_str().into(),
                     kind: kind_of(self.doc(), clip),
@@ -181,6 +200,27 @@ impl Studio {
                     rotation: footprint.rotation as f32,
                     scale: clip.picture.scale.value as f32,
                     mask: -1,
+                    text: caption
+                        .map_or_else(String::new, |title| title.content.clone())
+                        .into(),
+                    is_caption: caption.is_some(),
+                    text_size: caption.map_or(0.0, |title| {
+                        (title.font_size * clip.picture.scale.value) as f32
+                    }),
+                    text_color: caption.map_or_else(
+                        || slint::Color::from_rgb_u8(255, 255, 255),
+                        |title| doc_view::to_slint(title.color),
+                    ),
+                    text_align: caption.map_or(1, |title| match title.align {
+                        concat_doc::model::TextAlign::Left => 0,
+                        concat_doc::model::TextAlign::Right => 2,
+                        _ => 1,
+                    }),
+                    text_font: caption
+                        .map_or_else(String::new, |title| title.font_family.clone())
+                        .into(),
+                    text_weight: caption.map_or(400, |title| title.font_weight as i32),
+                    editing: self.caption_editing.as_deref() == Some(id.as_str()),
                     ..Default::default()
                 };
                 // The mask's outline and grips, on the one clip selected.
@@ -264,8 +304,11 @@ impl Studio {
         // As on the lanes: what the inspector holds for the current
         // selection lands before the selection changes under it - and a
         // press on the floor, which clears it, is the commonest way out of
-        // a title's text field.
+        // a title's text field. A press is the canvas editor's way out
+        // too: the field goes away, and the words it holds land with the
+        // flush above.
         self.flush_commit();
+        self.caption_editing = None;
         let Some(id) = self.stage_hit(x, y) else {
             if !additive {
                 self.selection.clear();
@@ -313,6 +356,38 @@ impl Studio {
             origins,
             from: (x, y),
         };
+    }
+
+    /// A double-click on the stage: a caption under the pointer opens
+    /// its words for editing on the canvas, with a caret in them; anything
+    /// else closes the canvas editor. Never seeks — a canvas caption
+    /// click does not move the playhead, and neither does its
+    /// double-click — and the caption becomes the sole selection, so the
+    /// words the field writes land on it alone.
+    pub fn stage_caption_double_clicked(&mut self, x: f32, y: f32) {
+        self.flush_commit();
+        match self
+            .stage_hit(f64::from(x), f64::from(y))
+            .filter(|id| crate::panes::captions::is_caption(self.doc(), id))
+        {
+            Some(id) => {
+                self.selection = vec![id.clone()];
+                self.transition_selected = None;
+                self.caption_editing = Some(id);
+            }
+            None => self.caption_editing = None,
+        }
+    }
+
+    /// The canvas editor's way out: the words land as one undo step, and
+    /// the field goes away. A blur from elsewhere — a stage press, a
+    /// grip, the toolbar — lands here too; a stale id is ignored.
+    pub fn caption_edit_end(&mut self, id: &str) {
+        if self.caption_editing.as_deref() != Some(id) {
+            return;
+        }
+        self.caption_editing = None;
+        self.clip_commit();
     }
 
     /// Where a picture's bounds pull to on one axis. Every candidate is a

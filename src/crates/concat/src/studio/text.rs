@@ -125,8 +125,9 @@ impl Studio {
             self.style_words(&id, start, end, &patch);
             return;
         }
-        // A caption's colours are its lane's: every caption's.
-        let ids = self.style_targets();
+        // A caption's colours are its lane's while its Basic "Apply to
+        // all" is on, its own when off — see `text_style_targets`.
+        let ids = self.text_style_targets();
         if ids.is_empty() {
             return;
         }

@@ -249,7 +249,20 @@ impl Studio {
                                     (studio.playhead - screen * 0.05).max(0.0);
                             }
                         }
-                        if position >= end {
+                        // A caption-animation tile preview stops at its
+                        // tab's stop point: the playhead lands exactly
+                        // there and playback pauses, so the In entrance
+                        // is seen just after it starts, the Out exit is
+                        // seen with the caption gone, and a Loop is seen
+                        // a cycle short of the caption's end. The stop
+                        // is spent on firing; a later play is ordinary.
+                        if let Some(stop) = studio.preview_stop_at.filter(|stop| position >= *stop)
+                        {
+                            studio.preview_stop_at = None;
+                            studio.playhead = stop;
+                            studio.pause();
+                            studio.request_preview();
+                        } else if position >= end {
                             studio.pause();
                         } else {
                             studio.request_preview();
@@ -275,6 +288,9 @@ impl Studio {
         }
         let was_playing = self.playing;
         self.playing = false;
+        // A tile preview ends here too: a hand pause is the preview
+        // over, so a stale stop point must not pause a later play.
+        self.preview_stop_at = None;
         self.transport.stop();
         self.host.playback.pause();
         // The textures playback streamed through are let go once it stops.
@@ -297,7 +313,11 @@ impl Studio {
             }
             return;
         }
-        // The timeline was clicked: it has the monitor back.
+        // The timeline was clicked: it has the monitor back. A seek
+        // from anywhere else ends a tile preview too: the stop point
+        // belonged to the caption the preview started on, not to
+        // wherever the playhead goes next.
+        self.preview_stop_at = None;
         self.close_source();
         self.playhead = seconds.max(0.0);
         if self.prefs.playhead_stops_at_end {
@@ -317,7 +337,25 @@ impl Studio {
     /// refuses and `play_toggle` hands the take the press, so neither
     /// fights it.
     pub fn preview_from(&mut self, start: f32) {
+        self.preview_from_until(start, None);
+    }
+
+    /// A caption-animation tile's preview: as [`preview_from`], but
+    /// playback pauses itself at `stop_at` — the picked tab's stop
+    /// point — instead of running to the timeline's end. The stop is
+    /// armed after the seek, so the seek's own clearing of a previous
+    /// preview's stop does not disarm this one; a later seek, or a
+    /// hand pause, clears it. A re-click re-seeks to the same start
+    /// and re-arms the same stop, so the preview replaces and
+    /// restarts. Nothing stops when `stop_at` is `None`.
+    pub fn preview_from_until(&mut self, start: f32, stop_at: Option<f32>) {
         self.seek(start);
+        // Arm the stop only where the playhead actually landed on the
+        // start: a voiceover take can refuse the seek, and a stop
+        // armed then would pause some later, unrelated play.
+        if self.playhead == start {
+            self.preview_stop_at = stop_at;
+        }
         if !self.playing {
             self.play_toggle();
         }
