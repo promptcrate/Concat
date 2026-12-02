@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.snapshot-impact"
+name = "Snapshot Impact"
+kind = "effect"
+category = "Flash"
+order = 93
+intensity = "amount"
+description = "A snapshot flash and impact: a bright burst and a punch in, fading as it lands."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
