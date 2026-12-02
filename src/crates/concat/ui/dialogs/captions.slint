@@ -113,9 +113,9 @@ export global CaptionAnimation {
     in property <[string]> preview-words;
     /// Whether `preview-words` are the caption's real words: false
     /// where there is no caption on the lane yet, or the caption is
-    /// empty — then the rows show the study caption's words instead
-    /// ("Watch this pop"), marked as sample here and in the row's
-    /// comment, never passed off as the caption's own.
+    /// empty — then the rows show CapCut's tile sample ("ABC123")
+    /// instead, marked as sample here and in the row's comment, never
+    /// passed off as the caption's own.
     in property <bool> preview-words-real;
     callback motion-changed(field: ClipField, value: float);
     callback reveal-changed(on: bool);
@@ -289,16 +289,16 @@ export component CaptionAnimRow inherits Rectangle {
     /// the caption's own words word-by-word (Part 4).
     /// FALLBACK, marked here and by `preview-words-real`: where there
     /// is no caption on the lane yet, or the caption is empty, the
-    /// words are the study caption's ("Watch this pop") — sample
-    /// words, shown only because there is nothing real to show.
-    /// FIT: the tile is 58 px wide at 9 px, sized for the study
-    /// caption (14 characters); a long caption shows its opening
-    /// words only, up to that width, never cut mid-word — Rust caps
-    /// the list before it reaches this row. Honest limit, kept here
-    /// and not faked: the engine has NO per-word colour channel, so
-    /// the RENDER still brightens/dims the live word — a lighter
-    /// indigo at full opacity against the base indigo dimmed to 0.45
-    /// for the rest — while the TILE shows the entry's real highlight
+    /// words are CapCut's tile sample ("ABC123") — sample words, shown
+    /// only because there is nothing real to show.
+    /// FIT: the tile is 58 px wide at 9 px, sized for 14 characters; a
+    /// long caption shows its opening words only, up to that width,
+    /// never cut mid-word — Rust caps the list before it reaches this
+    /// row. Honest limit, kept here and not faked: the engine has NO
+    /// per-word colour channel, so the RENDER still brightens/dims the
+    /// live word — a lighter indigo at full opacity against the base
+    /// indigo dimmed to 0.45 for the rest — while the TILE shows the
+    /// entry's real highlight
     /// colour (yellow/green active word, black bar) from `hl-color`.
     /// Per-word scale is likewise impossible in the engine, so the
     /// live word does not grow in the render; only its brightness
@@ -687,7 +687,7 @@ export component CaptionsForm inherits VerticalLayout {
             }
 
             if !root.data.ready: Text {
-                text: I18n.t("captions.downloadTranscriberModelFirst");
+                text: I18n.t("captions.generateDownloadsModel");
                 color: Theme.fg-muted;
                 font-size: Theme.fs-prose;
                 wrap: word-wrap;
@@ -881,7 +881,9 @@ export component CaptionsForm inherits VerticalLayout {
                 large: true;
                 glyph: Glyph.text-mark;
                 label: root.from-voice ? I18n.t("captions.generateCaptions") : I18n.t("captions.addCaptions");
-                enabled: root.from-voice ? root.data.ready && root.data.source >= 0 : root.draft != "";
+                // No model installed yet is no bar: Generate fetches Tiny
+                // first, then captions the clip.
+                enabled: root.from-voice ? root.data.source >= 0 : root.draft != "";
                 clicked => { root.begin(); }
             }
 
