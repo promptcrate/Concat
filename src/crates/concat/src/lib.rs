@@ -1882,14 +1882,14 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         }));
     let weak = app.as_weak();
     app.global::<crate::ui::CaptionAnimation>()
-        .on_animation_picked(on_window!(|state, index: i32| {
+        .on_animation_picked(on_window!(|state, index: i32, slot: i32| {
             let apply_to_all = if let Some(app) = weak.upgrade() {
                 app.global::<crate::ui::CaptionAnimation>()
                     .get_apply_to_all()
             } else {
                 false
             };
-            state.apply_caption_animation(index, apply_to_all);
+            state.apply_caption_animation(index, slot, apply_to_all);
         }));
     // The Captions page's list: each row's action reaches the Captions
     // pane as a message, which selects the row's caption first.
@@ -2095,6 +2095,23 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     editor.on_stage_released(on_window!(|state| {
         state.stage_released();
     }));
+    // A double-click on a caption on the canvas: its words open for
+    // editing there, with a caret in them.
+    editor.on_caption_double_clicked(on_window!(|state, x: f32, y: f32| {
+        state.stage_caption_double_clicked(x, y);
+    }));
+    // The canvas toolbar's Duplicate: this caption alone, so a
+    // multi-selection does not come along with it.
+    editor.on_caption_duplicated(on_window!(|state, id: SharedString| {
+        state.flush_commit();
+        state.selection = vec![id.to_string()];
+        state.transition_selected = None;
+        state.duplicate_selected();
+    }));
+    // The canvas editor's way out: the words land as one undo step.
+    editor.on_caption_edit_ended(on_window!(|state, id: SharedString| {
+        state.caption_edit_end(id.as_str());
+    }));
 
     // ── the cutout ──
     editor.on_cutout_mode(on_window!(|state, mode: i32| {
@@ -2152,6 +2169,20 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             state.selection = vec![id.to_string()];
         }
         state.menu_target = Some(id.to_string());
+    }));
+    // The canvas toolbar's "…": the same rows, on the stage's own token,
+    // so the lanes' menu stays shut and the one over the canvas opens.
+    editor.on_stage_menu_requested(on_window!(|state, id: SharedString| {
+        state.menu_media = None;
+        if state.clip(id.as_str()).is_none() {
+            state.menu_target = None;
+            return;
+        }
+        if !state.selection.iter().any(|held| held == id.as_str()) {
+            state.selection = vec![id.to_string()];
+        }
+        state.menu_target = Some(id.to_string());
+        state.stage_menu_token += 1;
     }));
     // The bin's cards share the menu's rows and token with the clips; which
     // one was asked for is what the two targets below remember.
@@ -2693,6 +2724,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     app.on_model_remove(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelRemove(id.to_string())));
+    }));
+    app.on_model_verify(on_window!(|state, id: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::ModelVerify(id.to_string())));
     }));
     app.on_model_choose_file(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelChooseFile(id.to_string())));

@@ -1107,6 +1107,10 @@ pub struct Studio {
     pub media_focused: bool,
     pub playhead: f32,
     pub playing: bool,
+    /// Where a caption-animation tile preview pauses itself, set by
+    /// `preview_from_until` and spent by the transport timer; `None`
+    /// is ordinary playback. Cleared by any seek or hand pause.
+    preview_stop_at: Option<f32>,
     transport: slint::Timer,
     /// The phone's lanes carrying on after a finger throws them, and the
     /// beat that moves them while they do; see `panes::glide`.
@@ -1156,6 +1160,13 @@ pub struct Studio {
     /// and not a clip's: the two share one set of rows and one token.
     pub menu_media: Option<String>,
     pub menu_token: i32,
+    /// The caption being edited on the canvas, by id: its words are in
+    /// the field over its box, and its toolbar is up. None when no
+    /// canvas editor is open.
+    pub caption_editing: Option<String>,
+    /// The stage menu's token: the clip menu the canvas toolbar's "…"
+    /// opens, apart from the lanes' own — one token would open both.
+    pub stage_menu_token: i32,
     /// The run of one kind of continuous message being folded into one
     /// line of the activity trail; see `note_activity`.
     activity_burst: Option<crate::panes::Burst>,
@@ -1203,6 +1214,15 @@ pub struct Studio {
     /// shared with the Captions page's footer, whose flag Rust reads
     /// straight from the CaptionAnimation global at pick time.
     pub animate_apply_to_all: bool,
+    /// The Basic panel's "Apply to all" checkbox, as the panel last
+    /// pushed it: when on, a title's look or transform edit lands on
+    /// every caption on its lane, or every title in the project for a
+    /// plain title (see [`Studio::text_style_targets`]); when off, the
+    /// edit lands on the selected clip alone. A caption's box starts
+    /// checked, a plain title's unchecked — CapCut's Basic defaults.
+    /// Per panel, not shared with the Animate panel's box or the
+    /// Captions page's footer, whose flags live on their own panels.
+    pub text_apply_to_all: bool,
     /// Bumped when the library should show its Media page: a file the
     /// editor just made and put in the bin. See `Editor.media-jump-token`.
     pub media_jump: i32,
@@ -3019,6 +3039,7 @@ impl Studio {
             playhead: 0.0,
             // ~20px a second: a ten-second cut fits a pane at its default width.
             playing: false,
+            preview_stop_at: None,
             transport: slint::Timer::default(),
             coast: crate::panes::glide::Coast::default(),
             glide_beat: slint::Timer::default(),
@@ -3040,6 +3061,8 @@ impl Studio {
             menu_target: None,
             menu_media: None,
             menu_token: 0,
+            caption_editing: None,
+            stage_menu_token: 0,
             activity_burst: None,
             toast: ToastState::default(),
             on_start: true,
@@ -3060,6 +3083,7 @@ impl Studio {
             inspector_jump: (0, "", ""),
             animate_jump_selection: None,
             animate_apply_to_all: false,
+            text_apply_to_all: false,
             media_jump: 0,
             captions_jump: 0,
             captions_anim_jump: 0,

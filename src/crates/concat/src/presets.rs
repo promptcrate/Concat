@@ -460,6 +460,52 @@ pub fn dir(dirs: &AppDirs) -> PathBuf {
     dirs.config.join("text-presets")
 }
 
+/// The caption styles ship: twenty-eight looks a caption lane can
+/// take — eight in the consumer-editor set and six in the
+/// word-highlight set, plus the fourteen Pass-8 styles (Build #13,
+/// Stream A) — each one carrying the animation its look moves with,
+/// or none where the look is still by design (see
+/// CAPCUT-REDESIGN-NOTES.md). The Pass-8 styles carry no `runs`:
+/// a caption lane's look strips them, so a style that needs one
+/// would not survive being picked. The Styles grid shows exactly
+/// these, in the library's order — not the whole 660-preset shelf.
+pub const CAPTION_STYLE_IDS: [&str; 28] = [
+    "concat.karaoke-pop",
+    "concat.word-pop",
+    "concat.bounce",
+    "concat.typewriter",
+    "concat.neon-glow",
+    "concat.highlight",
+    "concat.bold-pop",
+    "concat.wave",
+    "concat.hormozi-pill",
+    "concat.mrbeast-bold",
+    "concat.karaoke-highlight",
+    "concat.keyword-colour",
+    "concat.clean-minimal",
+    "concat.emphasis-supersize",
+    "concat.caption-white-on-black",
+    "concat.caption-black-on-white",
+    "concat.caption-black-white-stroke",
+    "concat.caption-white-black-stroke",
+    "concat.caption-white-on-purple",
+    "concat.caption-black-on-yellow",
+    "concat.caption-blue-light-outline",
+    "concat.caption-black-white-outline",
+    "concat.caption-mint-on-black",
+    "concat.caption-pink-white-outline",
+    "concat.caption-black-green-stroke",
+    "concat.caption-orange-yellow-outline",
+    "concat.caption-black-yellow-stroke",
+    "concat.caption-sky-white-outline",
+];
+
+/// Whether a preset id is one of the 28 caption looks the Styles grid
+/// shows.
+pub fn is_caption_style(id: &str) -> bool {
+    CAPTION_STYLE_IDS.contains(&id)
+}
+
 /// The presets that ship with the app: the files under text-presets/,
 /// embedded at build time (see build.rs), read exactly as a user's are.
 /// In the order their files ask for, then by name.
@@ -675,52 +721,18 @@ mod tests {
         }
     }
 
-    /// The caption styles ship: twenty-eight looks a caption lane can
-    /// take — eight in the consumer-editor set and six in the
-    /// word-highlight set, plus the fourteen Pass-8 styles (Build #13,
-    /// Stream A) — each one carrying the animation its look moves with,
-    /// or none where the look is still by design (see
-    /// CAPCUT-REDESIGN-NOTES.md). The Pass-8 styles carry no `runs`:
-    /// a caption lane's look strips them, so a style that needs one
-    /// would not survive being picked.
+    /// The 28 caption looks all ship, and the fourteen Pass-8 styles
+    /// carry no `runs` and sample CapCut's word "Text".
     #[test]
     fn the_caption_styles_ship() {
+        assert_eq!(CAPTION_STYLE_IDS.len(), 28);
         let presets = builtin();
         let ids: Vec<&str> = presets.iter().map(|preset| preset.id.as_str()).collect();
-        for id in [
-            "concat.karaoke-pop",
-            "concat.word-pop",
-            "concat.bounce",
-            "concat.typewriter",
-            "concat.neon-glow",
-            "concat.highlight",
-            "concat.bold-pop",
-            "concat.wave",
-            "concat.hormozi-pill",
-            "concat.mrbeast-bold",
-            "concat.karaoke-highlight",
-            "concat.keyword-colour",
-            "concat.clean-minimal",
-            "concat.emphasis-supersize",
-        ] {
+        for id in CAPTION_STYLE_IDS {
             assert!(ids.contains(&id), "{id} is missing");
         }
-        for id in [
-            "concat.caption-white-on-black",
-            "concat.caption-black-on-white",
-            "concat.caption-black-white-stroke",
-            "concat.caption-white-black-stroke",
-            "concat.caption-white-on-purple",
-            "concat.caption-black-on-yellow",
-            "concat.caption-blue-light-outline",
-            "concat.caption-black-white-outline",
-            "concat.caption-mint-on-black",
-            "concat.caption-pink-white-outline",
-            "concat.caption-black-green-stroke",
-            "concat.caption-orange-yellow-outline",
-            "concat.caption-black-yellow-stroke",
-            "concat.caption-sky-white-outline",
-        ] {
+        // The Pass-8 styles are the second half of the list.
+        for id in CAPTION_STYLE_IDS[14..].iter().copied() {
             let preset = presets
                 .iter()
                 .find(|preset| preset.id == id)
