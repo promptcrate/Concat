@@ -611,6 +611,9 @@ export component PhoneEditor inherits Rectangle {
             see-through: Editor.see-through;
             stage-items: Editor.stage-items;
             stage-guides: Editor.stage-guides;
+            stage-menu-items: Editor.menu-items;
+            stage-menu-height: Editor.menu-height;
+            stage-menu-token: Editor.stage-menu-token;
             stroke-path: Editor.stroke-path;
             stroke-width: Editor.stroke-width;
             stroke-erase: Editor.stroke-erase;
@@ -632,6 +635,15 @@ export component PhoneEditor inherits Rectangle {
             }
             stage-dragged(x, y, snap) => { Editor.stage-dragged(x, y, snap); }
             stage-released => { Editor.stage-released(); }
+            caption-double-clicked(x, y) => {
+                Editor.blur();
+                Editor.caption-double-clicked(x, y);
+            }
+            caption-duplicated(id) => { Editor.caption-duplicated(id); }
+            caption-text-edited(text, caret) => { Editor.clip-set-words(text, caret); }
+            caption-edit-ended(id) => { Editor.caption-edit-ended(id); }
+            stage-menu-requested(id) => { Editor.stage-menu-requested(id); }
+            stage-menu-selected(id) => { Editor.menu-selected(id); }
         }
     }
 
