@@ -1,0 +1,14 @@
+id = "concat.caption-white-on-purple"
+name = "White on Purple"
+language = "Latin"
+order = 51
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#ffffff"
+background = "#ab5abd"
+shadow = false
