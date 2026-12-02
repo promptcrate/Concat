@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "concat.blink-open"
+name = "Blink Open"
+kind = "effect"
+category = "Basic"
+order = 93
+description = "A blink open: the picture appearing through a growing circle, like an eye opening."
+
+[[param]]
+key = "progress"
+label = "Progress"
+min = 0
+max = 1
+default = 0
+step = 0.01
+animate = true
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
