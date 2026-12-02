@@ -889,152 +889,6 @@ component MediaGrid inherits Rectangle {
     }
 }
 
-// ── the stock library ────────────────────────────────────────────────────────
-
-// One clip of the built-in stock library, as Rust publishes it: the id
-// Rust is handed back when the card is clicked, the name the card shows,
-// how long it runs, and its still, already decoded. The clips ship in
-// the app, so the still is always there; there is no empty state here.
-export struct StockClipData {
-    id: string,
-    name: string,
-    /// seconds
-    duration: float,
-    thumbnail: image,
-}
-
-/// The built-in stock library: the clips that ship in the app, in the
-/// order the Media page shows them. Rust publishes `items` — the list
-/// never changes — and a card's click comes back through `added`, which
-/// lays the clip at the playhead.
-export global StockLibrary {
-    in property <[StockClipData]> items;
-    callback added(id: string);
-}
-
-// A stock card: the still, its length stamped on it, and the name under
-// it — the bin's card, without the bin's selection, removal, or drag. A
-// click lays the clip at the playhead, the way a catalogue card's click
-// applies it; there is nothing to select first, and nothing to take out.
-component StockCard inherits Rectangle {
-    in property <StockClipData> stock-clip;
-
-    callback added();
-
-    card := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.added(); }
-        double-clicked => { root.added(); }
-
-        thumb := Rectangle {
-            y: 0;
-            height: root.width * 9 / 16;
-            border-radius: Theme.r-lg;
-            background: Theme.kind-video-well;
-            border-width: 1px;
-            border-color: card.has-hover ? Theme.accent : Theme.line;
-            clip: true;
-
-            animate border-color { duration: 120ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
-
-            if root.stock-clip.thumbnail.width > 0: Image {
-                width: parent.width;
-                height: parent.height;
-                source: root.stock-clip.thumbnail;
-                image-fit: cover;
-            }
-
-            if root.stock-clip.thumbnail.width == 0: Icon {
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                glyph: Glyph.film;
-                size: 26px;
-                tint: Theme.kind-video.with-alpha(0.32);
-            }
-
-            // Its length, bottom right, on its own scrim because what is
-            // behind it is a video frame and cannot be relied on for
-            // contrast — the bin's stamp, in the same place.
-            Rectangle {
-                x: parent.width - self.width - 4px;
-                y: parent.height - self.height - 4px;
-                width: stamp.width + 7px;
-                height: stamp.height + 2px;
-                border-radius: Theme.r-xs;
-                background: Theme.scrim;
-
-                stamp := Text {
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    text: Fmt.short-duration(root.stock-clip.duration);
-                    color: Theme.on-scrim;
-                    font-family: Theme.font-technical;
-                    font-size: Theme.fs-xs;
-                }
-            }
-
-            // The add, top right on hover: the card's whole job, made
-            // visible where the pointer already is.
-            if card.has-hover: Rectangle {
-                x: parent.width - self.width - 4px;
-                y: 4px;
-                width: 20px;
-                height: 20px;
-                border-radius: Theme.r-xs;
-                background: Theme.accent;
-
-                Icon {
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    glyph: Glyph.plus;
-                    size: 11px;
-                    tint: Theme.on-accent;
-                }
-            }
-        }
-
-        Text {
-            y: thumb.height + 4px;
-            width: root.width;
-            height: 14px;
-            text: root.stock-clip.name;
-            color: card.has-hover ? Theme.fg : Theme.fg-muted;
-            font-size: Theme.fs-sm;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-    }
-}
-
-// The stock shelf, in the same columns as the bin's grid: the same
-// auto-fill arithmetic, so a stock card sits where a bin card would.
-component StockGrid inherits Rectangle {
-    in property <[StockClipData]> items;
-
-    callback added(id: string);
-
-    property <length> gap: Theme.gap;
-    property <length> min-card: 88px;
-
-    property <int> cols: Math.max(1,
-        Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
-    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
-    /// thumbnail + the 4px gap + one line of label
-    property <length> card-h: root.card-w * 9 / 16 + 4px + 14px;
-    property <int> rows: Math.ceil(root.items.length / root.cols);
-
-    height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
-
-    for entry[index] in root.items: StockCard {
-        x: Math.mod(index, root.cols) * (root.card-w + root.gap);
-        y: Math.floor(index / root.cols) * (root.card-h + root.gap);
-        width: root.card-w;
-        height: root.card-h;
-        stock-clip: entry;
-        added => { root.added(entry.id); }
-    }
-}
-
 // ── the catalogue pages ──────────────────────────────────────────────────────
 
 // One entry of the transitions or effects catalogue. Display data only: the
@@ -2516,10 +2370,6 @@ export component MediaPane inherits Rectangle {
     /// how many of the whole bin are selected, not how many of `items` are
     in property <int> selected-count;
     in property <bool> importing;
-    // The built-in stock library lives on the StockLibrary global
-    // beside it: Rust publishes the list once, and a card's click
-    // comes back through the global's `added` — not through this
-    // pane, which would have to forward both through the seat.
 
     /// What the bin is narrowed to. Rust's: a row of the sidebar reports
     /// its pick and the answer comes back here, so the editor can narrow
@@ -2585,6 +2435,10 @@ export component MediaPane inherits Rectangle {
     callback text-style-default();
 
     callback import-media();
+    /// The free-stock button under the bin: opens the free stock site
+    /// in the system browser, where a clip is downloaded and then
+    /// imported like any other file.
+    callback browse-stock-online();
     callback filter-changed(filter: MediaFilter);
     /// The sort dropdown beside the import button picked a new order.
     callback sort-changed(index: int);
@@ -3417,29 +3271,21 @@ export component MediaPane inherits Rectangle {
                         }
                     }
 
-                    // Stock Footage: the clips that ship in the app, under
-                    // the bin and apart from it — they are not imports, so
-                    // they are not filtered, sorted, or removed with the
-                    // bin, and they show while the bin is still empty.
-                    // A click lays one at the playhead.
-                    if root.tab == 0 && StockLibrary.items.length > 0: VerticalLayout {
+                    // Free stock footage lives online, not in the app:
+                    // the button opens the free stock site in the
+                    // browser, and a clip downloaded there comes in
+                    // through Import above, like any other file.
+                    if root.tab == 0: VerticalLayout {
                         padding-left: 8px;
                         padding-right: 8px;
                         padding-bottom: 8px;
                         spacing: 8px;
 
-                        Text {
-                            text: I18n.t("mediaPane.stockFootage");
-                            color: Theme.fg;
-                            font-size: Theme.fs-sm;
-                            font-weight: Theme.weight-title;
-                            vertical-alignment: center;
-                        }
-
-                        StockGrid {
-                            horizontal-stretch: 1;
-                            items: StockLibrary.items;
-                            added(id) => { StockLibrary.added(id); }
+                        ImportButton {
+                            height: Theme.h;
+                            label: I18n.t("mediaPane.browseStockOnline");
+                            glyph: Glyph.arrow-up-right;
+                            clicked => { root.browse-stock-online(); }
                         }
                     }
 
