@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.fall-negative"
+name = "Fall Negative"
+kind = "filter"
+category = "Color"
+order = 93
+intensity = "amount"
+description = "Autumn inverted: every colour turned to its negative, leaves to blue and sky to gold."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
