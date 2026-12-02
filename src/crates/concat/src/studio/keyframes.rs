@@ -2049,9 +2049,6 @@ impl Studio {
             &models.caption_entries,
             crate::panes::captions::caption_entries(self.doc()),
         );
-        // The Media page's Stock Footage section: the built-in clips.
-        // It never changes, so the sync writes it once and leaves it.
-        sync(&models.stock_items, crate::panes::stock::items());
         app.global::<crate::ui::CaptionList>()
             .set_selected_id(self.sole_selection().unwrap_or_default().into());
         let picked = crate::panes::captions::caption_style_id(self);
@@ -2146,8 +2143,8 @@ impl Studio {
         // The library rows' preview words: the current caption's own,
         // so each row animates the words its pick would animate — the
         // selected caption's, else the first caption's on the lane
-        // whose look the tab shows; the study caption's words where
-        // there is no caption yet. Published only when they change, so
+        // whose look the tab shows; CapCut's tile sample ("ABC123")
+        // where there is no caption yet. Published only when they change, so
         // a publish does not rebuild the rows' word lists under them.
         let (preview_words, preview_real) =
             crate::panes::captions::preview_words(self.doc(), self.sole_selection().as_deref());
