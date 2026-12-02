@@ -739,6 +739,12 @@ pub fn reveal(path: &str) -> Result<(), String> {
     opener::reveal(path).map_err(|error| error.to_string())
 }
 
+/// Opens a web address in the system's browser: the free stock footage
+/// site, reached from the Media page's browse button.
+pub fn open_url(url: &str) -> Result<(), String> {
+    opener::open(url).map_err(|error| error.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

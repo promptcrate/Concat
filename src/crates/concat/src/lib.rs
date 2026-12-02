@@ -699,8 +699,6 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             .set_templates(ModelRc::from(models.caption_templates_grid.clone()));
         app.global::<crate::ui::CaptionList>()
             .set_entries(ModelRc::from(models.caption_entries.clone()));
-        app.global::<crate::ui::StockLibrary>()
-            .set_items(ModelRc::from(models.stock_items.clone()));
         // The caption-animation library: the table's entries, with each
         // move and loop as its place in the pickers' lists, -1 for none.
         // It never changes while the process runs, so it is set once.
@@ -1252,6 +1250,16 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             );
         });
     });
+    // Free stock footage lives online, not in the app: the Media page's
+    // button opens the free stock site in the system browser, and a clip
+    // downloaded there comes in through Import above, like any other
+    // file. Only a failure to open the browser is reported; a click that
+    // opens it changes no state.
+    editor.on_browse_stock_online(on_window!(|state| {
+        if let Err(error) = crate::platform::open_url("https://mixkit.co/free-stock-video/") {
+            state.notify(&i18n::tf("mediaPane.browseStockFailed", &[&error]), true);
+        }
+    }));
     // Font files, the way media files come in: the system's picker, and
     // the answer later, on the window's thread.
     editor.on_text_style_default(on_window!(|state| {
@@ -1922,12 +1930,6 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.global::<crate::ui::CaptionList>()
         .on_merged(on_window!(|state, id: SharedString| {
             state.handle(Msg::Captions(CaptionsMsg::ListMerged(id.to_string())));
-        }));
-    // The Media page's Stock Footage section: a card's click lays the
-    // bundled clip at the playhead, through the bin's import.
-    app.global::<crate::ui::StockLibrary>()
-        .on_added(on_window!(|state, id: SharedString| {
-            state.handle(Msg::Media(MediaMsg::StockAdd(id.to_string())));
         }));
     // The Animations tab's four sub-tabs are browse lists over the
     // same library: a row in any tab applies its whole combo through

@@ -675,10 +675,14 @@ mod tests {
         }
     }
 
-    /// The caption styles ship: fourteen looks a caption lane can take —
-    /// eight in the consumer-editor set and six in the word-highlight set
-    /// — each one carrying the animation its look moves with, or none
-    /// where the look is still by design (see CAPCUT-REDESIGN-NOTES.md).
+    /// The caption styles ship: twenty-eight looks a caption lane can
+    /// take — eight in the consumer-editor set and six in the
+    /// word-highlight set, plus the fourteen Pass-8 styles (Build #13,
+    /// Stream A) — each one carrying the animation its look moves with,
+    /// or none where the look is still by design (see
+    /// CAPCUT-REDESIGN-NOTES.md). The Pass-8 styles carry no `runs`:
+    /// a caption lane's look strips them, so a style that needs one
+    /// would not survive being picked.
     #[test]
     fn the_caption_styles_ship() {
         let presets = builtin();
@@ -700,6 +704,32 @@ mod tests {
             "concat.emphasis-supersize",
         ] {
             assert!(ids.contains(&id), "{id} is missing");
+        }
+        for id in [
+            "concat.caption-white-on-black",
+            "concat.caption-black-on-white",
+            "concat.caption-black-white-stroke",
+            "concat.caption-white-black-stroke",
+            "concat.caption-white-on-purple",
+            "concat.caption-black-on-yellow",
+            "concat.caption-blue-light-outline",
+            "concat.caption-black-white-outline",
+            "concat.caption-mint-on-black",
+            "concat.caption-pink-white-outline",
+            "concat.caption-black-green-stroke",
+            "concat.caption-orange-yellow-outline",
+            "concat.caption-black-yellow-stroke",
+            "concat.caption-sky-white-outline",
+        ] {
+            let preset = presets
+                .iter()
+                .find(|preset| preset.id == id)
+                .unwrap_or_else(|| panic!("{id} is missing"));
+            assert!(
+                preset.style.runs.is_empty(),
+                "{id} carries runs a caption lane strips"
+            );
+            assert_eq!(preset.sample, "Text", "{id} samples CapCut's word");
         }
     }
 

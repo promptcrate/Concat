@@ -870,9 +870,6 @@ pub struct Models {
     pub caption_templates_grid: Rc<VecModel<TextPresetData>>,
     /// The Captions page's list: every caption on the lanes, in time order.
     pub caption_entries: Rc<VecModel<CaptionEntryData>>,
-    /// The Media page's Stock Footage section: the built-in clips, in
-    /// the order the section shows them. Set once; it never changes.
-    pub stock_items: Rc<VecModel<StockClipData>>,
 }
 
 impl Models {
@@ -953,7 +950,6 @@ impl Models {
             caption_styles_grid: Rc::new(VecModel::default()),
             caption_templates_grid: Rc::new(VecModel::default()),
             caption_entries: Rc::new(VecModel::default()),
-            stock_items: Rc::new(VecModel::default()),
         }
     }
 }
