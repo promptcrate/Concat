@@ -1553,10 +1553,21 @@ mod tests {
         let catalogue = Catalogue::builtin();
         assert_eq!(
             catalogue.of_kind(Kind::Transition).count(),
-            63,
-            "60 transitions plus flip, shake and diagonal wipe"
+            68,
+            "63 transitions plus lunar cover, woosh, kiosk swap, open and heat rush"
         );
-        assert_eq!(catalogue.packages().count(), 220, "217 packages plus 3");
+        assert_eq!(catalogue.packages().count(), 323, "220 packages plus 103");
+        assert_eq!(
+            catalogue.of_kind(Kind::Filter).count(),
+            131,
+            "69 filters plus 62"
+        );
+        assert_eq!(
+            catalogue.of_kind(Kind::Effect).count(),
+            99,
+            "63 effects plus 36"
+        );
+        assert_eq!(catalogue.of_kind(Kind::Audio).count(), 25, "unchanged");
         // Flip: one flat card turning over, beside Cube's box; Shake: the
         // join trembling, beside the shake effects on one shot; Diagonal
         // Wipe: corner to corner, beside Linear Wipe's straight travel.
@@ -1637,6 +1648,11 @@ mod tests {
             ("concat.diagonal-wipe", Some("wipetl")),
             ("concat.flip", None),
             ("concat.shake-transition", None),
+            ("concat.lunar-cover", Some("circleopen")),
+            ("concat.woosh", Some("slideleft")),
+            ("concat.kiosk-swap", Some("slideleft")),
+            ("concat.open", Some("vertopen")),
+            ("concat.heat-rush", Some("wiperight")),
         ] {
             let pass = catalogue
                 .transition_pass(id, &BTreeMap::new(), 0.4)
@@ -1646,6 +1662,39 @@ mod tests {
                 want,
                 "{id}: the pass carries its xfade"
             );
+        }
+        // The Build #13 transitions carry no knobs: a disc, a rush, a
+        // swap, an opening and a heat sweep, each fixed in shape. They
+        // load, they are transitions, and the cut pass comes back at the
+        // start, the middle and the end, carrying the progress asked for.
+        for (id, category, order) in [
+            ("concat.lunar-cover", "Wipe", 37),
+            ("concat.woosh", "Slide", 38),
+            ("concat.kiosk-swap", "Slide", 39),
+            ("concat.open", "Wipe", 40),
+            ("concat.heat-rush", "Slide", 41),
+        ] {
+            let package = catalogue.get(id).expect("a built-in");
+            assert_eq!(package.kind(), Kind::Transition, "{id}");
+            assert_eq!(package.category(), category, "{id}");
+            assert_eq!(package.manifest.effect.order, order, "{id}");
+            assert!(
+                package.transition().is_some(),
+                "{id} carries a two-input shader"
+            );
+            assert!(package.manifest.params.is_empty(), "{id} carries no knobs");
+            for progress in [0.0, 0.4, 1.0] {
+                let pass = catalogue
+                    .transition_pass(id, &BTreeMap::new(), progress)
+                    .unwrap_or_else(|| panic!("{id} passes at {progress}"));
+                assert_eq!(pass.progress, progress as f32, "{id} at {progress}");
+                assert!(pass.key.contains(id), "{id} is the pass's key");
+                assert!(
+                    pass.source
+                        .contains("fn transition(uv: vec2<f32>, progress: f32)"),
+                    "{id} declares the cut"
+                );
+            }
         }
     }
 
