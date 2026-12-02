@@ -14,6 +14,12 @@ concat-worker.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 
+# SHA-256 for checking a model file already on disk against the table
+# (transcribe.rs, `check_model`): a download is checked by the host, but
+# a file placed by hand, left by an older build or truncated afterwards
+# used to be trusted on sight.
+sha2 = "0.10"
+
 # Model downloads. Blocking on purpose: downloads run on their own thread,
 # and an async HTTP stack would be a second runtime's worth of dependencies
 # for one GET.
