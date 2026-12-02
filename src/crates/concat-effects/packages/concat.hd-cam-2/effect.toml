@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.hd-cam-2"
+name = "HD Cam 2"
+kind = "filter"
+category = "Everyday"
+order = 93
+intensity = "amount"
+description = "A camcorder HD look: clean, a touch of contrast, colour honest."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
