@@ -1413,6 +1413,7 @@ dependencies = [
  "realfft",
  "serde",
  "serde_json",
+ "sha2",
  "tokenizers",
  "ureq 2.12.1",
  "whisper-rs",
