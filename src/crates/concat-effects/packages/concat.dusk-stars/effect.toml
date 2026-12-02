@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.dusk-stars"
+name = "Dusk Stars"
+kind = "filter"
+category = "Cinematic"
+order = 93
+intensity = "amount"
+description = "Dusky blue night, contrast lifted and the shadows leaning blue."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
