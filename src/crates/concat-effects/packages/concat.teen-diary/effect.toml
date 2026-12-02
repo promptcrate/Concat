@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.teen-diary"
+name = "Teen Diary"
+kind = "filter"
+category = "Portrait"
+order = 93
+intensity = "amount"
+description = "Soft pastel pink, faded at the edges like a page kept in a drawer."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
