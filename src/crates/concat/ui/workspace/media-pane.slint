@@ -1117,13 +1117,23 @@ component CatalogueCard inherits Rectangle {
 // behind it when the look has one. The same words at the same size
 // on every card so the looks compare - a caption preset is small on the
 // frame, but its card is about its face and colours, not its size - the
-// names being underneath.
+// names being underneath, unless the grid hides them.
 component PresetCard inherits Rectangle {
     in property <TextPresetData> preset;
     /// The studio look, for the Captions panel's Templates tab: the dark
     /// studio card, its border and its white name. Everywhere else the
     /// card keeps the Aurora look.
     in property <bool> studio;
+    /// Still when true: no auto-playing entrance loop — the caption
+    /// Styles and Templates grids are still tiles, the way CapCut's
+    /// are. Everywhere else the card keeps playing its entrance.
+    in property <bool> still: false;
+    /// The tile is the one picked: a teal border, CapCut's selected
+    /// mark, over the hover border.
+    in property <bool> selected: false;
+    /// Whether the name prints under the tile. The caption grids hide
+    /// it: CapCut's style tiles are unnamed.
+    in property <bool> show-name: true;
 
     callback applied();
 
@@ -1138,10 +1148,13 @@ component PresetCard inherits Rectangle {
     /// already hold their rest at the end, so the card plays its entrance,
     /// holds, and goes round again - always, not only while hovered. A
     /// preset with no entrance falls back to its loop; a still preset
-    /// stays still. The stretch in a pose (sx, sy) has no Slint
+    /// stays still. A still card (`still`) has no frames at all, so its
+    /// timer never runs: the caption grids are still tiles, the way
+    /// CapCut's style tiles are. The stretch in a pose (sx, sy) has no Slint
     /// equivalent - transform-scale is uniform - so a squash reads as a
     /// zoom with its rise and fall, not a true squash.
-    property <[MotionPose]> preview-frames: root.preset.enter-place >= 0
+    property <[MotionPose]> preview-frames: root.still ? []
+        : root.preset.enter-place >= 0
         ? MotionTiles.enter[root.preset.enter-place].frames
         : root.preset.cycle-place >= 0 ? MotionTiles.cycle[root.preset.cycle-place].frames : [];
     property <int> preview-frame: 0;
@@ -1176,8 +1189,9 @@ component PresetCard inherits Rectangle {
                 background: root.studio
                     ? (touch.has-hover ? #202638 : #181c29)
                     : Theme.sample-ground;
-                border-width: 1px;
-                border-color: root.studio
+                border-width: root.selected ? 2px : 1px;
+                border-color: root.selected ? Theme.accent
+                    : root.studio
                     ? (touch.has-hover ? #6366f1 : #252c40)
                     : (touch.has-hover ? Theme.line-strong : Theme.line);
                 clip: true;
@@ -1237,7 +1251,7 @@ component PresetCard inherits Rectangle {
                 }
             }
 
-            Text {
+            if root.show-name: Text {
                 x: 0;
                 y: tile.height + 4px;
                 width: root.width;
@@ -1702,16 +1716,28 @@ export component PresetGrid inherits Rectangle {
     /// The studio look, for the Captions panel's Templates tab. Every
     /// other shelf keeps the Aurora look.
     in property <bool> studio;
+    /// Still tiles, for the caption grids: CapCut's style tiles do not
+    /// move. Everywhere else the cards keep playing their entrance.
+    in property <bool> still: false;
+    /// Whether the names print under the tiles. The caption grids hide
+    /// them: CapCut's style tiles are unnamed.
+    in property <bool> show-names: true;
+    /// A fixed column count: 0 keeps the auto-fill arithmetic the other
+    /// grids use; the caption Styles grid pins 3, the way CapCut's does.
+    in property <int> fixed-cols: 0;
+    /// The picked preset's id: its tile wears the teal border. Empty
+    /// picks nothing.
+    in property <string> current-id: "";
 
     callback applied(id: string);
 
     property <length> gap: Theme.gap;
     property <length> min-card: 88px;
-    property <int> cols: Math.max(1,
+    property <int> cols: root.fixed-cols > 0 ? root.fixed-cols : Math.max(1,
         Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
     property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
-    // A square tile, then the name under it.
-    property <length> card-h: root.card-w + 4px + 14px;
+    // A square tile, then the name under it, unless the grid hides names.
+    property <length> card-h: root.show-names ? root.card-w + 4px + 14px : root.card-w;
     property <int> rows: Math.ceil(root.items.length / root.cols);
 
     height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
@@ -1723,6 +1749,9 @@ export component PresetGrid inherits Rectangle {
         height: root.card-h;
         preset: entry;
         studio: root.studio;
+        still: root.still;
+        selected: entry.id == root.current-id;
+        show-name: root.show-names;
 
         applied => { root.applied(entry.id); }
     }
@@ -2015,7 +2044,7 @@ export component CaptionsPanel inherits VerticalLayout {
     /// The faces this build bundles, for the Style tab's font picker.
     in property <[string]> font-families;
 
-    /// The Style tab's text inspector edits, carried to the editor.
+    /// The Basic tab's text inspector edits, carried to the editor.
     callback clip-set(field: ClipField, value: float);
     callback clip-set-text(field: ClipTextField, value: string);
     callback clip-set-words(text: string, caret: int);
@@ -2026,7 +2055,7 @@ export component CaptionsPanel inherits VerticalLayout {
     callback import-font();
     callback text-style-default();
 
-    /// Which tab is up: 0 Templates, 1 Style, 2 Animations. In-out
+    /// Which tab is up: 0 Templates, 1 Basic, 2 Animations. In-out
     /// so the library can open it on the Animations tab.
     in-out property <int> tab;
     /// Whether the panel draws its own tab strip. Off on the right
@@ -2037,6 +2066,8 @@ export component CaptionsPanel inherits VerticalLayout {
     property <int> anim-page;
     /// Which animation sub-tab is up: 0 In, 1 Out, 2 Loop, 3 Captions.
     property <int> anim-slot;
+    /// Which preset sub-tab is up: 0 Styles, 1 Templates.
+    property <int> preset-sub-tab: 0;
     /// The footer durations, seeded from the lane look — not bound, so
     /// a tile pick's reset to 0.5 s lands here without the Param
     /// echoing it back as a duration the person set (a Param only
@@ -2082,7 +2113,7 @@ export component CaptionsPanel inherits VerticalLayout {
     spacing: Theme.gap;
 
     if root.show-tabs: SegmentedControl {
-        options: [I18n.t("mediaPane.templates"), I18n.t("textPanel.style"), I18n.t("captions.animations")];
+        options: [I18n.t("mediaPane.templates"), I18n.t("configPane.basic"), I18n.t("captions.animations")];
         current <=> root.tab;
     }
 
@@ -2091,31 +2122,36 @@ export component CaptionsPanel inherits VerticalLayout {
     // 1.18 - a layout's height always depends on its parent's height, so
     // a wrapper Rectangle sized to the grid is a binding loop - so the
     // studio identity is carried by the cards themselves.
-    // Two grids, the way CapCut's Presets tab splits them: Styles
-    // above — every look but the CapCut templates, each showing
-    // CapCut's "Text" sample — and Templates below, the cc-tpl
-    // presets showing CapCut's "THE QUICK BROWN FOX" pangram.
+    // Two sub-tabs, the way CapCut's Presets tab splits them: Styles —
+    // the 28 caption looks, each showing CapCut's "Text" sample — and
+    // Templates — the cc-tpl presets showing CapCut's "THE QUICK
+    // BROWN FOX" pangram. Both grids are still tiles in a fixed 3-col
+    // grid, unnamed, the picked one teal-bordered, each opening with
+    // a None tile.
     if root.tab == 0: VerticalLayout {
         spacing: Theme.gap;
 
-        Text {
-            text: I18n.t("textPanel.style");
-            color: Theme.fg-muted;
-            font-size: Theme.fs-sm;
+        SegmentedControl {
+            options: [I18n.t("mediaPane.styles"), I18n.t("mediaPane.templates")];
+            current <=> root.preset-sub-tab;
         }
-        PresetGrid {
+
+        if root.preset-sub-tab == 0: PresetGrid {
             studio: true;
+            still: true;
+            show-names: false;
+            fixed-cols: 3;
+            current-id: CaptionStyles.current.id;
             items: CaptionStyles.styles;
             applied(id) => { CaptionStyles.picked(id); }
         }
 
-        Text {
-            text: I18n.t("mediaPane.templates");
-            color: Theme.fg-muted;
-            font-size: Theme.fs-sm;
-        }
-        PresetGrid {
+        if root.preset-sub-tab == 1: PresetGrid {
             studio: true;
+            still: true;
+            show-names: false;
+            fixed-cols: 3;
+            current-id: CaptionStyles.current.id;
             items: CaptionStyles.templates;
             applied(id) => { CaptionStyles.picked(id); }
         }
@@ -2142,7 +2178,7 @@ export component CaptionsPanel inherits VerticalLayout {
     }
 
     // The studio look for the Animations tab: studio cards for the
-    // library rows, with an auto-playing preview on every row. (No
+    // library rows, each with a still "ABC123" tile. (No
     // full-bleed studio ground: see the Templates tab - a wrapper
     // Rectangle sized to its layout is a binding loop in Slint 1.18.)
     // The pickers below stay Aurora: they are the editing controls,
@@ -2169,14 +2205,14 @@ export component CaptionsPanel inherits VerticalLayout {
 
             CaptionNoneRow {
                 current: CaptionAnimation.library-current < 0;
-                picked => { CaptionAnimation.animation-picked(-1); }
+                picked => { CaptionAnimation.animation-picked(-1, 0); }
             }
 
             for entry in CaptionAnimation.library-in: CaptionAnimRow {
                 entry: entry;
                 slot: 0;
                 current: entry.index == CaptionAnimation.library-current;
-                picked => { CaptionAnimation.animation-picked(entry.index); }
+                picked => { CaptionAnimation.animation-picked(entry.index, 0); }
             }
         }
 
@@ -2185,14 +2221,14 @@ export component CaptionsPanel inherits VerticalLayout {
 
             CaptionNoneRow {
                 current: CaptionAnimation.library-current < 0;
-                picked => { CaptionAnimation.animation-picked(-1); }
+                picked => { CaptionAnimation.animation-picked(-1, 1); }
             }
 
             for entry in CaptionAnimation.library-out: CaptionAnimRow {
                 entry: entry;
                 slot: 1;
                 current: entry.index == CaptionAnimation.library-current;
-                picked => { CaptionAnimation.animation-picked(entry.index); }
+                picked => { CaptionAnimation.animation-picked(entry.index, 1); }
             }
         }
 
@@ -2201,14 +2237,14 @@ export component CaptionsPanel inherits VerticalLayout {
 
             CaptionNoneRow {
                 current: CaptionAnimation.library-current < 0;
-                picked => { CaptionAnimation.animation-picked(-1); }
+                picked => { CaptionAnimation.animation-picked(-1, 2); }
             }
 
             for entry in CaptionAnimation.library-loop: CaptionAnimRow {
                 entry: entry;
                 slot: 2;
                 current: entry.index == CaptionAnimation.library-current;
-                picked => { CaptionAnimation.animation-picked(entry.index); }
+                picked => { CaptionAnimation.animation-picked(entry.index, 2); }
             }
         }
 
@@ -2217,14 +2253,14 @@ export component CaptionsPanel inherits VerticalLayout {
 
             CaptionNoneRow {
                 current: CaptionAnimation.library-current < 0;
-                picked => { CaptionAnimation.animation-picked(-1); }
+                picked => { CaptionAnimation.animation-picked(-1, 3); }
             }
 
             for entry in CaptionAnimation.library-captions: CaptionAnimRow {
                 entry: entry;
                 slot: 3;
                 current: entry.index == CaptionAnimation.library-current;
-                picked => { CaptionAnimation.animation-picked(entry.index); }
+                picked => { CaptionAnimation.animation-picked(entry.index, 3); }
             }
         }
 
@@ -2272,12 +2308,15 @@ export component CaptionsPanel inherits VerticalLayout {
                 toggled(on) => { CaptionAnimation.reveal-changed(on); }
             }
 
-            // The footer durations, shared across the four sub-tabs as
-            // CapCut's popup footer is: one length for the entrance and
-            // the exit, one loop cycle. A tile pick resets both to
-            // 0.5 s; setting one after the pick sticks, and the lane's
-            // motion is re-timed to it. Captions effects run the whole
-            // caption length, so the loop duration paces their cycle.
+            // The footer durations: one length for the entrance and
+            // the exit, shown on every sub-tab, and one loop cycle,
+            // shown on the Loop tab only — the Loop tab being either
+            // the library's Loop list or the pickers' Loop page, both
+            // of which sit above this footer. A tile pick resets both
+            // to 0.5 s; setting one after the pick sticks, and the
+            // lane's motion is re-timed to it. Captions effects run
+            // the whole caption length, so the loop duration paces
+            // their cycle.
             Param {
                 label: I18n.t("captions.inOutDuration");
                 value <=> root.in-out-seconds;
@@ -2291,7 +2330,7 @@ export component CaptionsPanel inherits VerticalLayout {
                 changed(v) => { CaptionAnimation.in-out-duration-changed(v); }
             }
 
-            Param {
+            if root.anim-slot == 2 || root.anim-page == 2: Param {
                 label: I18n.t("captions.loopDuration");
                 value <=> root.loop-seconds;
                 minimum: 0.1;
@@ -3368,7 +3407,7 @@ export component MediaPane inherits Rectangle {
                             import-srt => { root.captions-import-srt(); }
                             export-srt => { root.captions-export-srt(); }
                         }
-                        // The Template/Style/Animations panel used to sit
+                        // The Template/Basic/Animations panel used to sit
                         // here, under the form. It lives on the right rail
                         // now, beside the selected caption — the Captions
                         // page keeps the generation form and the caption

@@ -12,7 +12,7 @@ import { Select } from "../primitives/select.slint";
 import { Pane, PaneHeader } from "pane.slint";
 import { PaneKind } from "pane-switcher.slint";
 import { ClipKind, StageGuideData, StageItemData } from "../timeline/model.slint";
-import { ContextMenu, MenuMetrics, MenuRow } from "../primitives/context-menu.slint";
+import { ContextMenu, MenuItemData, MenuMetrics, MenuRow } from "../primitives/context-menu.slint";
 
 // The programme monitor: a header that says what the output is, a stage on a
 // sunken viewport, and a transport tray under it in three parts — timecode on
@@ -300,6 +300,14 @@ component StageItem inherits Rectangle {
     callback grip-pressed(grip: int, x: float, y: float);
     callback dragged(x: float, y: float, snap: bool);
     callback released();
+    /// The floating toolbar's Duplicate, and its "…" with the spot the
+    /// menu should open at, in the overlay's own coordinates.
+    callback duplicated();
+    callback more(x: length, y: length);
+    /// The canvas editor's words as typed, with the caret's byte, and its
+    /// way out.
+    callback text-edited(text: string, caret: int);
+    callback edit-ended();
 
     // Fractions to pixels, once.
     property <length> cx: root.item.cx * root.width;
@@ -314,6 +322,25 @@ component StageItem inherits Rectangle {
     /// The half-height of the box's axis-aligned bounds: where a readout can
     /// sit without the rotated box ever crossing it.
     property <length> below: (root.bw * Math.abs(root.s) + root.bh * Math.abs(root.c)) / 2;
+
+    /// Where the floating toolbar sits: above the box and its rotation
+    /// handle, or below the box and its readout where there is no room
+    /// above — a caption at the top of the frame still gets its toolbar.
+    property <length> bar-y: root.cy - root.below - root.stem - 36px < 0px
+        ? root.cy + root.below + 34px
+        : root.cy - root.below - root.stem - 36px;
+
+    /// Editing this caption's words on the canvas: the field over its
+    /// box gains the edit with the caret at the end of the words, the
+    /// way a field opened to append does.
+    property <bool> editing: root.item.editing;
+    changed editing => {
+        if (self.editing) {
+            edit-input.text = root.item.text;
+            edit-input.focus();
+            edit-input.set-selection-offsets(1000000000, 1000000000);
+        }
+    }
 
     // A point in the box's own frame — `lx` across, `ly` down, both from the
     // centre — turned clockwise and placed. The same forward map the GPU
@@ -458,6 +485,128 @@ component StageItem inherits Rectangle {
         pressed(x, y) => { root.grip-pressed(4, x, y); }
         dragged(x, y, snap) => { root.dragged(x, y, snap); }
         released => { root.released(); }
+    }
+
+    // The floating toolbar for a selected caption: Duplicate, and the
+    // "…" for the rest of the clip's menu — CapCut's toolbar over its
+    // caption text, which has no home on the lanes. A pill over the
+    // frame, so it reads on any footage; the buttons take their own
+    // presses, and the floor beneath keeps the rest.
+    if root.item.selected && root.item.is-caption: bar := Rectangle {
+        x: root.cx - self.width / 2;
+        y: root.bar-y;
+        width: 68px;
+        height: 28px;
+        background: Theme.scrim;
+        border-radius: self.height / 2;
+
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 2px;
+            alignment: center;
+
+            IconButton {
+                glyph: Glyph.copy;
+                label: I18n.t("studio.duplicate");
+                idle: Theme.on-scrim;
+                clicked => { root.duplicated(); }
+            }
+            IconButton {
+                glyph: Glyph.more;
+                label: I18n.t("phone.more");
+                idle: Theme.on-scrim;
+                clicked => { root.more(bar.x, bar.y + bar.height); }
+            }
+        }
+    }
+
+    // The words, edited where they are drawn. The field covers the box
+    // and turns with it, so the caret lands in the words on the canvas
+    // rather than in a panel beside it. Its words are the caption's own,
+    // in the caption's face and fill, at the caption's size — the painted
+    // words show through behind it, and the echo repaints them as they
+    // are typed, so the frame keeps up with the keystrokes. The commit
+    // waits for the way out, so a caption being typed is one change and
+    // not forty: the inspector's text field works the same way. The
+    // wrapper stays for every selected picture, so the field it holds
+    // always exists for the edit's focus to reach; the field itself
+    // shows only while this caption is being edited.
+    Rectangle {
+        x: root.cx - self.width / 2;
+        y: root.cy - self.height / 2;
+        width: root.bw;
+        height: root.bh;
+        transform-rotation: root.turn;
+        background: transparent;
+
+        edit-input := TextInput {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            // Always present, so the edit's focus can reach it; shown
+            // only while this caption is being edited. Invisible takes
+            // no presses, so the floor beneath keeps them.
+            visible: root.item.is-caption && root.item.editing;
+            text: root.item.text;
+            color: root.item.text-color;
+            font-family: root.item.text-font;
+            font-size: Math.max(8px, root.item.text-size * root.height);
+            font-weight: root.item.text-weight;
+            horizontal-alignment: root.item.text-align == 0 ? TextHorizontalAlignment.left
+                : root.item.text-align == 2 ? TextHorizontalAlignment.right
+                : TextHorizontalAlignment.center;
+            vertical-alignment: center;
+            single-line: false;
+            wrap: word-wrap;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.on-accent;
+
+            // The words as published, reseeded only while the field is
+            // not being typed in — typing breaks the `text` binding
+            // above, and a reseed under the fingers would move the
+            // caret. An undo, or the words changed from elsewhere, while
+            // the field is not being typed in.
+            property <string> words: root.item.text;
+            changed words => {
+                if (!self.has-focus) {
+                    self.text = self.words;
+                }
+            }
+
+            // Every keystroke goes to the echo so the monitor shows the
+            // words as they are typed; the commit waits for the way out.
+            edited => {
+                root.text-edited(self.text, self.cursor-position-byte-offset);
+            }
+            changed has-focus => {
+                if (!self.has-focus && root.item.editing) {
+                    root.text-edited(self.text, -1);
+                    root.edit-ended();
+                }
+            }
+
+            // Slint binds Home and End to nothing on macOS, so they
+            // walked up to the window's playhead shortcuts and the
+            // preview went blank mid-sentence. They belong to the text:
+            // the start and the end of it. Escape ends the edit.
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.edit-ended();
+                    return accept;
+                }
+                if (event.text == Key.Home) {
+                    self.set-selection-offsets(0, 0);
+                    return accept;
+                }
+                if (event.text == Key.End) {
+                    self.set-selection-offsets(1000000000, 1000000000);
+                    return accept;
+                }
+                return reject;
+            }
+        }
     }
 }
 
@@ -606,6 +755,17 @@ component StageOverlay inherits Rectangle {
     callback grip-pressed(id: string, grip: int, x: float, y: float);
     callback dragged(x: float, y: float, snap: bool);
     callback released();
+    /// A double-click on the floor: a caption under the pointer opens
+    /// its words for editing on the canvas.
+    callback caption-double-clicked(x: float, y: float);
+    /// The floating toolbar's Duplicate, and its "…" with the spot the
+    /// menu should open at, in the overlay's own coordinates.
+    callback caption-duplicated(id: string);
+    callback caption-more(id: string, x: length, y: length);
+    /// The canvas editor's words as typed, with the caret's byte, and
+    /// its way out.
+    callback caption-text-edited(text: string, caret: int);
+    callback caption-edit-ended(id: string);
     /// A right-click on the picture, at (`x`, `y`) in the overlay.
     callback context-requested(x: length, y: length);
     /// An alt drag or a middle drag over the stage moves the view, not a
@@ -673,6 +833,13 @@ component StageOverlay inherits Rectangle {
                 root.pan-dragged(root.x + self.mouse-x, root.y + self.mouse-y);
             }
         }
+        // A double-click on the floor is the canvas editor's way in. The
+        // floor takes the press, so the view behind it never sees the
+        // double-click — and its fit stays for the well alone, where the
+        // overlay does not cover.
+        double-clicked => {
+            root.caption-double-clicked(self.mouse-x / root.width, self.mouse-y / root.height);
+        }
     }
 
     // The snap lines, under the boxes: a guide runs the whole frame and the
@@ -715,6 +882,10 @@ component StageOverlay inherits Rectangle {
             grip-pressed(grip, x, y) => { root.grip-pressed(entry.id, grip, x, y); }
             dragged(x, y, snap) => { root.dragged(x, y, snap); }
             released => { root.released(); }
+            duplicated => { root.caption-duplicated(entry.id); }
+            more(x, y) => { root.caption-more(entry.id, x, y); }
+            text-edited(text, caret) => { root.caption-text-edited(text, caret); }
+            edit-ended => { root.caption-edit-ended(entry.id); }
         }
         // Over the clip's own box, so a mask grip on its edge wins.
         if entry.selected && entry.mask >= 0 && !root.painting && !root.picking: MaskItem {
@@ -786,6 +957,25 @@ export component PreviewPane inherits Rectangle {
 
     // The stage's own gestures; see the Editor global for what each means.
     callback stage-pressed(x: float, y: float, additive: bool);
+    /// A double-click on the stage; see Editor.caption-double-clicked.
+    callback caption-double-clicked(x: float, y: float);
+    /// The canvas toolbar's Duplicate; see Editor.caption-duplicated.
+    callback caption-duplicated(id: string);
+    /// The canvas editor's words as typed, with the caret's byte; see
+    /// Editor.clip-set-words.
+    callback caption-text-edited(text: string, caret: int);
+    /// The canvas editor's way out; see Editor.caption-edit-ended.
+    callback caption-edit-ended(id: string);
+    /// The canvas toolbar's "…"; see Editor.stage-menu-requested.
+    callback stage-menu-requested(id: string);
+    /// A row of the stage menu; see Editor.menu-selected.
+    callback stage-menu-selected(id: string);
+    /// The clip menu the canvas toolbar's "…" opens, and the token that
+    /// opens it — apart from the lanes' menu, so one request does not
+    /// open both.
+    in property <[MenuItemData]> stage-menu-items;
+    in property <length> stage-menu-height;
+    in property <int> stage-menu-token;
     /// The picture's right-click menu chose Save Video Frame As.
     /// https://github.com/jub0t/Concat/issues/238
     callback save-frame();
@@ -1100,6 +1290,18 @@ export component PreviewPane inherits Rectangle {
                 grip-pressed(id, grip, x, y) => { root.stage-grip-pressed(id, grip, x, y); }
                 dragged(x, y, snap) => { root.stage-dragged(x, y, snap); }
                 released => { root.stage-released(); }
+                caption-double-clicked(x, y) => { root.caption-double-clicked(x, y); }
+                caption-duplicated(id) => { root.caption-duplicated(id); }
+                caption-more(id, x, y) => {
+                    // The menu's place is the toolbar's, in the pane's
+                    // own coordinates — the same absolute-position maths
+                    // the picture's right-click menu uses.
+                    stage-menu.request-x = self.absolute-position.x - root.absolute-position.x + x;
+                    stage-menu.request-y = self.absolute-position.y - root.absolute-position.y + y;
+                    root.stage-menu-requested(id);
+                }
+                caption-text-edited(text, caret) => { root.caption-text-edited(text, caret); }
+                caption-edit-ended(id) => { root.caption-edit-ended(id); }
                 pan-pressed(x, y) => { viewport.grab(x, y); }
                 pan-dragged(x, y) => { viewport.drag-to(x, y); }
                 pan-released => { }
@@ -1379,6 +1581,21 @@ export component PreviewPane inherits Rectangle {
                 }
             }
         }
+    }
+
+    // The clip's menu over the canvas, for the floating toolbar's "…":
+    // the lanes' menu cannot be asked for from here — it lives in
+    // another seat and its place is the click's — so the canvas has its
+    // own, on its own token, with the same rows.
+    stage-menu := ContextMenu {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        items: root.stage-menu-items;
+        menu-height: root.stage-menu-height;
+        token: root.stage-menu-token;
+        selected(id) => { root.stage-menu-selected(id); }
     }
 
     // The picture's right-click menu: one row, hosted here so its surface

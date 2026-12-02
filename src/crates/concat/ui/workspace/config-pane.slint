@@ -306,7 +306,7 @@ export component ConfigPane inherits Rectangle {
     // generation, the way CapCut splits them.
     property <bool> is-text: root.selected.kind == ClipKind.text;
     /// A caption: a title on a lane that keeps a caption look. Its rail
-    /// is the caption rail — Template, Style, Animations — not the
+    /// is the caption rail — Template, Basic, Animations — not the
     /// title's Basic/Animate.
     property <bool> is-caption: root.selected.is-caption;
     property <bool> is-image: root.selected.kind == ClipKind.image;
@@ -350,7 +350,7 @@ export component ConfigPane inherits Rectangle {
     /// "Enhance" is the AI-enhance entry, so it sits under Smart tools
     /// now; "Adjust" is colour adjustment, so it sits inside Basic.
     property <[string]> tabs: root.selected.batch-volume ? ["Audio"]
-        : root.is-caption ? ["Template", "Style", "Animations"]
+        : root.is-caption ? ["Template", "Basic", "Animations"]
         : root.is-text ? (root.has-chain ? ["Basic", "Animation", "Effects"] : ["Basic", "Animation"])
         : root.is-layer ? ["Filter"]
         : root.is-sound-layer ? ["Audio"]
@@ -378,7 +378,7 @@ export component ConfigPane inherits Rectangle {
     property <[string]> tabs-shown;
     pure function strip-labels() -> [string] {
         return root.selected.batch-volume ? [I18n.t("common.audio")]
-        : root.is-caption ? [I18n.t("mediaPane.templates"), I18n.t("textPanel.style"),
+        : root.is-caption ? [I18n.t("mediaPane.templates"), I18n.t("configPane.basic"),
                 I18n.t("captions.animations")]
         : root.is-text ? (root.has-chain ? [I18n.t("configPane.basic"), I18n.t("motion.animate"),
                 I18n.t("common.effects")]
@@ -880,7 +880,7 @@ export component ConfigPane inherits Rectangle {
             padding: 0px;
 
             PaneScroll {
-                // A caption's rail: Template, Style and Animations on
+                // A caption's rail: Template, Basic and Animations on
                 // the right, the way CapCut's caption rail sits — the
                 // caption list and generation stay on the Captions page.
                 // The panel's own tab strip stays off: the rail's strip
@@ -908,9 +908,13 @@ export component ConfigPane inherits Rectangle {
                 // panel rides under the placement panel here; Speed and
                 // Background have tabs of their own and stay out of it.
                 // A title's Basic is its Text panel, and a shape's is
-                // its figure panel with its placement.
+                // its figure panel with its placement. A caption's
+                // Basic is the CaptionsPanel above, not this block —
+                // the rail's "Basic" tab is its second tab, and this
+                // block would otherwise draw the same Text panel
+                // twice under it.
                 if root.showing == "Basic": VerticalLayout {
-                    if root.is-text: TextPanel {
+                    if root.is-text && !root.is-caption: TextPanel {
                         selected: root.selected;
                         families: root.font-families;
                         set(field, value) => { root.clip-set(field, value); }
