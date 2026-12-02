@@ -116,6 +116,16 @@ pub enum SettingsMsg {
         id: String,
         result: Result<(), Halt>,
     },
+    /// Check an installed transcriber model against the table: size and
+    /// SHA-256. Only transcriber models: the voice models are checked
+    /// by their own table, not this one.
+    ModelVerify(String),
+    /// The check's answer: the model as found on disk, or why it could
+    /// not be checked at all.
+    ModelVerified {
+        id: String,
+        result: Result<concat_speech::transcribe::ModelCheck, String>,
+    },
     /// The Version page asks GitHub for the releases.
     CheckUpdates,
     /// The releases, newest first, or why they could not be had.
@@ -162,6 +172,12 @@ pub struct ModelState {
     /// Why the last download failed, when it failed for a reason the row
     /// can say and offer a way round.
     pub failure: Option<concat_host::models::Failure>,
+    /// What the last "Verify model" check said, in a sentence; `None`
+    /// when it was never checked, or checked out fine. Kept across a
+    /// rebuild like `failure`, so the row keeps saying it.
+    pub check: Option<String>,
+    /// Whether the row offers "Verify model": transcriber models only.
+    pub verifiable: bool,
 }
 
 impl ModelState {
@@ -194,12 +210,12 @@ impl ModelState {
             },
             eta: SharedString::new(),
             problem: self
-                .failure
-                .as_ref()
-                .map(failure_line)
-                .unwrap_or_default()
+                .check
+                .clone()
+                .unwrap_or_else(|| self.failure.as_ref().map(failure_line).unwrap_or_default())
                 .into(),
             manual: self.failure.is_some() && model_sources(&self.id).is_some(),
+            verifiable: self.verifiable,
         }
     }
 }
@@ -573,6 +589,55 @@ impl SettingsPane {
                 }
                 self.refresh(studio);
             }
+            // The model on disk, checked against the table: size and
+            // SHA-256. On the long lane — a 487 MB file takes a moment
+            // to hash — and the row says the answer.
+            SettingsMsg::ModelVerify(id) => {
+                if !self.is_transcriber(&id) {
+                    return;
+                }
+                let dirs = studio.host.dirs.clone();
+                let transcriber = Arc::clone(&studio.host.transcriber);
+                spawn_long(
+                    move || {
+                        let result = transcriber.verify_model(&dirs, &id);
+                        (id, result)
+                    },
+                    |studio, _, _, (id, result)| {
+                        studio.handle(Msg::Settings(SettingsMsg::ModelVerified { id, result }));
+                    },
+                );
+            }
+            SettingsMsg::ModelVerified { id, result } => match result {
+                Ok(check) if check.ok => {
+                    if let Some(model) = self.model_mut(&id) {
+                        model.check = None;
+                    }
+                    log::info!("models: {id} verified: {}", check.describe());
+                    studio.notify(&check.describe(), false);
+                }
+                Ok(check) => {
+                    // A damaged file is removed, so the row offers a
+                    // download instead of a model whisper would fail on;
+                    // a missing one was never there to remove. The
+                    // rebuild reads it as not downloaded, and the row
+                    // says why under the name.
+                    if check.actual_bytes.is_some() {
+                        let _ = studio.host.transcriber.delete_model(&studio.host.dirs, &id);
+                    }
+                    let note = check.describe();
+                    log::warn!("models: {id} failed verification: {note}");
+                    if let Some(model) = self.model_mut(&id) {
+                        model.check = Some(note.clone());
+                    }
+                    self.refresh(studio);
+                    studio.notify(&note, true);
+                }
+                Err(error) => {
+                    log::warn!("models: could not check {id}: {error}");
+                    studio.notify(&tf("settings.modelCheckError", &[&id, &error]), true);
+                }
+            },
             SettingsMsg::ModelProgress {
                 id,
                 fetched,
@@ -598,6 +663,11 @@ impl SettingsPane {
                     model.fetched = None;
                     model.unpacking = false;
                     model.failure = failure.clone();
+                    // A fresh download replaces whatever the last check
+                    // said about the file that was there.
+                    if result.is_ok() {
+                        model.check = None;
+                    }
                 }
                 match result {
                     Ok(()) => {
@@ -1040,6 +1110,12 @@ impl SettingsPane {
             .chain(self.voices.iter())
             .filter_map(|model| Some((model.id.clone(), model.failure.clone()?)))
             .collect();
+        let checks: HashMap<String, String> = self
+            .transcribers
+            .iter()
+            .chain(self.voices.iter())
+            .filter_map(|model| Some((model.id.clone(), model.check.clone()?)))
+            .collect();
         let chosen_transcriber = studio.prefs.transcriber_model.clone();
         let chosen_voice = studio.prefs.tts_model.clone();
         if let Ok(status) = concat_speech::Transcriber::status(dirs) {
@@ -1066,6 +1142,8 @@ impl SettingsPane {
                         fetched,
                         unpacking,
                         failure: failed.get(&model.id).cloned(),
+                        check: checks.get(&model.id).cloned(),
+                        verifiable: true,
                     }
                 })
                 .collect();
@@ -1089,6 +1167,8 @@ impl SettingsPane {
                         fetched,
                         unpacking,
                         failure: failed.get(&model.id).cloned(),
+                        check: checks.get(&model.id).cloned(),
+                        verifiable: false,
                     }
                 })
                 .collect();
@@ -1126,6 +1206,7 @@ impl SettingsPane {
         }
         model.fetched = Some(0.0);
         model.failure = None;
+        model.check = None;
         let id = id.to_owned();
         let dirs = studio.host.dirs.clone();
         let whisper = Arc::clone(&studio.host.transcriber);
@@ -1401,6 +1482,8 @@ mod tests {
             fetched: Some(50.0),
             unpacking: false,
             failure: None,
+            check: None,
+            verifiable: true,
         };
         let row = model.row();
         assert!(row.downloading);
@@ -1425,6 +1508,8 @@ mod tests {
             fetched: None,
             unpacking: false,
             failure: Some(failure),
+            check: None,
+            verifiable: true,
         };
         let blocked = Failure::Unreachable {
             cause: Cause::Blocked,
@@ -1457,6 +1542,30 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_check_is_what_the_row_says() {
+        let model = ModelState {
+            id: "tiny".into(),
+            name: "Tiny".into(),
+            note: String::new(),
+            megabytes: 75.0,
+            accuracy: 2,
+            installed: false,
+            active: false,
+            fetched: None,
+            unpacking: false,
+            failure: None,
+            check: Some(
+                "tiny on disk is not the model: 9 bytes (expected 77691713), sha256 deadbeef (expected be07e048)".into(),
+            ),
+            verifiable: true,
+        };
+        let row = model.row();
+        assert!(row.problem.as_str().contains("9 bytes"), "{}", row.problem);
+        assert!(row.verifiable, "a transcriber row offers Verify");
+        assert!(!row.manual, "a failed check is not a failed download");
+    }
+
+    #[test]
     fn installed_keeps_the_settings_order() {
         let model = |id: &str, installed: bool| ModelState {
             id: id.into(),
@@ -1469,6 +1578,8 @@ mod tests {
             fetched: None,
             unpacking: false,
             failure: None,
+            check: None,
+            verifiable: true,
         };
         let list = [model("a", true), model("b", false), model("c", true)];
         let ids: Vec<&str> = installed(&list).iter().map(|m| m.id.as_str()).collect();

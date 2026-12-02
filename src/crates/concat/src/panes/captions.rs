@@ -207,6 +207,56 @@ pub(crate) fn first_caption_on(doc: &Model, lane: LaneId) -> Option<String> {
         .map(|(id, _)| id.to_string())
 }
 
+/// The caption under the playhead on each caption lane, bottom first:
+/// the caption whose span covers the playhead, with the boundary hold —
+/// at the exact instant one caption ends and the next begins on a lane,
+/// the outgoing caption is still the one under the playhead, the way
+/// CapCut holds its final frame there instead of switching to the
+/// incoming caption's first frame. A gap after a caption ends holds
+/// nothing, and a caption on another lane starting at the instant does
+/// not hold this lane's. Preview only: export timing is untouched.
+pub(crate) fn captions_at(doc: &Model, playhead: concat_doc::Tick) -> Vec<String> {
+    let mut out = Vec::new();
+    for lane in caption_lanes(doc) {
+        let mut held: Option<String> = None;
+        let mut ending_here: Option<String> = None;
+        for (id, clip) in doc_view::on_lane(doc, lane) {
+            if doc_view::kind(doc, clip) != Kind::Text {
+                continue;
+            }
+            if clip.start <= playhead && playhead < doc_view::end(clip) {
+                // The covering caption — unless it starts exactly at the
+                // playhead and the caption before it ended there, in
+                // which case the outgoing one is held, not this one.
+                if clip.start == playhead {
+                    if let Some(outgoing) = ending_here.take() {
+                        held = Some(outgoing);
+                        break;
+                    }
+                }
+                held = Some(id.to_string());
+                break;
+            }
+            if doc_view::end(clip) == playhead {
+                ending_here = Some(id.to_string());
+            }
+            if clip.start > playhead {
+                break;
+            }
+        }
+        if let Some(id) = held {
+            out.push(id);
+        }
+    }
+    out
+}
+
+/// The caption under the playhead, for the list's teal row: the topmost
+/// lane's, the one the frame shows on top where lanes overlap.
+pub(crate) fn playhead_caption(doc: &Model, playhead: concat_doc::Tick) -> Option<String> {
+    captions_at(doc, playhead).into_iter().last()
+}
+
 /// The Captions page's list: every caption on the lanes, in time order,
 /// with its words and its span in seconds.
 pub(crate) fn caption_entries(doc: &Model) -> Vec<crate::ui::CaptionEntryData> {
@@ -235,65 +285,6 @@ pub(crate) fn caption_entries(doc: &Model) -> Vec<crate::ui::CaptionEntryData> {
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     entries
-}
-
-/// The preview tile's fit, in characters: the 58 px tile at 9 px
-/// was sized for 14 characters, so a caption's opening words join
-/// with single spaces until the next would pass it; at least the
-/// first word always shows, whole, however long it is — never cut
-/// mid-word.
-const PREVIEW_FIT_CHARS: usize = 14;
-
-/// CapCut's tile sample, "ABC123", the rows' fallback where there is
-/// no real caption to show (Pass 8: every CapCut tile carries it).
-const SAMPLE_PREVIEW_WORDS: [&str; 1] = ["ABC123"];
-
-/// The words the Animations tab's library rows preview with, and
-/// whether they are the caption's own: the selected caption's words
-/// when a caption is selected, else the first caption's on the first
-/// caption lane — the lane whose look the tab already shows, so the
-/// words and the motion the rows preview belong to the same caption.
-/// A long caption previews its opening words only, up to
-/// [`PREVIEW_FIT_CHARS`]. No caption on the lane yet, or an empty
-/// one, falls back to [`SAMPLE_PREVIEW_WORDS`], and says so
-/// (`false`) — sample words, never passed off as the caption's own.
-pub(crate) fn preview_words(doc: &Model, sole: Option<&str>) -> (Vec<String>, bool) {
-    let id = sole
-        .filter(|id| is_caption(doc, id))
-        .map(str::to_owned)
-        .or_else(|| {
-            caption_lanes(doc)
-                .into_iter()
-                .next()
-                .and_then(|lane| first_caption_on(doc, lane))
-        });
-    let text = id
-        .as_deref()
-        .and_then(|id| doc_view::item_by(doc, id))
-        .and_then(doc_view::title)
-        .map(|title| title.content.as_str())
-        .unwrap_or("");
-    let mut words: Vec<String> = Vec::new();
-    let mut len = 0usize;
-    for word in text.split_whitespace() {
-        let add = word.chars().count() + usize::from(!words.is_empty());
-        if !words.is_empty() && len + add > PREVIEW_FIT_CHARS {
-            break;
-        }
-        len += add;
-        words.push(word.to_owned());
-    }
-    if words.is_empty() {
-        (
-            SAMPLE_PREVIEW_WORDS
-                .iter()
-                .map(|word| (*word).to_owned())
-                .collect(),
-            false,
-        )
-    } else {
-        (words, true)
-    }
 }
 
 /// Whether a new sole selection asks for the Captions page's Animations
@@ -465,7 +456,11 @@ impl CaptionsPane {
                     Err(Halt::Cancelled) => self.open = false,
                     // Closed while it ran: the panel is not there to say
                     // it, so the notice does, and the panel too next time.
+                    // Failures in the model, whisper or its worker
+                    // (G2/G9/G10) name the log as well: the panel text
+                    // alone cannot say which DLL or line, the log can.
                     Err(Halt::Failed(error)) => {
+                        let error = with_log_path(studio, error);
                         if !self.open {
                             studio.notify(&error, true);
                         }
@@ -531,25 +526,8 @@ impl CaptionsPane {
             // The Captions page's list. Every row action first selects
             // the row's caption, so the right rail follows it and the
             // single-clip operations below have their target.
-            CaptionsMsg::ListSelected(id) => {
-                if is_caption(studio.doc(), &id) {
-                    studio.selection = vec![id];
-                }
-            }
-            CaptionsMsg::ListPlayed(id) => {
-                if !is_caption(studio.doc(), &id) {
-                    return;
-                }
-                let Some(start) = doc_view::item_by(studio.doc(), &id).map(doc_view::start_s)
-                else {
-                    return;
-                };
-                studio.selection = vec![id];
-                studio.seek(start as f32);
-                if !studio.playing {
-                    studio.play_toggle();
-                }
-            }
+            CaptionsMsg::ListSelected(id) => self.list_play(studio, &id),
+            CaptionsMsg::ListPlayed(id) => self.list_play(studio, &id),
             CaptionsMsg::ListDeleted(id) => {
                 if !is_caption(studio.doc(), &id) {
                     return;
@@ -570,6 +548,24 @@ impl CaptionsPane {
             }
             CaptionsMsg::ListAdded(text) => self.list_add(studio, text),
             CaptionsMsg::ListMerged(id) => self.list_merge(studio, &id),
+        }
+    }
+
+    /// A list row's click, and its play button: the row's caption is
+    /// selected, the playhead goes to the caption's exact start — never
+    /// CapCut's unexplained offset — and playback starts when it was
+    /// paused, so selection, seek and canvas display happen in one click.
+    fn list_play(&mut self, studio: &mut Studio, id: &str) {
+        if !is_caption(studio.doc(), id) {
+            return;
+        }
+        let Some(start) = doc_view::item_by(studio.doc(), id).map(doc_view::start_s) else {
+            return;
+        };
+        studio.selection = vec![id.to_owned()];
+        studio.seek(start as f32);
+        if !studio.playing {
+            studio.play_toggle();
         }
     }
 
@@ -1198,6 +1194,38 @@ impl CaptionsPane {
 /// English, as the language list names it.
 const ENGLISH: &str = "English";
 
+/// Whether a Generate failure needs the log named alongside it: the model
+/// would not load, whisper would not run, or its worker stopped (G2/G9/
+/// G10) — the panel text alone cannot say which DLL or line, the log can.
+/// The guards (G5) and the no-speech answer (G7) already say what is
+/// wrong in one line, and gain nothing from it.
+fn needs_log_path(error: &str) -> bool {
+    [
+        "whisper",
+        "CPU kernels",
+        "could not load the model",
+        "could not start transcribing",
+        "transcription failed",
+        "stopped",
+        "transcriber state poisoned",
+        "could not hear the language",
+    ]
+    .iter()
+    .any(|mark| error.contains(mark))
+}
+
+/// A Generate failure with the log's folder named after it, when it is
+/// one that needs the log (see [`needs_log_path`]).
+fn with_log_path(studio: &Studio, error: String) -> String {
+    if !needs_log_path(&error) {
+        return error;
+    }
+    let path = concat_host::logs::folder(&studio.host.dirs)
+        .display()
+        .to_string();
+    format!("{error} — {}", tf("captions.logPath", &[&path]))
+}
+
 /// The language list's row for `code`: 0, "Auto-detect", for none and
 /// for a code the list does not have.
 fn language_row(code: Option<&str>) -> usize {
@@ -1484,7 +1512,7 @@ pub(crate) struct CaptionAnimationEntry {
 
 /// The library the Captions page's Animations tab browses: every entry
 /// differs from every other by name and by combo, so a pick always
-/// changes something. 395 entries: the 110 that were there, plus six
+/// changes something. 420 entries: the 110 that were there, plus six
 /// on the new Bounce, Elastic, Stomp, Drift and Shimmer primitives,
 /// plus Flip Down on the new FlipVertical move, plus 101 CapCut-port
 /// In / Out / Loop DIRECT entries (Build #10, Stream A), plus
@@ -1499,7 +1527,11 @@ pub(crate) struct CaptionAnimationEntry {
 /// three share its Captions-tab row, plus 66 Pass-8 In / Out / Loop
 /// entries (Build #13, Stream C) on the new Tilt, Whirl, Glitch, Sweep,
 /// Tremble, Tumble, SwayIn, Lunge and HalfTurn moves and Bounce, Glitch,
-/// Shake, Stretch, Flip, Flap, Scroll, Drop, Flash, Ripple and Orbit loops.
+/// Shake, Stretch, Flip, Flap, Scroll, Drop, Flash, Ripple and Orbit loops,
+/// plus 25 Build #14, Stream E entries: 8 on the new Dissolve, Roll, Sink,
+/// Expand, Contract, Cartwheel, Unfold and Unroll moves, and 17 on the new
+/// Wave, Wobble, Tremble, Hop, Turn, Swell, Blink, Shrink, Lift, Pump, Dip,
+/// Roll, Lean, Glide, Vibrate, PixelHop and Rock loops.
 /// Families: Bright, Word by Word, Flow, Glitch and Showcase, then Pop,
 /// Bounce, Slide, Zoom, Spin and Fade, then Viral Pop & Bounce, Kinetic
 /// & Smooth, Karaoke & Highlight, Flip & Turn, Glitch & FX,
@@ -7725,6 +7757,406 @@ pub(crate) static CAPTION_ANIMATIONS: &[CaptionAnimationEntry] = &[
         slide_alternate: false,
         wave: 0.0,
     },
+    // Step Dissolve: Build #14, Stream E - fades through in steps.
+    CaptionAnimationEntry {
+        name: "Step Dissolve",
+        family: "Fade",
+        enter: Some(MoveKind::Dissolve),
+        exit: Some(MoveKind::Dissolve),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Roll: Build #14, Stream E - rolls in from the side, turning.
+    CaptionAnimationEntry {
+        name: "Roll",
+        family: "Spin",
+        enter: Some(MoveKind::Roll),
+        exit: Some(MoveKind::Roll),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Sink: Build #14, Stream E - sinks half a frame while fading.
+    CaptionAnimationEntry {
+        name: "Sink",
+        family: "Fade",
+        enter: Some(MoveKind::Sink),
+        exit: Some(MoveKind::Sink),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Grow From Half: Build #14, Stream E - grows from half size.
+    CaptionAnimationEntry {
+        name: "Grow From Half",
+        family: "Zoom",
+        enter: Some(MoveKind::Expand),
+        exit: Some(MoveKind::Expand),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Contract: Build #14, Stream E - shrinks from half again its size.
+    CaptionAnimationEntry {
+        name: "Contract",
+        family: "Zoom",
+        enter: Some(MoveKind::Contract),
+        exit: Some(MoveKind::Contract),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Cartwheel: Build #14, Stream E - turns a whole turn in the air.
+    CaptionAnimationEntry {
+        name: "Cartwheel",
+        family: "Spin",
+        enter: Some(MoveKind::Cartwheel),
+        exit: Some(MoveKind::Cartwheel),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Side Unfold: Build #14, Stream E - unfolds sideways from a sliver.
+    CaptionAnimationEntry {
+        name: "Side Unfold",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Unfold),
+        exit: Some(MoveKind::Unfold),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Drop Unroll: Build #14, Stream E - unrolls down from a flat strip.
+    CaptionAnimationEntry {
+        name: "Drop Unroll",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Unroll),
+        exit: Some(MoveKind::Unroll),
+        repeat: None,
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Rolling Wave: Build #14, Stream E - undulates in a travelling wave.
+    CaptionAnimationEntry {
+        name: "Rolling Wave",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Wave),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Jelly Tilt: Build #14, Stream E - wobbles like jelly.
+    CaptionAnimationEntry {
+        name: "Jelly Tilt",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Wobble),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Tremble Loop: Build #14, Stream E - trembles fast and tiny.
+    CaptionAnimationEntry {
+        name: "Tremble Loop",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Tremble),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Hop: Build #14, Stream E - hops cleanly, once a lap.
+    CaptionAnimationEntry {
+        name: "Hop",
+        family: "Bounce",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Hop),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Turn: Build #14, Stream E - turns upside down and back, once a lap.
+    CaptionAnimationEntry {
+        name: "Turn",
+        family: "Spin",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Turn),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Swell: Build #14, Stream E - swells slowly past its size.
+    CaptionAnimationEntry {
+        name: "Swell",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Swell),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Blink: Build #14, Stream E - blinks off half of every lap.
+    CaptionAnimationEntry {
+        name: "Blink",
+        family: "Fade",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Blink),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Shrink Loop: Build #14, Stream E - shrinks a little and returns.
+    CaptionAnimationEntry {
+        name: "Shrink Loop",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Shrink),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Lift: Build #14, Stream E - rises and fades, every lap.
+    CaptionAnimationEntry {
+        name: "Lift",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Lift),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pump: Build #14, Stream E - pumps past rest both ways.
+    CaptionAnimationEntry {
+        name: "Pump",
+        family: "Bright",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Pump),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Dip: Build #14, Stream E - dips down and back, once a lap.
+    CaptionAnimationEntry {
+        name: "Dip",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Dip),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Roll Loop: Build #14, Stream E - rolls along, turning as it goes.
+    CaptionAnimationEntry {
+        name: "Roll Loop",
+        family: "Spin",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Roll),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Lean: Build #14, Stream E - leans to one side and back.
+    CaptionAnimationEntry {
+        name: "Lean",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Lean),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Diagonal Drift: Build #14, Stream E - glides diagonally and back.
+    CaptionAnimationEntry {
+        name: "Diagonal Drift",
+        family: "Flow",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Glide),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Vibrate: Build #14, Stream E - vibrates very fast, barely moving.
+    CaptionAnimationEntry {
+        name: "Vibrate",
+        family: "Glitch",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Vibrate),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Pixel Hop: Build #14, Stream E - hops in four hard steps.
+    CaptionAnimationEntry {
+        name: "Pixel Hop",
+        family: "Bounce",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::PixelHop),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
+    // Rock: Build #14, Stream E - rocks slowly side to side.
+    CaptionAnimationEntry {
+        name: "Rock",
+        family: "Flip & Turn",
+        enter: Some(MoveKind::Fade),
+        exit: Some(MoveKind::Fade),
+        repeat: Some(CycleKind::Rock),
+        reveal: false,
+        highlight: WordHighlight::Off,
+        word_fx: WordFx::None,
+        reveal_reverse: false,
+        wipe: WipeDirection::Off,
+        word_group: 0,
+        slide_alternate: false,
+        wave: 0.0,
+    },
 ];
 
 /// The motion a library entry spells, at the pickers' own lengths: half
@@ -8213,11 +8645,12 @@ mod tests {
         }
     }
 
+    #[test]
     fn pass_eight_library_counts() {
-        assert_eq!(super::CAPTION_ANIMATIONS.len(), 395);
-        assert_eq!(super::in_entries().len(), 25, "distinct entrances");
-        assert_eq!(super::out_entries().len(), 23, "distinct exits");
-        assert_eq!(super::loop_entries().len(), 22, "distinct loops");
+        assert_eq!(super::CAPTION_ANIMATIONS.len(), 420);
+        assert_eq!(super::in_entries().len(), 33, "distinct entrances");
+        assert_eq!(super::out_entries().len(), 31, "distinct exits");
+        assert_eq!(super::loop_entries().len(), 39, "distinct loops");
         let mut combos = std::collections::HashSet::new();
         for entry in super::CAPTION_ANIMATIONS {
             let combo = format!(
