@@ -1,0 +1,15 @@
+id = "concat.caption-black-white-outline"
+name = "Black White Outline"
+language = "Latin"
+order = 56
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#000000"
+strokeWidth = 0.012
+strokeColor = "#ffffff"
+shadow = false
