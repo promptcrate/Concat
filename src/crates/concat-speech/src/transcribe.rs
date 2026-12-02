@@ -29,7 +29,7 @@
 //!    - left out.
 
 use std::borrow::Cow;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -322,8 +322,15 @@ pub fn cpu_backend() -> Result<String, String> {
                 folders.push(profile.to_path_buf());
             }
             for folder in &folders {
-                // ggml reads the path as UTF-8 on every platform.
+                // ggml reads the path as UTF-8 on every platform; a
+                // folder it cannot be told about is skipped, and said
+                // so — an install path with characters outside UTF-8
+                // silently lost its kernels here (G2).
                 let Some(text) = folder.to_str() else {
+                    log::warn!(
+                        "whisper: {} is not a path ggml can be told (not UTF-8); its CPU kernels were not looked for there",
+                        folder.display()
+                    );
                     continue;
                 };
                 let Ok(path) = std::ffi::CString::new(text) else {
@@ -345,6 +352,65 @@ pub fn cpu_backend() -> Result<String, String> {
             ))
         })
         .clone()
+}
+
+/// The CPU-kernel files whisper's shared builds need beside the program
+/// that are not there (G2): the `ggml-cpu-*` module for this CPU's
+/// generation, and — on Windows — the shared libraries beside it. Empty
+/// when they are all present, or when the program's folder cannot be
+/// found, in which case [`cpu_backend`]'s own error is all there is.
+pub fn missing_cpu_kernels() -> Vec<String> {
+    use std::path::PathBuf;
+
+    let Ok(program) = std::env::current_exe() else {
+        return Vec::new();
+    };
+    let beside = program.parent().unwrap_or(std::path::Path::new("."));
+    let folders: Vec<PathBuf> = vec![beside.to_path_buf(), beside.join("lib")];
+    let names = |folder: &PathBuf| {
+        std::fs::read_dir(folder)
+            .map(|entries| {
+                entries
+                    .map_while(Result::ok)
+                    .filter_map(|entry| entry.file_name().into_string().ok())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+    };
+    let present: Vec<String> = folders.iter().flat_map(names).collect();
+    let mut missing = Vec::new();
+    if !present.iter().any(|name| name.starts_with("ggml-cpu-")) {
+        missing.push("ggml-cpu-*.dll — none beside the program".to_owned());
+    }
+    if cfg!(windows) {
+        for name in ["whisper.dll", "ggml.dll", "ggml-base.dll"] {
+            if !present.iter().any(|found| found == name) {
+                missing.push(name.to_owned());
+            }
+        }
+    }
+    missing
+}
+
+/// [`cpu_backend`], with the failure said as the person can act on it:
+/// the missing-kernel message names the files that are not beside the
+/// program, so "reinstall Cupcat" is not the whole of the answer (G2).
+/// Used at Generate time, before anything of ggml's runs.
+fn require_cpu_backend() -> Result<(), Halt> {
+    cpu_backend().map_err(|error| {
+        let missing = missing_cpu_kernels();
+        let detail = if missing.is_empty() {
+            error
+        } else {
+            format!(
+                "{error}; missing beside the program: {}",
+                missing.join(", ")
+            )
+        };
+        log::error!("transcribe: {detail}");
+        Halt::Failed(detail)
+    })?;
+    Ok(())
 }
 
 /// Whether whisper runs on this machine's GPU: `Ok` with the GPU's name,
@@ -443,6 +509,112 @@ fn whisper_gpu() -> Result<String, String> {
             answer
         })
         .clone()
+}
+
+/// The SHA-256 of a file, as lowercase hex.
+fn sha256_file(file: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    let mut handle = std::fs::File::open(file)
+        .map_err(|error| format!("could not read {}: {error}", file.display()))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 1024 * 1024];
+    loop {
+        let read = handle
+            .read(&mut buffer)
+            .map_err(|error| format!("could not read {}: {error}", file.display()))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(hasher
+        .finalize()
+        .iter()
+        .fold(String::with_capacity(64), |mut out, byte| {
+            use std::fmt::Write;
+            let _ = write!(out, "{byte:02x}");
+            out
+        }))
+}
+
+/// What the model file on disk actually is, against the table: the check
+/// [`Transcriber::status`], [`Transcriber::download_model`] and
+/// [`Transcriber::run`] all make before trusting it (G1). A file placed by
+/// hand, left by an older build, truncated by antivirus or a disk error,
+/// or corrupted after download used to pass every check on sight, and
+/// whisper then failed on it with a message that blamed the model.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelCheck {
+    /// The model id, e.g. "tiny".
+    pub id: String,
+    /// The bytes the table says the file is.
+    pub expected_bytes: u64,
+    /// The bytes on disk; `None` when there is no file.
+    pub actual_bytes: Option<u64>,
+    /// The SHA-256 the table says the file hashes to.
+    pub expected_sha256: String,
+    /// The SHA-256 of the file on disk; `None` when there is no file, or
+    /// it could not be read.
+    pub actual_sha256: Option<String>,
+    /// Whether the file on disk is the model: present, the right size,
+    /// and the right digest.
+    pub ok: bool,
+}
+
+impl ModelCheck {
+    /// The check in one sentence, with the numbers a report needs: the
+    /// file's exact size and SHA-256 against the table's.
+    pub fn describe(&self) -> String {
+        match (self.actual_bytes, self.actual_sha256.as_deref()) {
+            (None, _) => format!("{} is not downloaded", self.id),
+            (Some(actual), _) if self.ok => format!(
+                "{} is intact: {actual} bytes, sha256 matches the model table",
+                self.id
+            ),
+            (Some(actual), Some(actual_sha)) => format!(
+                "{} on disk is not the model: {actual} bytes (expected {}), sha256 {actual_sha} (expected {})",
+                self.id, self.expected_bytes, self.expected_sha256
+            ),
+            (Some(actual), None) => format!(
+                "{} on disk is not the model: {actual} bytes (expected {}) and could not be read",
+                self.id, self.expected_bytes
+            ),
+        }
+    }
+}
+
+/// Checks the model file on disk against the table: size and SHA-256.
+/// `Ok` with `ok: false` when the file is missing or does not match —
+/// the caller decides whether that is a re-download or an error. `Err`
+/// only for a model the table does not know, or a models folder that
+/// cannot be made.
+pub fn check_model(dirs: &AppDirs, id: &str) -> Result<ModelCheck, String> {
+    let model = known(id).ok_or_else(|| format!("unknown model {id:?}"))?;
+    let path = model_file(dirs, id)?;
+    let mut check = ModelCheck {
+        id: id.to_owned(),
+        expected_bytes: model.approx_bytes,
+        actual_bytes: None,
+        expected_sha256: model.sha256.to_owned(),
+        actual_sha256: None,
+        ok: false,
+    };
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return Ok(check);
+    };
+    check.actual_bytes = Some(meta.len());
+    // The digest is read even when the size already condemns it: the
+    // report then says what is actually there, not just how big it is.
+    check.actual_sha256 = sha256_file(&path).ok();
+    check.ok =
+        meta.len() == model.approx_bytes && check.actual_sha256.as_deref() == Some(model.sha256);
+    if !check.ok {
+        log::warn!("transcribe: {}", check.describe());
+    }
+    Ok(check)
 }
 
 fn model_file(dirs: &AppDirs, id: &str) -> Result<PathBuf, String> {
@@ -988,7 +1160,11 @@ impl Transcriber {
         }
     }
 
-    /// Per-model state, for the settings panel.
+    /// Per-model state, for the settings panel. `downloaded` means the
+    /// file on disk is the model — its size and SHA-256 against the
+    /// table (G1) — not merely that a file of that name exists: a
+    /// truncated or corrupted file reads as not downloaded, so Generate
+    /// fetches it fresh instead of handing it to whisper.
     pub fn status(dirs: &AppDirs) -> Result<TranscriberStatus, String> {
         let dir = models_dir(dirs)?;
         Ok(TranscriberStatus {
@@ -1001,10 +1177,20 @@ impl Transcriber {
                     blurb: model.blurb.to_owned(),
                     english_only: model.english_only,
                     size_bytes: model.approx_bytes,
-                    downloaded: dir.join(format!("ggml-{}.bin", model.id)).is_file(),
+                    downloaded: check_model(dirs, model.id)
+                        .map(|check| check.ok)
+                        .unwrap_or(false),
                 })
                 .collect(),
         })
+    }
+
+    /// Checks the model file on disk against the table — size and
+    /// SHA-256 — for the Settings "Verify model" action. `Ok` with
+    /// `ok: false` when the file is missing or does not match; `Err`
+    /// only for a model the table does not know.
+    pub fn verify_model(&self, dirs: &AppDirs, id: &str) -> Result<ModelCheck, String> {
+        check_model(dirs, id)
     }
 
     /// Streams one model from Concat's mirror into the models folder. Blocks
@@ -1022,7 +1208,27 @@ impl Transcriber {
         let job = self.downloads.begin("model download")?;
         let destination = model_file(dirs, id)?;
         if destination.is_file() {
-            return Ok(());
+            // A file of that name is not a model until it checks out:
+            // one placed by hand, left by an older build or truncated
+            // afterwards is removed and downloaded fresh (G1), rather
+            // than trusted and handed to whisper.
+            match check_model(dirs, id) {
+                Ok(check) if check.ok => return Ok(()),
+                Ok(check) => {
+                    log::warn!(
+                        "models: {} on disk is not the model, downloading it again: {}",
+                        id,
+                        check.describe()
+                    );
+                    let _ = std::fs::remove_file(&destination);
+                }
+                Err(error) => {
+                    log::warn!(
+                        "models: could not check {id} on disk ({error}); downloading it again"
+                    );
+                    let _ = std::fs::remove_file(&destination);
+                }
+            }
         }
         let estimate = known(id).map(|model| model.approx_bytes).unwrap_or(0);
         let partial = destination.with_extension("bin.part");
@@ -1038,6 +1244,27 @@ impl Transcriber {
         )?;
         std::fs::rename(&partial, &destination)
             .map_err(|error| format!("could not finish {}: {error}", destination.display()))?;
+        // The fetch already checked the partial against the digest; this
+        // checks what actually landed, so a rename onto a damaged file
+        // never reads as installed.
+        match check_model(dirs, id) {
+            Ok(check) if check.ok => {}
+            Ok(check) => {
+                let _ = std::fs::remove_file(&destination);
+                return Err(format!(
+                    "the downloaded {id} model failed its check and was removed ({}); try the download again",
+                    check.describe()
+                )
+                .into());
+            }
+            Err(error) => {
+                let _ = std::fs::remove_file(&destination);
+                return Err(format!(
+                    "the downloaded {id} model could not be checked ({error}); it was removed"
+                )
+                .into());
+            }
+        }
         progress(DownloadProgress {
             id: id.to_owned(),
             received,
@@ -1113,10 +1340,43 @@ impl Transcriber {
         let cancel = job.cancel_handle();
 
         let model_path = model_file(dirs, &request.model_id)?;
-        if !model_path.is_file() {
+        // The file is checked, not merely looked for: a damaged one is
+        // removed here so the next Generate downloads it fresh, and a
+        // missing one says whether a copy sits in the other data
+        // directory (G1, G4).
+        let check = check_model(dirs, &request.model_id)?;
+        if !check.ok {
+            if check.actual_bytes.is_none() {
+                if let Some(elsewhere) = concat_host::dirs::model_in_other_location(
+                    dirs,
+                    &model_archive(&request.model_id),
+                ) {
+                    return Err(format!(
+                        "model {} is not downloaded here, but a copy is at {}: the download went to one data folder and this run looks in another — a portable folder beside the program, or its absence, decides which. Remove the portable folder, or move the model to {}",
+                        request.model_id,
+                        elsewhere.display(),
+                        model_path.display()
+                    )
+                    .into());
+                }
+                return Err(format!(
+                    "model {} is not downloaded - see Settings > Transcriber",
+                    request.model_id
+                )
+                .into());
+            }
+            let _ = std::fs::remove_file(&model_path);
+            if let Ok(mut loaded) = self.model.try_lock()
+                && loaded
+                    .as_ref()
+                    .is_some_and(|model| model.id == request.model_id)
+            {
+                *loaded = None;
+            }
             return Err(format!(
-                "model {} is not downloaded - see Settings > Transcriber",
-                request.model_id
+                "the {} model on disk was damaged and has been removed ({}); press Generate again to download it fresh",
+                request.model_id,
+                check.describe()
             )
             .into());
         }
@@ -1129,7 +1389,8 @@ impl Transcriber {
         // On the shared x86_64 Windows and Linux builds ggml has no devices
         // until this loads them, and whisper_vad_init asserts on the CPU
         // device it cannot find: an abort, not an error (#667, #668, #673).
-        cpu_backend()?;
+        // The failure names the kernel files that are missing (G2).
+        require_cpu_backend()?;
 
         // The window, as whisper wants it: 16 kHz mono floats.
         progress(JobStage::Reading);
@@ -1187,7 +1448,7 @@ impl Transcriber {
         {
             // Load before overwriting: a failed load keeps the old model.
             progress(JobStage::Loading);
-            cpu_backend()?;
+            require_cpu_backend()?;
             let mut context_params = WhisperContextParameters::default();
             context_params.use_gpu(gpu);
             let context = WhisperContext::new_with_params(&model_path, context_params)
@@ -1723,16 +1984,26 @@ mod tests {
 
     #[test]
     fn stage_directions_and_degenerate_spans_are_not_captions() {
+        // `keep_segment` takes the segment's timed words as its fourth
+        // argument; these cases carry none.
         assert_eq!(
-            keep_segment(0.0, 2.5, " Hello there.".trim().to_owned()).map(|s| s.text),
+            keep_segment(0.0, 2.5, " Hello there.".trim().to_owned(), Vec::new()).map(|s| s.text),
             Some("Hello there.".to_owned())
         );
-        assert!(keep_segment(2.5, 2.5, "degenerate".to_owned()).is_none());
-        assert!(keep_segment(3.0, 4.0, "[BLANK_AUDIO]".to_owned()).is_none());
-        assert!(keep_segment(3.0, 4.0, "(musik)".to_owned()).is_none());
-        assert!(keep_segment(3.0, 4.0, "♪ ♪".to_owned()).is_none());
-        assert!(keep_segment(3.0, 4.0, "Lalu (sambil tertawa) pergi.".to_owned()).is_some());
-        assert!(keep_segment(3.0, 4.0, String::new()).is_none());
+        assert!(keep_segment(2.5, 2.5, "degenerate".to_owned(), Vec::new()).is_none());
+        assert!(keep_segment(3.0, 4.0, "[BLANK_AUDIO]".to_owned(), Vec::new()).is_none());
+        assert!(keep_segment(3.0, 4.0, "(musik)".to_owned(), Vec::new()).is_none());
+        assert!(keep_segment(3.0, 4.0, "♪ ♪".to_owned(), Vec::new()).is_none());
+        assert!(
+            keep_segment(
+                3.0,
+                4.0,
+                "Lalu (sambil tertawa) pergi.".to_owned(),
+                Vec::new()
+            )
+            .is_some()
+        );
+        assert!(keep_segment(3.0, 4.0, String::new(), Vec::new()).is_none());
     }
 
     #[test]
@@ -1761,11 +2032,88 @@ mod tests {
         let _ = std::fs::remove_dir_all(&scratch);
     }
 
+    /// G1: a model file is only a model when its size and SHA-256 match
+    /// the table. Missing reads as not downloaded; a stand-in of the
+    /// wrong size reads as damaged, with its own size and digest in the
+    /// report — and `status` agrees, so Settings offers a download
+    /// instead of a model whisper would fail on.
+    #[test]
+    fn a_model_file_is_checked_not_merely_looked_for() {
+        let scratch =
+            std::env::temp_dir().join(format!("concat-whisper-check-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&scratch);
+        let dirs = AppDirs::under(&scratch);
+        let model = &KNOWN_MODELS[1]; // tiny: the model Generate downloads
+        assert_eq!(model.approx_bytes, 77_691_713);
+        assert_eq!(
+            model.sha256,
+            "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+        );
+
+        let missing = check_model(&dirs, model.id).expect("a check");
+        assert!(!missing.ok);
+        assert_eq!(missing.actual_bytes, None);
+        assert_eq!(missing.actual_sha256, None);
+        assert!(missing.describe().contains("is not downloaded"));
+
+        std::fs::write(
+            model_file(&dirs, model.id).expect("a known model"),
+            b"stand-in",
+        )
+        .expect("the stand-in");
+        let damaged = check_model(&dirs, model.id).expect("a check");
+        assert!(!damaged.ok);
+        assert_eq!(damaged.actual_bytes, Some(8));
+        assert!(
+            damaged
+                .actual_sha256
+                .as_deref()
+                .is_some_and(|sha| sha.len() == 64)
+        );
+        assert_ne!(damaged.actual_sha256.as_deref(), Some(model.sha256));
+        let said = damaged.describe();
+        assert!(said.contains("8 bytes"), "{said}");
+        assert!(said.contains("77691713"), "{said}");
+        assert!(said.contains(model.sha256), "{said}");
+
+        let status = Transcriber::status(&dirs).expect("status");
+        assert!(
+            !status
+                .models
+                .iter()
+                .find(|row| row.id == model.id)
+                .expect("tiny is listed")
+                .downloaded,
+            "a damaged file is not downloaded"
+        );
+        assert!(check_model(&dirs, "no-such-model").is_err());
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
+
+    #[test]
+    fn the_missing_kernel_report_names_what_is_not_there() {
+        // No assertion on which files are missing: beside a test binary
+        // the kernels may or may not be there. What is asserted is the
+        // shape — a list of names, never an empty string — so a panel
+        // message built from it always says something.
+        let missing = missing_cpu_kernels();
+        assert!(missing.iter().all(|name| !name.is_empty()));
+        if !missing.is_empty() {
+            assert!(
+                missing
+                    .iter()
+                    .any(|name| name.starts_with("ggml-cpu-") || name.ends_with(".dll")),
+                "{missing:?}"
+            );
+        }
+    }
+
     /// A folder of its own with a file standing where the first model of
     /// the table would be, and a request for a clip under a folder named
-    /// `cancelled` in it: enough for a run to get as far as reading the
-    /// clip's sound, which is as far as these tests take one. The stand-in
-    /// is never opened as a model.
+    /// `cancelled` in it. The stand-in is a damaged model: the file is
+    /// checked before the clip is read, so a run gets no further than it.
+    /// A run that reads the clip's sound needs a real model, as
+    /// `captions_of_a_file` has; nothing here can stand in for one.
     fn a_clip_under_a_folder_named_cancelled(tag: &str) -> (PathBuf, AppDirs, TranscribeRequest) {
         let scratch =
             std::env::temp_dir().join(format!("concat-whisper-halt-{tag}-{}", std::process::id()));
@@ -1797,29 +2145,65 @@ mod tests {
     fn a_clip_that_cannot_be_read_under_a_folder_named_cancelled_is_a_failure() {
         let (scratch, dirs, request) = a_clip_under_a_folder_named_cancelled("unread");
         let transcriber = Transcriber::new();
-        // There is no take.wav.
+        // The stand-in model is checked before the clip is read: a
+        // damaged model fails first, names itself, and is removed, so
+        // the missing take.wav is never got to.
         let failed = transcriber
             .transcribe(&dirs, &request, |_| {})
-            .expect_err("there is no sound to read");
+            .expect_err("the model is damaged");
         assert!(!failed.is_cancelled(), "{failed}");
         assert!(
             failed.failure().is_some_and(
-                |message| message.contains("take.wav") && message.contains("cancelled")
+                |message| message.contains("was damaged") && message.contains("tiny.en")
             ),
-            "the failure names the file, folder and all: {failed}"
+            "the failure names the damaged model: {failed}"
+        );
+        assert!(
+            !model_file(&dirs, "tiny.en")
+                .expect("a known model")
+                .is_file(),
+            "the damaged model was removed"
         );
         assert!(!transcriber.is_busy(), "the slot is free again");
         let _ = std::fs::remove_dir_all(&scratch);
     }
 
+    /// A stop asked for mid-read ends the run as a cancel — but only a
+    /// run that got past the model check can be stopped mid-read, and
+    /// that needs a downloaded model: a stand-in fails the check first
+    /// (see `a_clip_that_cannot_be_read_under_a_folder_named_cancelled_is_a_failure`).
+    /// Run by hand with a model in place, as `captions_of_a_file` is:
+    /// `CONCAT_CAPTION_MODEL=tiny cargo test -p concat-speech -- --ignored --nocapture a_transcription_told_to_stop`.
     #[test]
+    #[ignore = "needs a downloaded model"]
     fn a_transcription_told_to_stop_ends_as_a_cancel() {
-        let (scratch, dirs, request) = a_clip_under_a_folder_named_cancelled("stopped");
+        let model_id = std::env::var("CONCAT_CAPTION_MODEL").unwrap_or_else(|_| "tiny".to_owned());
+        let dirs = AppDirs::locate().expect("app dirs");
+        if !check_model(&dirs, &model_id)
+            .map(|check| check.ok)
+            .unwrap_or(false)
+        {
+            eprintln!("no verified {model_id} model downloaded; skipping");
+            return;
+        }
+        let scratch =
+            std::env::temp_dir().join(format!("concat-whisper-stop-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&scratch);
+        std::fs::create_dir_all(&scratch).expect("a temp dir");
         // A second of a tone, so there is sound to have read.
         let tone: Vec<f32> = (0..SAMPLE_RATE)
             .map(|index| (index as f32 * 0.05).sin() * 0.25)
             .collect();
-        std::fs::write(&request.path, crate::tts::wav_bytes(&tone, SAMPLE_RATE)).expect("the clip");
+        let path = scratch.join("take.wav");
+        std::fs::write(&path, crate::tts::wav_bytes(&tone, SAMPLE_RATE)).expect("the clip");
+        let request = TranscribeRequest {
+            path: path.to_string_lossy().into_owned(),
+            audio_stream: None,
+            source_start: 0.0,
+            window: 1.0,
+            model_id,
+            language: None,
+        };
         let transcriber = Arc::new(Transcriber::new());
         // Stopped as the run says it is reading: the next look at the
         // flag, once the sound is in, ends it before whisper is asked.

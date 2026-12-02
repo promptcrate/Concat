@@ -108,12 +108,31 @@ pub fn transcribe(
         data: dirs.data.clone(),
         request: request.clone(),
     };
-    let heard =
-        concat_worker::run::<Transcribe>(program, &order, &Policy::once(), &CANCEL, |event| {
+    let heard = match concat_worker::run::<Transcribe>(
+        program,
+        &order,
+        &Policy::once(),
+        &CANCEL,
+        |event| {
             if let Event::Progress(stage) = event {
                 progress(stage);
             }
-        })?;
+        },
+    ) {
+        Some(heard) => heard,
+        // No worker could be started at all — the caller transcribes in
+        // its own process, where a whisper crash closes the editor
+        // instead of just the run (G10). That used to happen silently;
+        // the log now says so, and names the program that would not
+        // start as a worker.
+        None => {
+            log::warn!(
+                "transcribe: no worker process could be started from {} — transcribing in the editor instead, where a crash in whisper closes the editor with it",
+                program.display()
+            );
+            return None;
+        }
+    };
     Some(heard.map_err(|halt| match halt {
         Halt::Failed(why) if why.contains("stopped each time") => Halt::Failed(format!(
             "The transcription stopped unexpectedly. A smaller model may get through: {why}"
