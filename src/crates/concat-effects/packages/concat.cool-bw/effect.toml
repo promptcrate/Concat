@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.cool-bw"
+name = "Cool B&W"
+kind = "filter"
+category = "Black & White"
+order = 93
+intensity = "amount"
+description = "Cool-tinted black and white: grey through a cold balance, a soft fade."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
