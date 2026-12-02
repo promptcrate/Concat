@@ -1,0 +1,14 @@
+format = 2
+
+[effect]
+id = "concat.kiosk-swap"
+name = "Kiosk Swap"
+kind = "transition"
+category = "Slide"
+order = 39
+description = "The outgoing shot slides out to the left while the next slides in from the right, the two swapping like panels on a kiosk."
+
+[transition]
+fallback = "cross-fade"
+xfade = "slideleft"
+entry = "effect.wgsl"
