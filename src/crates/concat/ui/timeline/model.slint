@@ -243,6 +243,15 @@ export enum ClipField {
     /// already holds; see studio/inspector.rs `clip_set`. It writes
     /// nothing, starts no preview and commits nothing.
     motion-apply-to-all,
+    /// "Apply to all" on a Basic panel — a title's, or a caption's:
+    /// not a clip field at all, but the panel's checkbox state — on (1)
+    /// or off (0) — sent through the panel's `set` so a look or
+    /// transform edit reads the flag Rust already holds; see
+    /// studio/inspector.rs `clip_set`. It writes nothing, starts no
+    /// preview and commits nothing. A caption's box starts checked, a
+    /// plain title's unchecked — CapCut's Basic defaults (firsthand
+    /// analysis Part 1 §2).
+    text-apply-to-all,
     mask-x, mask-y, mask-width, mask-height, mask-rotation, mask-roundness, mask-feather,
     mask-expand, mask-opacity,
     /// a shape: its figure as a place in ShapeKind::ALL, its box as
@@ -739,6 +748,24 @@ export struct StageItemData {
     rotation: float,
     /// The clip's scale, for the readout under the box.
     scale: float,
+    /// The caption's words, for the canvas editor and its toolbar; empty
+    /// for anything else.
+    text: string,
+    /// True for a caption — a title on a caption lane — the only clips
+    /// the canvas editor and toolbar open for.
+    is-caption: bool,
+    /// The words' size as a share of the frame's height, at the clip's
+    /// scale; the face, the fill, and which way the lines sit, so the
+    /// field over the box prints the words as the frame does.
+    text-size: float,
+    text-color: color,
+    /// 0 left, 1 centred, 2 right.
+    text-align: int,
+    text-font: string,
+    text-weight: int,
+    /// This caption's words are being edited on the canvas: the field is
+    /// up, with a caret in it.
+    editing: bool,
     /// The selected clip's mask, when it has one and is the only one
     /// selected: its shape as a place in the picker (-1 for none), its
     /// outline as path commands on a thousand-unit box over the frame, and
