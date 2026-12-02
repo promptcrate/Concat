@@ -1,0 +1,23 @@
+format = 2
+
+[effect]
+id = "concat.alt-mono"
+name = "Alt. B&W"
+kind = "effect"
+category = "Split & Mirror"
+order = 93
+intensity = "amount"
+description = "Alternating colour and black-and-white across a split screen: one half grey, one half colour."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 70
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
