@@ -1,0 +1,14 @@
+id = "concat.caption-mint-on-black"
+name = "Mint on Black"
+language = "Latin"
+order = 57
+offsetY = 0.35
+
+[style]
+content = "Text"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.07
+color = "#34d399"
+background = "#000000"
+shadow = false
