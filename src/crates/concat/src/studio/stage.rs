@@ -162,10 +162,11 @@ impl Studio {
         doc_view::items(doc)
             .into_iter()
             .filter(|(id, clip)| {
+                let id_text = id.to_string();
                 self.kind(clip).is_visual()
                     && doc_view::lane(doc, clip.lane).is_some_and(|lane| lane.visible)
-                    && if crate::panes::captions::is_caption(doc, id.as_str()) {
-                        held.iter().any(|held| held.as_str() == id.as_str())
+                    && if crate::panes::captions::is_caption(doc, &id_text) {
+                        held.contains(&id_text)
                     } else {
                         clip.start <= playhead && playhead < doc_view::end(clip)
                     }
